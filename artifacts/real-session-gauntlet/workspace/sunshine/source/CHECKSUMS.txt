@@ -1,0 +1,13 @@
+129a3910dbc8691ec2b9a51a21211c704ca4e4973f7eb63d419f7e037f9012e2  OK  "itsjustdra" (verse).wav
+6be257d089fe9b2e54ed4f60f1847e6a43e7e0d25836768e00d30aec439b71ac  OK  "itsjustdra" (Hook) - Regular Tone_1.wav
+b263a037a53b0c51ce248c6fe81859c05d3fee27eb227267987ccf506e82d7bf  OK  "itsjustdra" (Hook) - Double - L_1.wav
+f154b960d810ac00a059e92402511c3e8ee57cc6e8fe49f92f51b0ce0c236a94  OK  "itsjustdra" (Hook) - High Tone - L_1.wav
+2433a0516de1d6fd85d8be282552f74662532d2190e53a29ba422eb0d1885673  OK  "itsjustdra" (Intro) - L_1.wav
+c70d0854eb5b1b170376f4613c7d57d5022ffd03d0b87b9612ca3e536a77ec10  OK  "itsjustdra" (adlibs).wav
+eff4f396ddbbe289450543c76f1676a1427ef4065007b3d76160900ce728bd8d  OK  sunshine grover washington jr.-you are the sunshine of my life_1.wav
+a75463d969fa18793f8ffbf70aa010851602f172bfc944c78dc0306f578de726  OK  sunshine 6-howdoyousay2-24b.1_1.wav
+5c1d4bdfc47d561b609aa3ec1c3e7cdd044a179966354cecd71a80d1a27146f7  OK  sunshine 4-RKU_LTIII_75_drum_loop_hats_lunardive-24b_1.wav
+58c63e30b241885fd7ba010e3318c07cb328e3cf910824b34f21f68fc7a61ed7  OK  sunshine 3-RKU_LTIII_80_drum_loop_full_carryaway-24b_1.wav
+8856a530223b9d695c3aaec872d27724198a804cb13089e6b4faaf07f7d25ae3  OK  sunshine 5-Boom Butter Kit-24b.wav
+02a47ec9647d456b400ba0c314417b1bd230cbb19a42d518ab62e411500ba85d  OK  sunshine 2-RKU_LTIII_75_drum_loop_full_lunardive-24b_1.wav
+4afaf1b5f1ee9665955d5bf3dbbffbc2d9acf1625f9063f1aa17dade717b5cc9  reference  Bounces/"Sunshine." (rough #2) prod. puh-GEEZ.wav

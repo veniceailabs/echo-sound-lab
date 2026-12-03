@@ -1,0 +1,1312 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-10T07:53:44.963Z",
+  "ingest": {
+    "vocal": {
+      "summary": {
+        "supplied": 7,
+        "retained": 7,
+        "excludedAsRedundant": 0,
+        "relatedButRetained": 0
+      },
+      "excluded": [],
+      "warnings": [],
+      "pairwise": [
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Hook Stack_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -3.17,
+            "invertedNullBelowSourceDb": -3.74,
+            "bestCancellingGainDb": -41.92,
+            "gainMatchedNullBelowSourceDb": -0.02,
+            "bestLagSamples": -1469,
+            "correlationAtBestLag": 0.0454
+          },
+          "reason": "correlates 0.045 and nulls only -3.17 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Hook_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -3.29,
+            "invertedNullBelowSourceDb": -5.4,
+            "bestCancellingGainDb": -51.96,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 1532,
+            "correlationAtBestLag": 0.0201
+          },
+          "reason": "correlates 0.02 and nulls only -3.29 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Sing Stack 2_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Sing Stack_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -2.05,
+            "invertedNullBelowSourceDb": -3.3,
+            "bestCancellingGainDb": -60.64,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -1311,
+            "correlationAtBestLag": 0.0103
+          },
+          "reason": "correlates 0.01 and nulls only -2.05 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Sing_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": -156.92,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 3086,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack 2_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.49,
+            "invertedNullBelowSourceDb": -4.49,
+            "bestCancellingGainDb": -125.05,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -2756,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -4.49 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack_01.wav",
+          "b": "Hook_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.15,
+            "invertedNullBelowSourceDb": -5.25,
+            "bestCancellingGainDb": -41.57,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 2878,
+            "correlationAtBestLag": 0.0166
+          },
+          "reason": "correlates 0.017 and nulls only -4.15 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack_01.wav",
+          "b": "Sing Stack 2_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack_01.wav",
+          "b": "Sing Stack_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -2.35,
+            "invertedNullBelowSourceDb": -3.58,
+            "bestCancellingGainDb": -43.02,
+            "gainMatchedNullBelowSourceDb": -0.01,
+            "bestLagSamples": 1918,
+            "correlationAtBestLag": 0.0107
+          },
+          "reason": "correlates 0.011 and nulls only -2.35 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack_01.wav",
+          "b": "Sing_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": -153.6,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 3473,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook Stack_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.93,
+            "invertedNullBelowSourceDb": -4.93,
+            "bestCancellingGainDb": -129.82,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -2067,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -4.93 dB down — independent material"
+        },
+        {
+          "a": "Hook_01.wav",
+          "b": "Sing Stack 2_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook_01.wav",
+          "b": "Sing Stack_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -1.71,
+            "invertedNullBelowSourceDb": -2.57,
+            "bestCancellingGainDb": -41.79,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -513,
+            "correlationAtBestLag": 0.0219
+          },
+          "reason": "correlates 0.022 and nulls only -1.71 dB down — independent material"
+        },
+        {
+          "a": "Hook_01.wav",
+          "b": "Sing_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": -156.6,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 3558,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "Hook_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.17,
+            "invertedNullBelowSourceDb": -4.17,
+            "bestCancellingGainDb": -127.12,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3775,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -4.17 dB down — independent material"
+        },
+        {
+          "a": "Sing Stack 2_01.wav",
+          "b": "Sing Stack_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -5.14,
+            "invertedNullBelowSourceDb": -5.14,
+            "bestCancellingGainDb": -33.2,
+            "gainMatchedNullBelowSourceDb": 0.01,
+            "bestLagSamples": -2307,
+            "correlationAtBestLag": 0.0589
+          },
+          "reason": "correlates 0.059 and nulls only -5.14 dB down — independent material"
+        },
+        {
+          "a": "Sing Stack 2_01.wav",
+          "b": "Sing_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -5.53,
+            "invertedNullBelowSourceDb": -5.97,
+            "bestCancellingGainDb": -46.99,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3981,
+            "correlationAtBestLag": 0.0254
+          },
+          "reason": "correlates 0.025 and nulls only -5.53 dB down — independent material"
+        },
+        {
+          "a": "Sing Stack 2_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -10.59,
+            "invertedNullBelowSourceDb": -10.59,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -10.59 dB down — independent material"
+        },
+        {
+          "a": "Sing Stack_01.wav",
+          "b": "Sing_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -1.65,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": -61.86,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 1854,
+            "correlationAtBestLag": 0.0279
+          },
+          "reason": "correlates 0.028 and nulls only -1.65 dB down — independent material"
+        },
+        {
+          "a": "Sing Stack_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -5.45,
+            "invertedNullBelowSourceDb": -5.45,
+            "bestCancellingGainDb": -130.36,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3395,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -5.45 dB down — independent material"
+        },
+        {
+          "a": "Sing_01.wav",
+          "b": "Verse_01.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -6.08,
+            "invertedNullBelowSourceDb": -6.08,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -6.08 dB down — independent material"
+        }
+      ]
+    },
+    "beat": {
+      "summary": {
+        "supplied": 1,
+        "retained": 1,
+        "excludedAsRedundant": 0,
+        "relatedButRetained": 0
+      },
+      "excluded": []
+    }
+  },
+  "roles": {
+    "lead": "Verse_01.wav",
+    "leadConfidence": 0.55,
+    "leadMargin": 1.66,
+    "roles": [
+      {
+        "name": "Hook Stack 2_01.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.195,
+          "activeRmsDbfs": -25.15,
+          "peakDbfs": -9.37,
+          "wetnessDropDb": 16.6,
+          "wetnessTails": 14,
+          "meanRunSec": 1.85,
+          "longestRunSec": 3.6,
+          "activeRuns": 14,
+          "nameHint": "STACK",
+          "leadScore": 13.45,
+          "overlapWithLead": 0,
+          "levelVsLeadDb": -0.58
+        },
+        "reason": "sings in long runs (mean 1.85 s, longest 3.6 s) where the lead is absent (0% overlap), at -0.58 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "Verse_01.wav",
+        "relativeToLead": -0.58
+      },
+      {
+        "name": "Hook Stack_01.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.19,
+          "activeRmsDbfs": -25.69,
+          "peakDbfs": -9.82,
+          "wetnessDropDb": 11.17,
+          "wetnessTails": 16,
+          "meanRunSec": 1.58,
+          "longestRunSec": 1.74,
+          "activeRuns": 16,
+          "nameHint": "STACK",
+          "leadScore": 10.75,
+          "overlapWithLead": 0,
+          "levelVsLeadDb": -1.12
+        },
+        "reason": "sings in long runs (mean 1.58 s, longest 1.74 s) where the lead is absent (0% overlap), at -1.12 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "Verse_01.wav",
+        "relativeToLead": -1.12
+      },
+      {
+        "name": "Hook_01.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.229,
+          "activeRmsDbfs": -29.22,
+          "peakDbfs": -9.06,
+          "wetnessDropDb": 15.53,
+          "wetnessTails": 4,
+          "meanRunSec": 7.62,
+          "longestRunSec": 13.64,
+          "activeRuns": 4,
+          "nameHint": "LEAD",
+          "leadScore": 20.52,
+          "overlapWithLead": 0,
+          "levelVsLeadDb": -4.66
+        },
+        "reason": "sings in long runs (mean 7.62 s, longest 13.64 s) where the lead is absent (0% overlap), at -4.66 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "Verse_01.wav",
+        "relativeToLead": -4.66
+      },
+      {
+        "name": "Sing Stack 2_01.wav",
+        "role": "HARMONY",
+        "confidence": 0.4,
+        "evidence": {
+          "activeRatio": 0.179,
+          "activeRmsDbfs": -32.92,
+          "peakDbfs": -15.48,
+          "wetnessDropDb": 15.36,
+          "wetnessTails": 7,
+          "meanRunSec": 3.4,
+          "longestRunSec": 5.92,
+          "activeRuns": 7,
+          "nameHint": "STACK",
+          "leadScore": 12.43,
+          "comparedAgainst": "Sing_01.wav",
+          "envelopeCorrelationWithReference": 0.972,
+          "overlapWithReference": 0.965,
+          "spectralSimilarityToReference": 0.791,
+          "levelVsReferenceDb": -2.32
+        },
+        "reason": "sings with Sing_01.wav (96.47% overlap) but with a different spectral shape (similarity 0.791) — harmony rather than double",
+        "nameConflict": "filename suggests STACK, audio suggests HARMONY",
+        "relativeToLead": -2.32
+      },
+      {
+        "name": "Sing Stack_01.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.411,
+          "activeRmsDbfs": -31.71,
+          "peakDbfs": -10.34,
+          "wetnessDropDb": 14.45,
+          "wetnessTails": 16,
+          "meanRunSec": 3.42,
+          "longestRunSec": 15.98,
+          "activeRuns": 16,
+          "nameHint": "STACK",
+          "leadScore": 16.2,
+          "overlapWithLead": 0.001,
+          "levelVsLeadDb": -7.14
+        },
+        "reason": "sings in long runs (mean 3.42 s, longest 15.98 s) where the lead is absent (0.11% overlap), at -7.14 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "Verse_01.wav",
+        "relativeToLead": -7.14
+      },
+      {
+        "name": "Sing_01.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.263,
+          "activeRmsDbfs": -30.6,
+          "peakDbfs": -10.97,
+          "wetnessDropDb": 14.17,
+          "wetnessTails": 12,
+          "meanRunSec": 2.69,
+          "longestRunSec": 5.8,
+          "activeRuns": 13,
+          "nameHint": "LEAD",
+          "leadScore": 15.47,
+          "overlapWithLead": 0,
+          "levelVsLeadDb": -6.03
+        },
+        "reason": "sings in long runs (mean 2.69 s, longest 5.8 s) where the lead is absent (0% overlap), at -6.03 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "Verse_01.wav",
+        "relativeToLead": -6.03
+      },
+      {
+        "name": "Verse_01.wav",
+        "role": "LEAD",
+        "confidence": 0.55,
+        "evidence": {
+          "activeRatio": 0.358,
+          "activeRmsDbfs": -24.57,
+          "peakDbfs": -4.89,
+          "wetnessDropDb": null,
+          "wetnessTails": 2,
+          "meanRunSec": 23.78,
+          "longestRunSec": 45.96,
+          "activeRuns": 2,
+          "nameHint": "LEAD",
+          "leadScore": 22.18,
+          "leadMargin": 1.66
+        },
+        "reason": "nominally the lead, but only 1.66 points clear of the next stem — the choice is weakly supported",
+        "relativeToLead": null
+      }
+    ],
+    "features": [
+      {
+        "name": "Hook Stack 2_01.wav",
+        "activeRatio": 0.195,
+        "activeRmsDbfs": -25.15
+      },
+      {
+        "name": "Hook Stack_01.wav",
+        "activeRatio": 0.19,
+        "activeRmsDbfs": -25.69
+      },
+      {
+        "name": "Hook_01.wav",
+        "activeRatio": 0.229,
+        "activeRmsDbfs": -29.22
+      },
+      {
+        "name": "Sing Stack 2_01.wav",
+        "activeRatio": 0.179,
+        "activeRmsDbfs": -32.92
+      },
+      {
+        "name": "Sing Stack_01.wav",
+        "activeRatio": 0.411,
+        "activeRmsDbfs": -31.71
+      },
+      {
+        "name": "Sing_01.wav",
+        "activeRatio": 0.263,
+        "activeRmsDbfs": -30.6
+      },
+      {
+        "name": "Verse_01.wav",
+        "activeRatio": 0.358,
+        "activeRmsDbfs": -24.57
+      }
+    ],
+    "notMeasured": {
+      "pitchRelationship": "no pitch tracker exists; harmony intervals are inferred from spectral shape, not from detected pitch",
+      "stereoPosition": "stems arrive mono or as separate L/R files; no pan position is recoverable",
+      "lyricContent": "no speech recognition; phrase identity is inferred from envelope timing only"
+    }
+  },
+  "hierarchy": {
+    "plan": [
+      {
+        "name": "Hook Stack 2_01.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 0.44,
+        "confidence": 0.65,
+        "measuredRelativeDb": -0.58,
+        "intendedRelativeDb": 0,
+        "reason": "already sits -0.58 dB against its reference, close to the 0 dB intended for a LEAD_SECTION — no meaningful move needed",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "Verse_01.wav"
+      },
+      {
+        "name": "Hook Stack_01.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 0.86,
+        "confidence": 0.65,
+        "measuredRelativeDb": -1.12,
+        "intendedRelativeDb": 0,
+        "reason": "sits -1.12 dB against Verse_01.wav; a LEAD_SECTION is intended at 0 dB, so 0.86 dB is applied (scaled down from 1.12 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "Verse_01.wav"
+      },
+      {
+        "name": "Hook_01.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 3.56,
+        "confidence": 0.65,
+        "measuredRelativeDb": -4.66,
+        "intendedRelativeDb": 0,
+        "reason": "sits -4.66 dB against Verse_01.wav; a LEAD_SECTION is intended at 0 dB, so 3.56 dB is applied (scaled down from 4.66 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "Verse_01.wav"
+      },
+      {
+        "name": "Sing Stack 2_01.wav",
+        "role": "HARMONY",
+        "gainDb": 0,
+        "confidence": 0.4,
+        "reason": "classified HARMONY at only 0.4 confidence — below the 0.5 threshold to act on, so the stem is left as supplied rather than moved on a guess",
+        "outcome": "NO_CHANGE_LOW_CONFIDENCE"
+      },
+      {
+        "name": "Sing Stack_01.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 5.46,
+        "confidence": 0.65,
+        "measuredRelativeDb": -7.14,
+        "intendedRelativeDb": 0,
+        "reason": "sits -7.14 dB against Verse_01.wav; a LEAD_SECTION is intended at 0 dB, so 5.46 dB is applied (scaled down from 7.14 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "Verse_01.wav"
+      },
+      {
+        "name": "Sing_01.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 4.61,
+        "confidence": 0.65,
+        "measuredRelativeDb": -6.03,
+        "intendedRelativeDb": 0,
+        "reason": "sits -6.03 dB against Verse_01.wav; a LEAD_SECTION is intended at 0 dB, so 4.61 dB is applied (scaled down from 6.03 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "Verse_01.wav"
+      },
+      {
+        "name": "Verse_01.wav",
+        "role": "LEAD",
+        "gainDb": 0,
+        "confidence": 0.55,
+        "reason": "the lead defines the vocal level; everything else is placed relative to it",
+        "outcome": "REFERENCE"
+      }
+    ],
+    "notes": [
+      {
+        "code": "ROLE_CONFIDENCE_TOO_LOW_TO_ACT",
+        "file": "Sing Stack 2_01.wav",
+        "role": "HARMONY",
+        "confidence": 0.4,
+        "detail": "a confidently wrong role causes a deliberate move in the wrong direction; unity is the safer default"
+      }
+    ],
+    "summary": {
+      "stems": 7,
+      "moved": 4,
+      "leftAtUnity": 3,
+      "flatSum": false
+    },
+    "policy": {
+      "intents": {
+        "LEAD": 0,
+        "LEAD_SECTION": 0,
+        "LEAD_DOUBLE": -6,
+        "HARMONY": -7,
+        "BACKGROUND": -9,
+        "STACK": -8,
+        "ADLIB": -4,
+        "EFFECTS_PRINT": -6,
+        "ALTERNATE_TAKE": null,
+        "AMBIGUOUS": null,
+        "UNKNOWN": null
+      },
+      "minConfidenceToAct": 0.5,
+      "maxRoleTrimDb": 9,
+      "note": "Intents are starting points adjusted by measurement and scaled by confidence, not a fixed table of offsets applied blindly."
+    }
+  },
+  "conditions": [
+    {
+      "code": "LEAD_VOCAL_WEAKLY_IDENTIFIED",
+      "domain": "ARRANGEMENT_INTERPRETATION",
+      "severity": "WARNING",
+      "requested": null,
+      "achieved": null,
+      "remainingErrorDb": null,
+      "limitingConstraint": null,
+      "affected": "Verse_01.wav",
+      "confidence": 0.55,
+      "probableCauses": [],
+      "recommendedAction": "confirm the lead before trusting the vocal balance",
+      "automaticContinuationSafe": true,
+      "detail": "the lead was elected only 1.66 points clear of the next stem"
+    },
+    {
+      "code": "ROLE_CONFIDENCE_TOO_LOW_TO_ACT",
+      "domain": "ARRANGEMENT_INTERPRETATION",
+      "severity": "INFO",
+      "requested": null,
+      "achieved": null,
+      "remainingErrorDb": null,
+      "limitingConstraint": null,
+      "affected": "Sing Stack 2_01.wav",
+      "confidence": 0.4,
+      "probableCauses": [],
+      "recommendedAction": "review if the vocal balance sounds wrong",
+      "automaticContinuationSafe": true,
+      "detail": "a confidently wrong role causes a deliberate move in the wrong direction; unity is the safer default"
+    }
+  ],
+  "results": {
+    "domains": {
+      "TECHNICAL_DELIVERY": {
+        "status": "PASS",
+        "evidence": "loudness on target, true peak verified independently on the delivered file, no clipping runs"
+      },
+      "MIX_BALANCE": {
+        "status": "PASS",
+        "outcome": "TARGET_ACHIEVED",
+        "requestedDb": 10.7,
+        "appliedDb": 10.7,
+        "unresolvedDb": 0,
+        "evidence": "the intended vocal balance was reached"
+      },
+      "ARRANGEMENT_INTERPRETATION": {
+        "status": "LIMITED",
+        "evidence": "lead Verse_01.wav at 0.55 confidence; 0 ambiguous stem(s)"
+      },
+      "TONAL_QUALITY": {
+        "status": "NOT_ASSESSED",
+        "evidence": "no objective criterion for tonal quality exists; this is a listening judgement"
+      },
+      "DYNAMICS": {
+        "status": "NOT_ASSESSED",
+        "evidence": "crest and LRA are measured and reported, but whether they are RIGHT is a listening judgement"
+      },
+      "TRANSLATION": {
+        "status": "NOT_ASSESSED",
+        "evidence": "no playback-system simulation exists"
+      },
+      "ARTISTIC_CONFIDENCE": {
+        "status": "NOT_ASSESSED",
+        "evidence": "not a machine judgement"
+      },
+      "REFERENCE_SIMILARITY": {
+        "status": "NOT_APPLICABLE",
+        "evidence": "compared by the gauntlet when a legitimate human reference exists, after Echo has decided independently"
+      }
+    },
+    "failingDomains": [],
+    "limitedDomains": [
+      "ARRANGEMENT_INTERPRETATION"
+    ],
+    "deliverable": true,
+    "mixResolved": true,
+    "note": "There is no single overall verdict by design. Technical delivery and mix resolution are separate truths; a file can pass one and fail the other."
+  },
+  "mixReport": {
+    "schemaVersion": 1,
+    "generatedAt": "2026-09-10T07:53:44.932Z",
+    "inputs": {
+      "vocal": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-produce-18pYwb/vocal_group.wav",
+      "beat": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-produce-18pYwb/beat_group.wav",
+      "sampleRate": 44100,
+      "note": "independent sources; no source separation was performed and none is required"
+    },
+    "vocalAnalysis": {
+      "role": "vocal",
+      "sampleRate": 44100,
+      "channels": 1,
+      "frames": 5865300,
+      "durationSec": 133,
+      "loudness": {
+        "integratedLufs": -21.7,
+        "loudnessRangeLu": 9.6,
+        "truePeakDbfs": -0.9
+      },
+      "samplePeakDbfs": -0.9186257841726528,
+      "rmsDbfs": -23.09214627656768,
+      "crestFactorDb": 22.173520492395024,
+      "headroomDb": 0.9186257841726528,
+      "dcOffsetPerChannel": [
+        -0.000018569628281721724
+      ],
+      "clipping": {
+        "runs": 0,
+        "longestRun": 0
+      },
+      "stereoCorrelation": "UNAVAILABLE",
+      "spectralBalance": {
+        "subBass": 0.0002866262742731513,
+        "bass": 0.0058250235249788776,
+        "lowMid": 0.330672841362895,
+        "mid": 0.5750026426700561,
+        "upperMid": 0.08435849643098017,
+        "presence": 0.002097689563407417,
+        "brilliance": 0.001756680173409342
+      },
+      "regionBalanceDb": {
+        "rumble": -27.86634387669359,
+        "lowBody": -10.558584029837945,
+        "mud": -6.069178947880785,
+        "bodyMid": -2.40330159320134,
+        "intelligibility": -10.738711695388547,
+        "sibilance": -25.804068828722112,
+        "air": -29.113094877106803
+      },
+      "dynamics": {
+        "spreadDb": 30.902803006387956,
+        "stdDevDb": 10.367773088396733,
+        "blocks": 301
+      },
+      "macroDynamicsDb": 34.42667777664055,
+      "transientDensityPerSec": 8.24812030075188,
+      "sibilance": {
+        "peakRatioDb": 2.807632583429682,
+        "meanRatioDb": -12.08346278156435,
+        "windows": 2475
+      },
+      "noiseFloor": {
+        "dbfs": -73.15665761815973,
+        "caveat": "percentile floor estimate; a continuous performance may contain no true silence"
+      },
+      "lowFrequencyContaminationDb": -27.86634387669359,
+      "mudDb": -6.069178947880785,
+      "intelligibilityDb": -10.738711695388547,
+      "brightnessDb": -29.113094877106803,
+      "notMeasured": {
+        "pitchStability": "no pitch tracker exists; tuning is not assessed",
+        "plosives": "no plosive detector exists",
+        "roomTone": "no reverb/room estimator exists",
+        "breathPlacement": "no breath detector exists"
+      }
+    },
+    "beatAnalysis": {
+      "role": "beat",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 5645030,
+      "durationSec": 128.00521541950113,
+      "loudness": {
+        "integratedLufs": -14,
+        "loudnessRangeLu": 2.6,
+        "truePeakDbfs": -0.3
+      },
+      "samplePeakDbfs": -0.29247275236036263,
+      "rmsDbfs": -15.257680544332327,
+      "crestFactorDb": 14.965207791971965,
+      "headroomDb": 0.29247275236036263,
+      "dcOffsetPerChannel": [
+        0.00014138422551874448,
+        0.00013851081483679006
+      ],
+      "clipping": {
+        "runs": 0,
+        "longestRun": 0
+      },
+      "stereoCorrelation": 0.9856290893287212,
+      "spectralBalance": {
+        "subBass": 0.17460784850835137,
+        "bass": 0.5694990580195878,
+        "lowMid": 0.20890621562139736,
+        "mid": 0.020076307125215354,
+        "upperMid": 0.022129682129435925,
+        "presence": 0.003911858539886265,
+        "brilliance": 0.0008690300561260117
+      },
+      "regionBalanceDb": {
+        "rumble": -2.8067663346897005,
+        "lowBody": -4.908241876145416,
+        "mud": -9.745198658970102,
+        "bodyMid": -16.973161691482773,
+        "intelligibility": -16.550248242301485,
+        "sibilance": -23.758318102701605,
+        "air": -32.42609556549059
+      },
+      "macroDynamicsDb": 13.824707336274955,
+      "transientDensityPerSec": 4.163892840250628,
+      "lowEndDominanceDb": -0.7213167532270035,
+      "midDensityDb": -8.992199974319687,
+      "presenceEnergyDb": -15.843333256187497,
+      "notMeasured": {
+        "tempo": "no tempo estimator is wired into this path",
+        "key": "no key detection exists",
+        "instrumentIdentity": "no source separation; individual instruments are not addressable"
+      }
+    },
+    "relationshipAnalysis": {
+      "spectralMasking": {
+        "bands": [
+          {
+            "band": "200-400",
+            "loHz": 200,
+            "hiHz": 400,
+            "vocalShareDb": -7.508694418712399,
+            "beatShareDb": -10.618422256188943,
+            "competitionDb": -3.1097278374765436
+          },
+          {
+            "band": "400-800",
+            "loHz": 400,
+            "hiHz": 800,
+            "vocalShareDb": -4.92691680467427,
+            "beatShareDb": -15.68458639848764,
+            "competitionDb": -10.757669593813372
+          },
+          {
+            "band": "800-1600",
+            "loHz": 800,
+            "hiHz": 1600,
+            "vocalShareDb": -5.553138638858277,
+            "beatShareDb": -20.810474466412522,
+            "competitionDb": -15.257335827554245
+          },
+          {
+            "band": "1600-3200",
+            "loHz": 1600,
+            "hiHz": 3200,
+            "vocalShareDb": -9.774989460947381,
+            "beatShareDb": -18.14697992405347,
+            "competitionDb": -8.371990463106087
+          },
+          {
+            "band": "3200-6400",
+            "loHz": 3200,
+            "hiHz": 6400,
+            "vocalShareDb": -16.017649805932894,
+            "beatShareDb": -18.638635263110885,
+            "competitionDb": -2.6209854571779907
+          },
+          {
+            "band": "6400-12000",
+            "loHz": 6400,
+            "hiHz": 12000,
+            "vocalShareDb": -26.29728075859754,
+            "beatShareDb": -27.666135220443522,
+            "competitionDb": -1.3688544618459808
+          }
+        ],
+        "worst": {
+          "band": "3200-6400",
+          "loHz": 3200,
+          "hiHz": 6400,
+          "vocalShareDb": -16.017649805932894,
+          "beatShareDb": -18.638635263110885,
+          "competitionDb": -2.6209854571779907
+        },
+        "vocalContentThresholdDb": -25
+      },
+      "relativeLoudness": {
+        "vocalMinusBeatLu": -7.699999999999999,
+        "vocalLufs": -21.7,
+        "beatLufs": -14
+      },
+      "presenceCompetition": {
+        "region": "2000-5000 Hz",
+        "vocalShareDb": -10.738711695388547,
+        "beatShareDb": -16.550248242301485,
+        "vocalMinusBeatDb": 5.811536546912938
+      },
+      "lowMidOverlap": {
+        "region": "200-500 Hz",
+        "vocalShareDb": -6.069178947880785,
+        "beatShareDb": -9.745198658970102,
+        "bothHeavy": false
+      },
+      "headroomAtUnityGain": {
+        "atVocalGainDb": 0,
+        "atBeatGainDb": 0,
+        "sumPeakDbfs": 2.169758129151721,
+        "sumRmsDbfs": -14.729225513138333,
+        "headroomDb": -2.169758129151721,
+        "wouldClip": true
+      },
+      "stereo": {
+        "vocalChannels": 1,
+        "beatChannels": 2,
+        "vocalCorrelation": "UNAVAILABLE",
+        "beatCorrelation": 0.9856290893287212,
+        "beatMonoCompatible": true,
+        "note": "no stereo processing is applied at this milestone; reported for the decision report only"
+      },
+      "durationRelationship": {
+        "vocalSec": 133,
+        "beatSec": 128.00521541950113,
+        "differenceSec": 4.994784580498873,
+        "note": "sources are not time-stretched or trimmed; the mix runs for the longer of the two"
+      },
+      "notMeasured": {
+        "arrangementSections": "no section detection; decisions are whole-programme, not per-verse",
+        "timingAlignment": "the vocal is assumed to be already in time with the beat, as supplied"
+      }
+    },
+    "mixDecisions": [
+      {
+        "stage": "mix",
+        "id": "vocal.highpass",
+        "target": "vocal",
+        "parameter": "highpassHz",
+        "originalValue": 20,
+        "evidence": "vocal carries -27.9 dB of its energy below 80 Hz (threshold -30 dB)",
+        "measurements": {
+          "rumbleDb": -27.86634387669359
+        },
+        "rationale": "energy below the vocal fundamental is noise that only consumes mix headroom",
+        "action": "apply",
+        "requestedValue": 80,
+        "resultingValue": 80,
+        "allowedRange": [
+          60,
+          120
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.deesser",
+        "target": "vocal",
+        "parameter": "deessRangeDb",
+        "originalValue": 0,
+        "evidence": "loudest windows put sibilant energy 2.8 dB against the 2-5 kHz region (threshold -6 dB)",
+        "measurements": {
+          "peakRatioDb": 2.807632583429682,
+          "meanRatioDb": -12.08346278156435,
+          "windows": 2475
+        },
+        "rationale": "reduction is scaled to the measured excess, not set to a preset value",
+        "action": "apply",
+        "requestedValue": 10.807632583429681,
+        "resultingValue": 8,
+        "allowedRange": [
+          2,
+          8
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for 10.81; the conservative-mode limit is 8.00"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression",
+        "target": "vocal",
+        "parameter": "comp1Enabled",
+        "action": "apply",
+        "evidence": "400 ms block loudness spans 30.9 dB (threshold 8 dB)",
+        "measurements": {
+          "spreadDb": 30.902803006387956,
+          "stdDevDb": 10.367773088396733,
+          "blocks": 301
+        },
+        "originalValue": false,
+        "resultingValue": true,
+        "allowedRange": [
+          false,
+          true
+        ],
+        "rationale": "an uneven performance disappears under the beat in its quiet phrases"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression.ratio",
+        "target": "vocal",
+        "parameter": "comp1Ratio",
+        "originalValue": 1,
+        "evidence": "400 ms block loudness spans 30.9 dB (threshold 8 dB)",
+        "measurements": {
+          "spreadDb": 30.902803006387956,
+          "stdDevDb": 10.367773088396733,
+          "blocks": 301
+        },
+        "rationale": "an uneven performance disappears under the beat in its quiet phrases",
+        "action": "apply",
+        "requestedValue": 5.317133834397993,
+        "resultingValue": 4,
+        "allowedRange": [
+          1.5,
+          4
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for 5.32; the conservative-mode limit is 4.00"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression.threshold",
+        "target": "vocal",
+        "parameter": "comp1ThresholdDb",
+        "originalValue": 0,
+        "evidence": "peak is -0.9 dBFS with a 30.9 dB spread",
+        "measurements": {
+          "samplePeakDbfs": -0.9186257841726528,
+          "spreadDb": 30.902803006387956
+        },
+        "rationale": "threshold is placed relative to the measured peak, not at a fixed dBFS",
+        "action": "apply",
+        "requestedValue": -10.918625784172653,
+        "resultingValue": -10.918625784172653,
+        "allowedRange": [
+          -40,
+          -6
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression.stage2",
+        "target": "vocal",
+        "parameter": "comp2ThresholdDb",
+        "originalValue": 0,
+        "evidence": "spread of 30.9 dB exceeds 14 dB; one stage would have to work audibly hard",
+        "measurements": {
+          "spreadDb": 30.902803006387956
+        },
+        "rationale": "two gentle stages level a wide performance with less pumping than one hard stage",
+        "action": "apply",
+        "requestedValue": -16.918625784172654,
+        "resultingValue": -16.918625784172654,
+        "allowedRange": [
+          -45,
+          -10
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.presence",
+        "target": "vocal",
+        "parameter": "presenceGainDb",
+        "action": "no-change",
+        "evidence": "vocal already holds 5.8 dB more of 2000-5000 Hz than the beat",
+        "measurements": {
+          "deltaDb": 5.811536546912938
+        },
+        "rationale": "adding presence to a vocal that already leads this region produces harshness"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.saturation",
+        "target": "vocal",
+        "parameter": "saturationAmount",
+        "action": "no-change",
+        "evidence": "no measurement distinguishes a vocal that needs harmonic density from one that does not",
+        "measurements": {},
+        "rationale": "saturation is a taste decision, not a corrective one. Conservative mode does not apply it automatically, because there is no measurement that would justify the amount."
+      },
+      {
+        "stage": "mix",
+        "id": "beat.lowEnd",
+        "target": "beat",
+        "parameter": "eq.<200Hz",
+        "action": "no-change",
+        "evidence": "beat low-end dominance measured at -0.7 dB",
+        "measurements": {
+          "lowEndDominanceDb": -0.7213167532270035
+        },
+        "rationale": "a lead vocal has almost no content below 200 Hz, so it cannot be masked there. Masking analysis therefore starts at 200 Hz and the low end is never a candidate for cutting."
+      },
+      {
+        "stage": "mix",
+        "id": "beat.masking",
+        "target": "beat",
+        "parameter": "eq",
+        "action": "no-change",
+        "evidence": "worst band 3200-6400 competes by only -2.6 dB (threshold 3 dB)",
+        "measurements": {
+          "worst": {
+            "band": "3200-6400",
+            "loHz": 3200,
+            "hiHz": 6400,
+            "vocalShareDb": -16.017649805932894,
+            "beatShareDb": -18.638635263110885,
+            "competitionDb": -2.6209854571779907
+          }
+        },
+        "rationale": "the beat is not covering the vocal; carving it would damage the arrangement for nothing"
+      },
+      {
+        "stage": "mix",
+        "id": "balance.vocalGain",
+        "target": "mixBus",
+        "parameter": "vocalGainDb",
+        "originalValue": 0,
+        "evidence": "vocal sits -7.7 LU against the beat; target lead is 3 LU",
+        "measurements": {
+          "vocalLufs": -21.7,
+          "beatLufs": -14,
+          "vocalMinusBeatLu": -7.699999999999999,
+          "targetLu": 3
+        },
+        "rationale": "the single most audible mix parameter, set from two independent loudness measurements",
+        "action": "apply",
+        "requestedValue": 10.7,
+        "resultingValue": 10.7,
+        "allowedRange": [
+          -12,
+          12
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "balance.headroom",
+        "target": "mixBus",
+        "parameter": "busTrimDb",
+        "originalValue": 0,
+        "evidence": "summed at the chosen balance the mix peaks at 9.99 dBFS, above the -3 dBFS bus ceiling",
+        "measurements": {
+          "sumPeakDbfs": 9.992453969360142,
+          "ceilingDbfs": -3,
+          "wouldClip": true
+        },
+        "rationale": "the mastering engine needs headroom to work in; both sources move together so the balance is unchanged",
+        "action": "apply",
+        "requestedValue": -12.992453969360142,
+        "resultingValue": -12,
+        "allowedRange": [
+          -12,
+          0
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for -12.99; the conservative-mode limit is -12.00"
+      }
+    ],
+    "masterDecisions": [
+      {
+        "stage": "master",
+        "id": "master.loudnessTarget",
+        "target": "master",
+        "parameter": "lufsTarget",
+        "action": "apply",
+        "evidence": "mix bus peaks at -4.02 dBFS before mastering",
+        "measurements": {
+          "mixPeakDbfs": -4.018104692492765
+        },
+        "originalValue": null,
+        "resultingValue": -14,
+        "rationale": "streaming-normalisation target; the mastering engine solves the programme gain to reach it"
+      },
+      {
+        "stage": "master",
+        "id": "master.ceiling",
+        "target": "master",
+        "parameter": "limiterThresholdDbfs",
+        "action": "apply",
+        "evidence": "ceiling for the limiter stage",
+        "measurements": {},
+        "originalValue": null,
+        "resultingValue": -1,
+        "rationale": "TruePeakLimiter holds the RECONSTRUCTED peak to this threshold: BS.1770-4 4x detection with a 16x/32-tap refinement, and lookahead gain that cannot overshoot by construction. The verification pass below still measures the rendered file independently rather than trusting that, because the delivery contract is judged by an external meter."
+      },
+      {
+        "stage": "master",
+        "id": "master.truePeakCorrection",
+        "target": "master",
+        "parameter": "limiterThresholdDbfs",
+        "action": "no-change",
+        "evidence": "independent meter reads -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+        "measurements": {
+          "measuredDbtp": -1,
+          "requestedCeilingDb": -1
+        },
+        "rationale": "the limiter already satisfies the judge; no correction needed"
+      }
+    ],
+    "appliedProcessing": {
+      "vocalChainSettings": {
+        "highpassHz": 80,
+        "deesserEnabled": true,
+        "comp1Enabled": true,
+        "comp2Enabled": true,
+        "saturationAmount": 0,
+        "presenceGainDb": 0,
+        "airGainDb": 0,
+        "parallelBlend": 0,
+        "outputGainDb": 0,
+        "deessRangeDb": 8,
+        "deessRatio": 4,
+        "deessThresholdDb": -28,
+        "comp1AttackMs": 5,
+        "comp1ReleaseMs": 80,
+        "comp1Ratio": 4,
+        "comp1ThresholdDb": -10.918625784172653,
+        "comp2Ratio": 2,
+        "comp2AttackMs": 30,
+        "comp2ReleaseMs": 300,
+        "comp2ThresholdDb": -16.918625784172654
+      },
+      "beatEqBands": [],
+      "vocalGainDb": -1.3000000000000007,
+      "beatGainDb": -12,
+      "masteringLatencySamples": 284
+    },
+    "technicalValidation": {
+      "mixBusPeakDbfs": -4.018104692492765,
+      "mixBusWithinCeiling": true,
+      "masterSamplePeakDbfs": -1.0005736480696383,
+      "masterIntegratedLufs": -14.095053672790527,
+      "masterLoudnessRangeLu": 10.796384811401367,
+      "masterTruePeakDbtp": -1,
+      "requestedCeilingDb": -1,
+      "truePeakMeasurementSource": "independent_final_render",
+      "truePeakMeasuredAtBitDepth": 24,
+      "truePeakUnavailableReason": null,
+      "truePeakWithinCeiling": true,
+      "echoInternalTruePeakDbfs": -0.8200036883354187,
+      "echoInternalTruePeakNote": "diagnostic only. Agreement or disagreement with the independent measurement is not a pass condition; the independent measurement is authoritative either way.",
+      "limiterNote": "DSP::TruePeakLimiter is a true-peak limiter: BS.1770-4 4x detection with an 8x/32-tap refinement, lookahead gain that cannot overshoot by construction, and linked stereo. It previously detected SAMPLE peak only and shipped masters up to 2.5 dB over the ceiling. MasteringEngine.getMetrics().true_peak_dbfs is a separate, older metering path and is still only a diagnostic here; the delivered figure above comes from the independent meter.",
+      "nonFiniteInputCount": 0,
+      "clipping": {
+        "runs": 0,
+        "longestRun": 0
+      },
+      "latencyCompensated": true,
+      "conservativeModeLimits": {
+        "eqBoostDbMax": 3,
+        "eqCutDbMax": 4,
+        "eqBandsMax": 4,
+        "vocalGainDbMax": 12,
+        "vocalGainDbMin": -12,
+        "beatGainDbMax": 6,
+        "beatGainDbMin": -12,
+        "compRatioMax": 4,
+        "compReductionDbMax": 6,
+        "deessRangeDbMax": 8,
+        "saturationMax": 0.25,
+        "mixBusPeakCeilingDbfs": -3
+      },
+      "truePeakValidation": {
+        "pass": true,
+        "reason": "independently measured at -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+        "source": "independent_final_render"
+      }
+    },
+    "qualityClaim": {
+      "commerciallyCertified": false,
+      "note": "This report describes what was measured and what was done. It says nothing about whether the result sounds good. Quality requires a level-matched blind listening test on real music via the gauntlet; no such evidence exists."
+    }
+  }
+}

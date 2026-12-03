@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "reportVersion": "engineering-knowledge-graph-v0",
+    "dataMode": "fixture_internal",
+    "corpusVersion": "benchmark-corpus-v0",
+    "objectiveBenchmarkVersion": "objective-benchmark-v0",
+    "blindListeningVersion": "blind-listening-v0",
+    "generatedAt": "2026-07-07T05:41:52.518Z"
+  },
+  "graphStats": {
+    "totalNodes": 5,
+    "totalEdges": 5,
+    "ruleCandidates": 1
+  },
+  "topRules": [
+    {
+      "description": "When lowMid masking > threshold and vocal intelligibility improves after 315Hz cut, recommend dynamic EQ.",
+      "genreContext": "Rock",
+      "problemContext": "masking",
+      "supportCount": 1,
+      "contradictionCount": 1,
+      "confidence": 50,
+      "evidenceSummary": "Initial research.",
+      "status": "research"
+    }
+  ],
+  "contradictedRules": [
+    {
+      "description": "When lowMid masking > threshold and vocal intelligibility improves after 315Hz cut, recommend dynamic EQ.",
+      "genreContext": "Rock",
+      "problemContext": "masking",
+      "supportCount": 1,
+      "contradictionCount": 1,
+      "confidence": 50,
+      "evidenceSummary": "Initial research.",
+      "status": "research"
+    }
+  ]
+}

@@ -171,7 +171,10 @@ export class WindowsEnforcementAdapter {
     this.dialogWatcher.revokeAllPermissions();
 
     if (sessionId) {
-      this.sessionCtx.revoke(sessionId);
+      // SessionContext.revoke() takes no argument — it revokes the currently
+      // bound session, which is the intended behaviour here. The argument was
+      // silently ignored.
+      this.sessionCtx.revoke();
     }
 
     this.audit.emit('OS_SESSION_ENDED', {

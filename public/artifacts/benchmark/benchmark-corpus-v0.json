@@ -1,0 +1,194 @@
+{
+  "metadata": {
+    "generatedAt": "2026-07-07T03:09:36.913Z",
+    "version": "v0 (Fixture Corpus)",
+    "status": "Initial Verification Harness"
+  },
+  "metrics": {
+    "totalEvaluated": 9,
+    "acceptedCount": 8,
+    "rejectedCount": 1
+  },
+  "distributions": {
+    "licenses": {
+      "commercial_royalty_free": 3,
+      "esl_owned": 3,
+      "public_domain": 1,
+      "opt_in_signed": 1,
+      "copyrighted_commercial": 1
+    },
+    "genres": {
+      "Pop": 2,
+      "Hip Hop": 1,
+      "Cinematic": 1,
+      "Trap": 1,
+      "House": 1,
+      "Lo-Fi": 1,
+      "Rock": 1,
+      "R&B": 1
+    }
+  },
+  "registry": [
+    {
+      "filePath": "datasets/raw/vocals/vocal_female_pop_01.wav",
+      "source": "royalty_free_pack",
+      "licenseType": "commercial_royalty_free",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "Pop",
+      "bpm": 120,
+      "key": "C Major",
+      "vocalType": "Female Lead",
+      "recordingChain": "U87 -> Neve 1073",
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_64be8345",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/vocals/vocal_male_rap_02.wav",
+      "source": "commissioned",
+      "licenseType": "esl_owned",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "Hip Hop",
+      "bpm": 90,
+      "key": "G Minor",
+      "vocalType": "Male Rap",
+      "recordingChain": "SM7B -> Apollo",
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_3a4f12eb",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/vocals/vocal_choir_03.wav",
+      "source": "public_domain",
+      "licenseType": "public_domain",
+      "usageRights": [
+        "machine_learning"
+      ],
+      "genre": "Cinematic",
+      "bpm": 75,
+      "key": "A Minor",
+      "vocalType": "Choir Ensemble",
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_7f77b668",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/beats/beat_trap_01.wav",
+      "source": "royalty_free_pack",
+      "licenseType": "commercial_royalty_free",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "Trap",
+      "bpm": 140,
+      "key": "D Minor",
+      "instrumentation": [
+        "808",
+        "Hi-hat",
+        "Synth"
+      ],
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_1eac2634",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/beats/beat_house_02.wav",
+      "source": "user_opt_in",
+      "licenseType": "opt_in_signed",
+      "usageRights": [
+        "machine_learning"
+      ],
+      "genre": "House",
+      "bpm": 128,
+      "key": "F Minor",
+      "instrumentation": [
+        "Kick",
+        "Bass",
+        "Clap"
+      ],
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_6c239b9",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/beats/beat_lofi_03.wav",
+      "source": "commissioned",
+      "licenseType": "esl_owned",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "Lo-Fi",
+      "bpm": 85,
+      "key": "E Major",
+      "instrumentation": [
+        "Rhodes",
+        "Vinyl Noise",
+        "Drums"
+      ],
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_2b4cb66c",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/mixes/mix_rock_01.wav",
+      "source": "owned",
+      "licenseType": "esl_owned",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "Rock",
+      "bpm": 160,
+      "key": "E Minor",
+      "instrumentation": [
+        "Guitars",
+        "Bass",
+        "Drums",
+        "Vocals"
+      ],
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_53154c3b",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/mixes/mix_rnb_02.wav",
+      "source": "royalty_free_pack",
+      "licenseType": "commercial_royalty_free",
+      "usageRights": [
+        "machine_learning",
+        "commercial_derivative"
+      ],
+      "genre": "R&B",
+      "bpm": 95,
+      "key": "Db Major",
+      "instrumentation": [
+        "Vocals",
+        "Synths",
+        "808"
+      ],
+      "addedDate": "2026-07-07",
+      "hash": "esl_hash_754e158d",
+      "permissionStatus": "accepted"
+    },
+    {
+      "filePath": "datasets/raw/mixes/mix_pop_03.wav",
+      "source": "royalty_free_pack",
+      "licenseType": "copyrighted_commercial",
+      "usageRights": [],
+      "genre": "Pop",
+      "bpm": 110,
+      "key": "C Minor",
+      "addedDate": "2026-07-07",
+      "permissionStatus": "rejected",
+      "rejectionReason": "Unclear or commercial license type."
+    }
+  ]
+}

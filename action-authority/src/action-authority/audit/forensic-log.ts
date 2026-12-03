@@ -187,7 +187,7 @@ export class ForensicAuditLog {
   /**
    * Query entries by execution status
    */
-  public static getEntriesByStatus(status: 'SUCCESS' | 'FAILED'): ForensicAuditEntry[] {
+  public static getEntriesByStatus(status: ExecutionData['status']): ForensicAuditEntry[] {
     return this.entries
       .filter((entry) => entry.execution.status === status)
       .map((entry) => JSON.parse(JSON.stringify(entry)));
@@ -319,7 +319,14 @@ export class ForensicAuditLog {
         chainIndex: entry.chainIndex,
       };
 
-      const calculatedHash = await this.generateHash(verificationRecord);
+      // `generateHash` does not exist on this class — calling it threw a
+      // TypeError, so chain verification never actually compared anything and
+      // tamper detection could not report a result. `ownHash` is written as
+      // `generateSignatureBundle(...).classical.hash` (see writeEntry), so
+      // verification must recompute it exactly the same way for the comparison
+      // below to be meaningful.
+      const verificationBundle = await this.generateSignatureBundle(verificationRecord);
+      const calculatedHash = verificationBundle.classical.hash;
 
       // 4. Compare calculated hash with stored ownHash
       if (entry.ownHash !== calculatedHash) {

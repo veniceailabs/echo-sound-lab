@@ -17,10 +17,13 @@
  * This enables future integration with quantum optimization without core changes.
  */
 
-export {
+export type {
   APLSignalMetrics,
   APLAnomaly,
   APLSignalIntelligence,
+} from './signal-intelligence';
+
+export {
   createSignalIntelligence,
   getGainAdjustmentNeeded,
   getLimiterThresholdNeeded,
@@ -28,6 +31,7 @@ export {
 
 export { APLAnalyzer, getAPLAnalyzer } from './analyzer';
 
-export { APLProposal, APLProposalEngine, getAPLProposalEngine } from './proposal-engine';
+export type { APLProposal, APLActionType } from './proposal-engine';
+export { APL_ACTION_TYPES, APLProposalEngine, getAPLProposalEngine } from './proposal-engine';
 
 export { QCLSimulatorAdapter, getQCLSimulator } from './qcl-simulator-adapter';

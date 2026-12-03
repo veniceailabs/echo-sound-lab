@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-06-20",
+  "source": "hands-on ESL proof mixing session with Andra",
+  "purpose": "Persist real-session mix decisions so Echo Sound Lab can reuse them through MixVault, benchmark fixtures, and future reference matching.",
+  "global_lessons": [
+    "Do not render a proof from raw vocal and beat at zero unless timing has been validated against the user's reference bounce.",
+    "For session folders with multiple vocal prints, align every candidate to the reference and include intro, bridge, hook, dub, and adlib prints intentionally.",
+    "When vocals feel buried, use automated ducking from the vocal envelope before pushing static vocal gain.",
+    "A midrange pocket duck is not enough for dense rap vocals; use a small full-band duck plus a focused 1-6 kHz duck.",
+    "For Drake/40-style beats, preserve beat weight and depth while keeping consonants forward and section levels even.",
+    "For Navy Blue-style warmth, keep the top end less glossy, preserve intimacy, and use low-mid warmth without masking the vocal.",
+    "Do not call the studio done until a raw vocal has been mixed, mastered, compared to a reference, revised from feedback, and exported cleanly."
+  ],
+  "sessions": [
+    {
+      "id": "stories_about_my_brother_dom_cruz",
+      "session_root": "/Users/DRA/SESSIONS/\u201cStories About My Brother.\u201d w: Dom Cruz",
+      "final_proof": "/Users/DRA/SESSIONS/\u201cStories About My Brother.\u201d w: Dom Cruz/Bounces/proof_render/stories-about-my-brother-proof-auto-ducked-warm-v2.wav",
+      "source_files": {
+        "dry_vocal": "/Users/DRA/SESSIONS/\u201cStories About My Brother.\u201d w: Dom Cruz/Bounces/\u201cStories About My Brother.\u201d w Dom Cruz (acapella w:o effects).wav",
+        "instrumental": "/Users/DRA/SESSIONS/\u201cStories About My Brother.\u201d w: Dom Cruz/Audio Files/stories-about-my-brother-instrumental-best-quality.wav",
+        "reference_light_mix": "/Users/DRA/SESSIONS/\u201cStories About My Brother.\u201d w: Dom Cruz/Bounces/\u201cStories About My Brother.\u201d w Dom Cruz (light mix).wav"
+      },
+      "accepted_direction": "Warm, intimate, Navy Blue-influenced pass with Drake/40-context vocal-forward ducking.",
+      "dsp_targets": {
+        "vocal_profile": "navy_blue_underground",
+        "master_profile": "navy_blue_underground",
+        "vocal_to_instrumental_rms_ratio": 0.96,
+        "sidechain_vocal_threshold_rms": 0.012,
+        "sidechain_dip_db": -2.0,
+        "sidechain_full_band_db": 1.8,
+        "sidechain_low_hz": 900.0,
+        "sidechain_high_hz": 4500.0,
+        "sidechain_frame_ms": 14.0,
+        "sidechain_release_ms": 170.0,
+        "instrumental_gain_db": -0.3
+      },
+      "manual_tweaks": {
+        "dom_verse_hotspot_start_s": 147.8,
+        "dom_verse_hotspot_end_s": 151.6,
+        "dom_verse_hotspot_attenuation_db": -0.9,
+        "notes": "User identified a brief second-verse level jump; local attenuation improved consistency without changing the whole mix."
+      },
+      "metrics": {
+        "integrated_lufs": -12.177432086465158,
+        "true_peak_db": -0.512206130920292,
+        "sample_rate": 48000.0,
+        "channels": 2.0
+      },
+      "lessons": [
+        "Beat can stay strong if vocal envelope ducking is doing the space-making.",
+        "A local vocal hotspot needs section automation, not a global vocal pullback.",
+        "Warmth should be introduced after intelligibility is solved."
+      ]
+    },
+    {
+      "id": "dont_holdback_kenneth_english",
+      "session_root": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English ",
+      "final_proof": null,
+      "latest_candidate": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Bounces/proof_render/dontHoldback-proof-trainer-v29.wav",
+      "acceptance_status": "pending_user_review",
+      "reference_master": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Bounces/dontHoldback. prod. Kenneth English (Final Mix).wav",
+      "source_files": {
+        "beat": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Kanye West late registration type beat - Plant roots.wav",
+        "intro": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Intro.wav",
+        "intro_echo": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Intro+Outro (Echo).wav",
+        "verse": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Verse Take 2.wav",
+        "bridge_1": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/dontHoldback. prod. Kenneth English _3#03.wav",
+        "bridge_2": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/dontHoldback. prod. Kenneth English _4#03.wav",
+        "hook_lead": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Hook mixed.wav",
+        "hook_dub": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Hook Dub.wav",
+        "hook_full_tone": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Audio Files/Hook Full Tone.wav"
+      },
+      "accepted_direction": "Pending. Andra's Final Mix is the mandatory gold standard; do not accept a proof until it surpasses that reference by ear.",
+      "placements": [
+        {"file": "Intro.wav", "offset_s": 7.808, "gain": 0.8, "pan": 0.0},
+        {"file": "Verse Take 2 - COMP.wav", "offset_s": 23.168, "gain": 0.82, "pan": 0.0},
+        {"file": "Hook.wav", "offset_s": 94.88, "gain": 0.82, "pan": 0.0},
+        {"file": "Intro+Outro (Echo)_1.wav", "offset_s": 0.0, "gain": 0.65, "pan": 0.0},
+        {"file": "Hook echo_1.wav", "offset_s": 0.0, "gain": 0.85, "pan": 0.0},
+        {"file": "Hook Dub_1.wav", "offset_s": 0.0, "gain": 0.16, "pan": -0.4},
+        {"file": "Hook Full Tone_1.wav", "offset_s": 0.0, "gain": 0.13, "pan": 0.4}
+      ],
+      "dsp_targets": {
+        "vocal_profile": "diverze_signature",
+        "master_profile": "diverze_signature",
+        "reference_lufs": -15.561853014043233,
+        "reference_true_peak_db": -2.178226358709786,
+        "vocal_to_instrumental_rms_ratio": 0.52,
+        "sidechain_vocal_threshold_rms": 0.01,
+        "sidechain_dip_db": -1.5,
+        "sidechain_full_band_db": 1.0,
+        "sidechain_low_hz": 1000.0,
+        "sidechain_high_hz": 5800.0,
+        "sidechain_frame_ms": 10.0,
+        "sidechain_release_ms": 130.0,
+        "instrumental_gain_db": 0.0,
+        "low_end_boost_db": 0.0,
+        "high_shelf_db": 1.4,
+        "transient_expansion_db": 5.5,
+        "summing_makeup_trim_db": -0.35
+      },
+      "metrics": {
+        "integrated_lufs": -16.134069498643335,
+        "true_peak_db": -2.1938985646761786,
+        "sample_rate": 48000.0,
+        "channels": 2.0
+      },
+      "lessons": [
+        "Session anchor stems recover exact placements more reliably than correlating every dry vocal directly against a dense master.",
+        "The corrected lead placements are intro 7.808s, verse 23.168s, and hook 94.880s.",
+        "Do not add support layers when the lead presents as doubled or robotic; keep acceptance human-gated."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "sourceFolder": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5/artifacts/qa/stem-rough-mix",
+  "analyzedAt": "2026-04-24T04:40:35.663Z",
+  "trackCount": 1,
+  "tracks": [
+    {
+      "fileName": "test_track_rough_mix.wav",
+      "integratedLufs": -26.33,
+      "truePeakDbtp": -20.04,
+      "loudnessRangeLu": 0.1,
+      "crestFactorDb": 2.414607,
+      "peakLevelDb": -20.039054,
+      "rmsLevelDb": -27.695983
+    }
+  ],
+  "summary": {
+    "integratedLufs": {
+      "min": -26.33,
+      "max": -26.33,
+      "avg": -26.33,
+      "median": -26.33,
+      "stdDev": 0
+    },
+    "truePeakDbtp": {
+      "min": -20.04,
+      "max": -20.04,
+      "avg": -20.04,
+      "median": -20.04,
+      "stdDev": 0
+    },
+    "loudnessRangeLu": {
+      "min": 0.1,
+      "max": 0.1,
+      "avg": 0.1,
+      "median": 0.1,
+      "stdDev": 0
+    },
+    "crestFactorDb": {
+      "min": 2.414607,
+      "max": 2.414607,
+      "avg": 2.414607,
+      "median": 2.414607,
+      "stdDev": 0
+    }
+  },
+  "epCohesion": "tight",
+  "engineerRankings": [
+    {
+      "name": "Noah \"40\" Shebib",
+      "era": "2009–present",
+      "lufsRef": -15,
+      "knownFor": "Drake (all albums)",
+      "matchPct": 21
+    },
+    {
+      "name": "Young Guru",
+      "era": "2001–present",
+      "lufsRef": -14.5,
+      "knownFor": "Jay-Z (all albums)",
+      "matchPct": 18
+    },
+    {
+      "name": "Dr. Dre",
+      "era": "1988–present",
+      "lufsRef": -14,
+      "knownFor": "Chronic, 2001, Compton",
+      "matchPct": 16
+    },
+    {
+      "name": "Bob Ludwig",
+      "era": "1990s–present",
+      "lufsRef": -13.5,
+      "knownFor": "Nirvana, Daft Punk, Taylor Swift",
+      "matchPct": 13
+    },
+    {
+      "name": "Mike Dean",
+      "era": "1993–present",
+      "lufsRef": -13,
+      "knownFor": "Kanye West, Travis Scott, 2Pac",
+      "matchPct": 11
+    },
+    {
+      "name": "Randy Staub",
+      "era": "1985–present",
+      "lufsRef": -13,
+      "knownFor": "Metallica, Nickelback, Bon Jovi",
+      "matchPct": 11
+    }
+  ],
+  "notes": [
+    "This report uses the same LUFS-vs-crest engineer scoring heuristic as the repo mastering service.",
+    "True peak is taken from ffmpeg loudnorm output; crest factor is taken from ffmpeg astats."
+  ]
+}

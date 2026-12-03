@@ -1,0 +1,122 @@
+{
+  "sourceFolder": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5/echo-bridge/output/free_vocal_mixkit",
+  "analyzedAt": "2026-04-24T04:40:11.161Z",
+  "trackCount": 4,
+  "tracks": [
+    {
+      "fileName": "C_B_P_D.mp3",
+      "integratedLufs": -13.35,
+      "truePeakDbtp": 0.02,
+      "loudnessRangeLu": 8.8,
+      "crestFactorDb": 5.023542,
+      "peakLevelDb": -0.095179,
+      "rmsLevelDb": -14.11538
+    },
+    {
+      "fileName": "Like_a_Loop_Machine.mp3",
+      "integratedLufs": -12.2,
+      "truePeakDbtp": 0.58,
+      "loudnessRangeLu": 1.4,
+      "crestFactorDb": 5.625946,
+      "peakLevelDb": 0.582075,
+      "rmsLevelDb": -14.421835
+    },
+    {
+      "fileName": "No_Turning_Back.mp3",
+      "integratedLufs": -9.98,
+      "truePeakDbtp": 0.06,
+      "loudnessRangeLu": 6.7,
+      "crestFactorDb": 3.436277,
+      "peakLevelDb": 0.060595,
+      "rmsLevelDb": -10.661167
+    },
+    {
+      "fileName": "Smile.mp3",
+      "integratedLufs": -20.08,
+      "truePeakDbtp": -4.13,
+      "loudnessRangeLu": 3.8,
+      "crestFactorDb": 7.790921,
+      "peakLevelDb": -4.776775,
+      "rmsLevelDb": -22.608551
+    }
+  ],
+  "summary": {
+    "integratedLufs": {
+      "min": -20.08,
+      "max": -9.98,
+      "avg": -13.9025,
+      "median": -12.774999999999999,
+      "stdDev": 3.7666721054532997
+    },
+    "truePeakDbtp": {
+      "min": -4.13,
+      "max": 0.58,
+      "avg": -0.8675000000000002,
+      "median": 0.04,
+      "stdDev": 1.8965148958022977
+    },
+    "loudnessRangeLu": {
+      "min": 1.4,
+      "max": 8.8,
+      "avg": 5.175,
+      "median": 5.25,
+      "stdDev": 2.811027392253587
+    },
+    "crestFactorDb": {
+      "min": 3.436277,
+      "max": 7.790921,
+      "avg": 5.4691715,
+      "median": 5.324744,
+      "stdDev": 1.5609568126633901
+    }
+  },
+  "epCohesion": "uneven",
+  "engineerRankings": [
+    {
+      "name": "Tom Lord-Alge",
+      "era": "1985–present",
+      "lufsRef": -12.5,
+      "knownFor": "Green Day, Blink-182, Dave Matthews",
+      "matchPct": 85
+    },
+    {
+      "name": "Mike Dean",
+      "era": "1993–present",
+      "lufsRef": -13,
+      "knownFor": "Kanye West, Travis Scott, 2Pac",
+      "matchPct": 85
+    },
+    {
+      "name": "Randy Staub",
+      "era": "1985–present",
+      "lufsRef": -13,
+      "knownFor": "Metallica, Nickelback, Bon Jovi",
+      "matchPct": 85
+    },
+    {
+      "name": "Bob Ludwig",
+      "era": "1990s–present",
+      "lufsRef": -13.5,
+      "knownFor": "Nirvana, Daft Punk, Taylor Swift",
+      "matchPct": 82
+    },
+    {
+      "name": "Chris Lord-Alge",
+      "era": "1985–present",
+      "lufsRef": -12,
+      "knownFor": "U2, Muse, Rob Zombie",
+      "matchPct": 82
+    },
+    {
+      "name": "Jaycen Joshua",
+      "era": "2005–present",
+      "lufsRef": -12,
+      "knownFor": "Beyoncé, Drake, Bruno Mars",
+      "matchPct": 82
+    }
+  ],
+  "notes": [
+    "This report uses the same LUFS-vs-crest engineer scoring heuristic as the repo mastering service.",
+    "True peak is taken from ffmpeg loudnorm output; crest factor is taken from ffmpeg astats."
+  ]
+}

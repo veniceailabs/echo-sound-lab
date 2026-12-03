@@ -1,0 +1,398 @@
+{
+  "metadata": {
+    "reportVersion": "objective-benchmark-v0",
+    "corpusVersion": "benchmark-corpus-v0",
+    "dataMode": "simulated_fixture",
+    "generatedAt": "2026-07-07T04:41:47.875Z"
+  },
+  "metrics": {
+    "acceptedTested": 8,
+    "rejectedSkipped": 1,
+    "overallPasses": 6,
+    "overallWarnings": 1,
+    "overallFails": 1
+  },
+  "regressionWarnings": {
+    "Stereo Integrity Regression": 1,
+    "Crest Factor Collapse": 1
+  },
+  "detailedRecords": [
+    {
+      "entryHash": "esl_hash_64be8345",
+      "genre": "Pop",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    },
+    {
+      "entryHash": "esl_hash_3a4f12eb",
+      "genre": "Hip Hop",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "warning",
+          "beforeScore": 0.8,
+          "afterScore": 0.55,
+          "delta": -0.25,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "warning"
+    },
+    {
+      "entryHash": "esl_hash_7f77b668",
+      "genre": "Cinematic",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    },
+    {
+      "entryHash": "esl_hash_1eac2634",
+      "genre": "Trap",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    },
+    {
+      "entryHash": "esl_hash_6c239b9",
+      "genre": "House",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    },
+    {
+      "entryHash": "esl_hash_2b4cb66c",
+      "genre": "Lo-Fi",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    },
+    {
+      "entryHash": "esl_hash_53154c3b",
+      "genre": "Rock",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "fail",
+          "beforeScore": 19.5,
+          "afterScore": 2.5,
+          "delta": -17,
+          "evidence": "Mix dynamics completely collapsed.",
+          "recommendation": "Reduce macro compression and limiting."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "fail"
+    },
+    {
+      "entryHash": "esl_hash_754e158d",
+      "genre": "R&B",
+      "results": [
+        {
+          "benchmarkName": "True Peak Safety",
+          "status": "pass",
+          "beforeScore": -0.5,
+          "afterScore": -1,
+          "delta": -0.5,
+          "evidence": "Remains within streaming limits."
+        },
+        {
+          "benchmarkName": "Translation Improvement",
+          "status": "pass",
+          "beforeScore": 0.5,
+          "afterScore": 0.9,
+          "delta": 0.4,
+          "evidence": "Low-end predictability improved."
+        },
+        {
+          "benchmarkName": "Stereo Integrity Regression",
+          "status": "pass",
+          "beforeScore": 0.8,
+          "afterScore": 0.8,
+          "delta": 0,
+          "evidence": "Phase relationships preserved."
+        },
+        {
+          "benchmarkName": "Crest Factor Collapse",
+          "status": "pass",
+          "beforeScore": 19.5,
+          "afterScore": 15,
+          "delta": -4.5,
+          "evidence": "Dynamic range preserved safely."
+        },
+        {
+          "benchmarkName": "Vocal Intelligibility",
+          "status": "pass",
+          "beforeScore": 0.4,
+          "afterScore": 0.8,
+          "delta": 0.4,
+          "evidence": "Masking reduced, clarity improved."
+        }
+      ],
+      "overallStatus": "pass"
+    }
+  ]
+}

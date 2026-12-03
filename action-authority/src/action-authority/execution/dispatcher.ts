@@ -332,16 +332,45 @@ export class AAExecutionDispatcher {
       // This ensures the "Attempted Violation" is a permanent part of the system record
       if (policyResult && !policyResult.isValid) {
         try {
-          ForensicAuditLog.logEvent({
-            type: 'POLICY_VIOLATION_BLOCKED',
-            timestamp: Date.now(),
-            actionId: workOrder.actionId,
-            sessionId: workOrder.forensic?.session || 'unknown',
-            data: {
-              auditId: workOrder.audit.auditId,
-              forensicEntryId,
-              policyResult: {
+          // `ForensicAuditLog.logEvent` does not exist — this threw a TypeError
+          // that the catch below swallowed as a warning, so Amendment J policy
+          // violations were never actually written to the audit chain despite
+          // the success message that followed. Rewritten against the real
+          // `writeEntry` API so blocked violations become a permanent record.
+          const violationAuditId = `${workOrder.audit.auditId}-violation`;
+          await ForensicAuditLog.writeEntry(
+            violationAuditId,
+            workOrder.actionId,
+            workOrder.forensic?.session || 'unknown',
+            {
+              source: workOrder.forensic?.rationale?.source || 'USER_MANUAL',
+              evidence: workOrder.forensic?.rationale?.evidence || {},
+              description: `POLICY_VIOLATION_BLOCKED: ${policyResult.reason}`,
+              confidence: workOrder.forensic?.rationale?.confidence,
+            },
+            {
+              fsmPath: workOrder.forensic?.authority?.fsmPath || [],
+              holdDurationMs: workOrder.forensic?.authority?.holdDurationMs || 0,
+              confirmationTime: workOrder.forensic?.authority?.confirmationTime || Date.now(),
+              contextId: workOrder.forensic?.authority?.contextId || workOrder.audit.contextId,
+              contextHash: workOrder.forensic?.authority?.contextHash || workOrder.audit.contextHash,
+            },
+            {
+              domain: workOrder.domain,
+              bridge: 'POLICY_ENGINE',
+              status: 'FAILED',
+              resultHash: this.hashObject({
                 reason: policyResult.reason,
+                violations: policyResult.violations,
+              }),
+              executedAt: Date.now(),
+              duration: 0,
+              error: {
+                code: 'POLICY_VIOLATION_BLOCKED',
+                message: policyResult.reason,
+              },
+              output: {
+                blockedForensicEntryId: forensicEntryId,
                 violations: policyResult.violations.map((v: any) => ({
                   type: v.type,
                   severity: v.severity,
@@ -350,7 +379,7 @@ export class AAExecutionDispatcher {
                 evaluationTimeMs: policyResult.metadata?.evaluationTimeMs,
               },
             },
-          });
+          );
 
           console.log(
             `🛡️ [AMENDMENT J] Policy violation logged to audit chain: ${forensicEntryId}`

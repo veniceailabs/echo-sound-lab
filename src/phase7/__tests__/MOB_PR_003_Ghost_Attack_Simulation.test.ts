@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 /**
  * MOB-PR-003 Ghost Attack Simulation
  * Phase 7 Mobile — Tier 2 Enforcement Wrapper
@@ -11,10 +12,10 @@
  * Status: AUTHORITATIVE — These tests are law.
  */
 
-import { MobileSessionContext } from '../src/os/mobile/MobileSessionContext';
-import { MobileLifecycleWatcher } from '../src/os/mobile/MobileLifecycleWatcher';
-import { MobileEnforceWrapper } from '../src/os/mobile/MobileEnforceWrapper';
-import { getAuditLogger } from '../src/services/AuditLogger';
+import { MobileSessionContext } from '../../os/mobile/MobileSessionContext';
+import { MobileLifecycleWatcher } from '../../os/mobile/MobileLifecycleWatcher';
+import { MobileEnforceWrapper } from '../../os/mobile/MobileEnforceWrapper';
+import { getAuditLogger } from '../../services/AuditLogger';
 
 describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
   let sessionCtx: MobileSessionContext;
@@ -31,7 +32,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
     // Capture audit events
     auditEvents = [];
     const auditLogger = getAuditLogger();
-    jest.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
+    vi.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
       auditEvents.push({ event, payload, timestamp: Date.now() });
     });
 
@@ -41,7 +42,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // ========================================================================
@@ -61,7 +62,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.isInForeground()).toBe(false);
 
       // Attack: try to execute even though app is backgrounded
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       // Assert: wrapper MUST throw (freeze gate blocks it)
       await expect(
@@ -84,7 +85,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       watcher.onBackground();
 
       // Attack: operation that would indicate logic executed BEFORE freeze
-      const operation = jest.fn(async () => {
+      const operation = vi.fn(async () => {
         // If this runs, freeze gate was skipped
         return 'ATTACK_SUCCEEDED';
       });
@@ -107,7 +108,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
 
       // Attack: try to enforce with correct sessionId
       // (freeze gate should block BEFORE bind gate checks)
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -129,7 +130,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBe('session-1');
 
       // Attack: try to enforce with WRONG sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-2', operation)
@@ -148,7 +149,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.bind('session-1');
 
       // Attack: operation with wrong sessionId
-      const operation = jest.fn(async () => {
+      const operation = vi.fn(async () => {
         // If this runs, bind gate was skipped
         return 'ATTACK_SUCCEEDED';
       });
@@ -167,7 +168,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBe('session-1');
 
       // Attack: enforce with different sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-2', operation)
@@ -185,7 +186,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: try to enforce with old sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -206,7 +207,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       // Setup: app backgrounded
       sessionCtx.setForeground(false);
 
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -222,7 +223,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.bind('session-1');
 
       // Attack with wrong sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('wrong-session', operation)
@@ -237,7 +238,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.setForeground(true);
       sessionCtx.bind('session-1');
 
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       // This should succeed (both guards pass)
       const result = await wrapper.enforce('session-1', operation);
@@ -261,7 +262,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.bind('session-1');
 
       // Now try enforce with correct sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
       const result = await wrapper.enforce('session-1', operation);
 
       // Verify: operation succeeded (using same sessionCtx)
@@ -283,7 +284,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.revokeAll();
 
       // Attack: enforce should fail (session revoked)
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -305,7 +306,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       watcher.onBackground();
 
       // Attack: enforce should fail (app backgrounded)
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -331,7 +332,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: enforce with unbound sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -349,7 +350,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.setForeground(true);
 
       // Attempt enforce
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       // Multiple attempts with different sessionIds
       for (const id of ['s1', 's2', 's3']) {
@@ -374,7 +375,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       const initialSession = sessionCtx.get();
 
       // Attack: failed enforce with wrong sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       try {
         await wrapper.enforce('wrong-session', operation);
@@ -407,7 +408,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: try to enforce with revoked sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -426,7 +427,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: try to enforce immediately after background
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -445,7 +446,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: try to enforce
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -464,7 +465,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       expect(sessionCtx.get()).toBeNull();
 
       // Attack: try to enforce
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('session-1', operation)
@@ -493,7 +494,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       ).rejects.toThrow();
 
       // Runtime check: undefined sessionId should fail bind assertion
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce(undefined as any, operation)
@@ -508,7 +509,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.bind('session-1');
 
       // Attack: null sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce(null as any, operation)
@@ -523,7 +524,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.bind('session-1');
 
       // Attack: empty sessionId
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = vi.fn().mockResolvedValue('success');
 
       await expect(
         wrapper.enforce('', operation)
@@ -544,7 +545,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       // Setup: app backgrounded
       sessionCtx.setForeground(false);
 
-      const operation = jest.fn().mockReturnValue('success');
+      const operation = vi.fn().mockReturnValue('success');
 
       expect(() => {
         wrapper.enforceSync('session-1', operation);
@@ -558,7 +559,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.setForeground(true);
       sessionCtx.bind('session-1');
 
-      const operation = jest.fn().mockReturnValue('success');
+      const operation = vi.fn().mockReturnValue('success');
 
       expect(() => {
         wrapper.enforceSync('wrong-session', operation);
@@ -572,7 +573,7 @@ describe('MOB-PR-003 Ghost Attack Simulation (Tier 2 Enforcement)', () => {
       sessionCtx.setForeground(true);
       sessionCtx.bind('session-1');
 
-      const operation = jest.fn().mockReturnValue('success-sync');
+      const operation = vi.fn().mockReturnValue('success-sync');
 
       const result = wrapper.enforceSync('session-1', operation);
 

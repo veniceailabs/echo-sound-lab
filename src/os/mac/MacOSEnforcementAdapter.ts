@@ -19,7 +19,7 @@
  */
 
 import { getAuditLogger } from '../../services/AuditLogger';
-import { Capability, TextInputFieldType } from '../../services/capabilities';
+import { Capability, TextInputFieldType, getCapabilityPolicyDecision } from '../../services/capabilities';
 import { CapabilityRequest, CapabilityGrant } from '../../services/capabilities';
 import { CapabilityAuthority } from '../../services/CapabilityAuthority';
 
@@ -53,6 +53,13 @@ export class MacOSEnforcementAdapter {
   private sessionCtx: SessionContext;
 
   private currentWindowIdentity: WindowIdentity | null = null;
+  /**
+   * Session this adapter is currently enforcing for. Assigned by every entry
+   * point and read by `getCurrentSessionId()`, but never declared — so the
+   * field existed only at runtime and the compiler treated each write as an
+   * error.
+   */
+  private currentSessionId: string | null = null;
   private audit = getAuditLogger();
 
   constructor(
@@ -155,6 +162,11 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000, // Placeholder
+      // requiresACC gates active consent before each use. It was omitted here,
+      // so every grant carried `undefined` — falsy — and the consent gate was
+      // effectively open. Derived from the capability policy registry, which is
+      // the single source of truth for this decision.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-ui-nav-${Date.now()}`
     };
   }
@@ -200,6 +212,9 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000,
+      // requiresACC gates active consent before each use; omitting it left
+      // every grant with `undefined` — falsy — so the gate was effectively open.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-text-input-${Date.now()}`
     };
   }
@@ -229,6 +244,9 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000,
+      // requiresACC gates active consent before each use; omitting it left
+      // every grant with `undefined` — falsy — so the gate was effectively open.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-param-adjust-${Date.now()}`
     };
   }
@@ -244,7 +262,11 @@ export class MacOSEnforcementAdapter {
 
     const accessibilityRequest: AccessibilityRequest = {
       capability: Capability.UI_NAVIGATION, // Uses same gate
-      windowIdentity: context.windowIdentity
+      windowIdentity: context.windowIdentity,
+      // Session binding is a hard invariant of this gate (OS-INV-03). Every other
+      // call site passes it; this one omitted it, so transport control reached
+      // the gate without the session it was being enforced for.
+      sessionId: context.sessionId
     };
 
     await this.accessibility.enforceUINavigation(accessibilityRequest);
@@ -257,6 +279,9 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000,
+      // requiresACC gates active consent before each use; omitting it left
+      // every grant with `undefined` — falsy — so the gate was effectively open.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-transport-${Date.now()}`
     };
   }
@@ -285,6 +310,9 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000,
+      // requiresACC gates active consent before each use; omitting it left
+      // every grant with `undefined` — falsy — so the gate was effectively open.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-file-read-${Date.now()}`
     };
   }
@@ -314,6 +342,9 @@ export class MacOSEnforcementAdapter {
       capability: request.capability,
       scope: request.scope,
       expiresAt: Date.now() + 3600000,
+      // requiresACC gates active consent before each use; omitting it left
+      // every grant with `undefined` — falsy — so the gate was effectively open.
+      ...getCapabilityPolicyDecision(request.capability),
       grantId: `grant-file-write-${Date.now()}`
     };
   }

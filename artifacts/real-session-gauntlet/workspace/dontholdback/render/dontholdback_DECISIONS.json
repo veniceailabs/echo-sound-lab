@@ -1,0 +1,554 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-10T07:13:29.430Z",
+  "inputs": {
+    "vocal": "artifacts/real-session-gauntlet/workspace/dontholdback/input/vocal_f32.wav",
+    "beat": "artifacts/real-session-gauntlet/workspace/dontholdback/input/beat_f32.wav",
+    "sampleRate": 48000,
+    "note": "independent sources; no source separation was performed and none is required"
+  },
+  "vocalAnalysis": {
+    "role": "vocal",
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 7416000,
+    "durationSec": 154.5,
+    "loudness": {
+      "integratedLufs": -30.1,
+      "loudnessRangeLu": 17.1,
+      "truePeakDbfs": -7.9
+    },
+    "samplePeakDbfs": -7.984367024143223,
+    "rmsDbfs": -32.14401934470856,
+    "crestFactorDb": 24.159652320565336,
+    "headroomDb": 7.984367024143223,
+    "dcOffsetPerChannel": [
+      -5.968719431497519e-7
+    ],
+    "clipping": {
+      "runs": 0,
+      "longestRun": 0
+    },
+    "stereoCorrelation": "UNAVAILABLE",
+    "spectralBalance": {
+      "subBass": 0.02119593345109942,
+      "bass": 0.0030174570349128568,
+      "lowMid": 0.32196757643785123,
+      "mid": 0.5435186491418391,
+      "upperMid": 0.10426129977765156,
+      "presence": 0.002511135459384169,
+      "brilliance": 0.0035279486972615895
+    },
+    "regionBalanceDb": {
+      "rumble": -16.60347388709272,
+      "lowBody": -14.429269572912373,
+      "mud": -5.402202669051359,
+      "bodyMid": -2.6478554986574148,
+      "intelligibility": -9.818768652257727,
+      "sibilance": -24.36330546490008,
+      "air": -26.238801416250546
+    },
+    "dynamics": {
+      "spreadDb": 12.967478467887446,
+      "stdDevDb": 5.737515371313804,
+      "blocks": 270
+    },
+    "macroDynamicsDb": 39.65806468834785,
+    "transientDensityPerSec": 7.786407766990291,
+    "sibilance": {
+      "peakRatioDb": 6.031940285038951,
+      "meanRatioDb": -12.179860240898023,
+      "windows": 2442
+    },
+    "noiseFloor": {
+      "dbfs": null,
+      "caveat": "percentile floor estimate; a continuous performance may contain no true silence"
+    },
+    "lowFrequencyContaminationDb": -16.60347388709272,
+    "mudDb": -5.402202669051359,
+    "intelligibilityDb": -9.818768652257727,
+    "brightnessDb": -26.238801416250546,
+    "notMeasured": {
+      "pitchStability": "no pitch tracker exists; tuning is not assessed",
+      "plosives": "no plosive detector exists",
+      "roomTone": "no reverb/room estimator exists",
+      "breathPlacement": "no breath detector exists"
+    }
+  },
+  "beatAnalysis": {
+    "role": "beat",
+    "sampleRate": 48000,
+    "channels": 2,
+    "frames": 7416000,
+    "durationSec": 154.5,
+    "loudness": {
+      "integratedLufs": -9.9,
+      "loudnessRangeLu": 0.9,
+      "truePeakDbfs": 0.3
+    },
+    "samplePeakDbfs": -0.0000010354387945871882,
+    "rmsDbfs": -10.404377213218137,
+    "crestFactorDb": 10.404376177779342,
+    "headroomDb": 0.0000010354387945871882,
+    "dcOffsetPerChannel": [
+      0.00003356394049547766,
+      0.000029220528056706426
+    ],
+    "clipping": {
+      "runs": 44,
+      "longestRun": 87
+    },
+    "stereoCorrelation": 0.9686349030724124,
+    "spectralBalance": {
+      "subBass": 0.49255698480194166,
+      "bass": 0.2804083434478302,
+      "lowMid": 0.14873181896987467,
+      "mid": 0.06291816187856714,
+      "upperMid": 0.01035697499974803,
+      "presence": 0.0038038230477052764,
+      "brilliance": 0.001223892854333037
+    },
+    "regionBalanceDb": {
+      "rumble": -2.2313008911954753,
+      "lowBody": -6.36604503192083,
+      "mud": -10.334833286520478,
+      "bodyMid": -12.0122397355123,
+      "intelligibility": -19.84767072076607,
+      "sibilance": -23.48971632798137,
+      "air": -32.59408052634011
+    },
+    "macroDynamicsDb": 13.613606509995092,
+    "transientDensityPerSec": 9.941747572815533,
+    "lowEndDominanceDb": -0.8138404658832034,
+    "midDensityDb": -8.082750410635484,
+    "presenceEnergyDb": -18.489122708101675,
+    "notMeasured": {
+      "tempo": "no tempo estimator is wired into this path",
+      "key": "no key detection exists",
+      "instrumentIdentity": "no source separation; individual instruments are not addressable"
+    }
+  },
+  "relationshipAnalysis": {
+    "spectralMasking": {
+      "bands": [
+        {
+          "band": "200-400",
+          "loHz": 200,
+          "hiHz": 400,
+          "vocalShareDb": -7.473951018177647,
+          "beatShareDb": -11.616640583481741,
+          "competitionDb": -4.142689565304094
+        },
+        {
+          "band": "400-800",
+          "loHz": 400,
+          "hiHz": 800,
+          "vocalShareDb": -3.8911326280622065,
+          "beatShareDb": -12.79920483044365,
+          "competitionDb": -8.908072202381444
+        },
+        {
+          "band": "800-1600",
+          "loHz": 800,
+          "hiHz": 1600,
+          "vocalShareDb": -7.03876087529081,
+          "beatShareDb": -15.026233789377606,
+          "competitionDb": -7.987472914086796
+        },
+        {
+          "band": "1600-3200",
+          "loHz": 1600,
+          "hiHz": 3200,
+          "vocalShareDb": -9.490438568411422,
+          "beatShareDb": -20.98715752083434,
+          "competitionDb": -11.496718952422919
+        },
+        {
+          "band": "3200-6400",
+          "loHz": 3200,
+          "hiHz": 6400,
+          "vocalShareDb": -13.99543989225008,
+          "beatShareDb": -21.42187754905465,
+          "competitionDb": -7.42643765680457
+        },
+        {
+          "band": "6400-12000",
+          "loHz": 6400,
+          "hiHz": 12000,
+          "vocalShareDb": -23.669496656009805,
+          "beatShareDb": -25.558848380954977,
+          "competitionDb": -1.889351724945172
+        }
+      ],
+      "worst": {
+        "band": "6400-12000",
+        "loHz": 6400,
+        "hiHz": 12000,
+        "vocalShareDb": -23.669496656009805,
+        "beatShareDb": -25.558848380954977,
+        "competitionDb": -1.889351724945172
+      },
+      "vocalContentThresholdDb": -25
+    },
+    "relativeLoudness": {
+      "vocalMinusBeatLu": -20.200000000000003,
+      "vocalLufs": -30.1,
+      "beatLufs": -9.9
+    },
+    "presenceCompetition": {
+      "region": "2000-5000 Hz",
+      "vocalShareDb": -9.818768652257727,
+      "beatShareDb": -19.84767072076607,
+      "vocalMinusBeatDb": 10.028902068508344
+    },
+    "lowMidOverlap": {
+      "region": "200-500 Hz",
+      "vocalShareDb": -5.402202669051359,
+      "beatShareDb": -10.334833286520478,
+      "bothHeavy": false
+    },
+    "headroomAtUnityGain": {
+      "atVocalGainDb": 0,
+      "atBeatGainDb": 0,
+      "sumPeakDbfs": 0.9716004340123398,
+      "sumRmsDbfs": -10.375530883340744,
+      "headroomDb": -0.9716004340123398,
+      "wouldClip": true
+    },
+    "stereo": {
+      "vocalChannels": 1,
+      "beatChannels": 2,
+      "vocalCorrelation": "UNAVAILABLE",
+      "beatCorrelation": 0.9686349030724124,
+      "beatMonoCompatible": true,
+      "note": "no stereo processing is applied at this milestone; reported for the decision report only"
+    },
+    "durationRelationship": {
+      "vocalSec": 154.5,
+      "beatSec": 154.5,
+      "differenceSec": 0,
+      "note": "sources are not time-stretched or trimmed; the mix runs for the longer of the two"
+    },
+    "notMeasured": {
+      "arrangementSections": "no section detection; decisions are whole-programme, not per-verse",
+      "timingAlignment": "the vocal is assumed to be already in time with the beat, as supplied"
+    }
+  },
+  "mixDecisions": [
+    {
+      "stage": "mix",
+      "id": "vocal.highpass",
+      "target": "vocal",
+      "parameter": "highpassHz",
+      "originalValue": 20,
+      "evidence": "vocal carries -16.6 dB of its energy below 80 Hz (threshold -30 dB)",
+      "measurements": {
+        "rumbleDb": -16.60347388709272
+      },
+      "rationale": "energy below the vocal fundamental is noise that only consumes mix headroom",
+      "action": "apply",
+      "requestedValue": 100,
+      "resultingValue": 100,
+      "allowedRange": [
+        60,
+        120
+      ],
+      "clamped": false
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.deesser",
+      "target": "vocal",
+      "parameter": "deessRangeDb",
+      "originalValue": 0,
+      "evidence": "loudest windows put sibilant energy 6.0 dB against the 2-5 kHz region (threshold -6 dB)",
+      "measurements": {
+        "peakRatioDb": 6.031940285038951,
+        "meanRatioDb": -12.179860240898023,
+        "windows": 2442
+      },
+      "rationale": "reduction is scaled to the measured excess, not set to a preset value",
+      "action": "apply",
+      "requestedValue": 14.031940285038951,
+      "resultingValue": 8,
+      "allowedRange": [
+        2,
+        8
+      ],
+      "clamped": true,
+      "clampNote": "rule asked for 14.03; the conservative-mode limit is 8.00"
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.compression",
+      "target": "vocal",
+      "parameter": "comp1Enabled",
+      "action": "apply",
+      "evidence": "400 ms block loudness spans 13.0 dB (threshold 8 dB)",
+      "measurements": {
+        "spreadDb": 12.967478467887446,
+        "stdDevDb": 5.737515371313804,
+        "blocks": 270
+      },
+      "originalValue": false,
+      "resultingValue": true,
+      "allowedRange": [
+        false,
+        true
+      ],
+      "rationale": "an uneven performance disappears under the beat in its quiet phrases"
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.compression.ratio",
+      "target": "vocal",
+      "parameter": "comp1Ratio",
+      "originalValue": 1,
+      "evidence": "400 ms block loudness spans 13.0 dB (threshold 8 dB)",
+      "measurements": {
+        "spreadDb": 12.967478467887446,
+        "stdDevDb": 5.737515371313804,
+        "blocks": 270
+      },
+      "rationale": "an uneven performance disappears under the beat in its quiet phrases",
+      "action": "apply",
+      "requestedValue": 2.327913077981241,
+      "resultingValue": 2.327913077981241,
+      "allowedRange": [
+        1.5,
+        4
+      ],
+      "clamped": false
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.compression.threshold",
+      "target": "vocal",
+      "parameter": "comp1ThresholdDb",
+      "originalValue": 0,
+      "evidence": "peak is -8.0 dBFS with a 13.0 dB spread",
+      "measurements": {
+        "samplePeakDbfs": -7.984367024143223,
+        "spreadDb": 12.967478467887446
+      },
+      "rationale": "threshold is placed relative to the measured peak, not at a fixed dBFS",
+      "action": "apply",
+      "requestedValue": -17.984367024143225,
+      "resultingValue": -17.984367024143225,
+      "allowedRange": [
+        -40,
+        -6
+      ],
+      "clamped": false
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.presence",
+      "target": "vocal",
+      "parameter": "presenceGainDb",
+      "action": "no-change",
+      "evidence": "vocal already holds 10.0 dB more of 2000-5000 Hz than the beat",
+      "measurements": {
+        "deltaDb": 10.028902068508344
+      },
+      "rationale": "adding presence to a vocal that already leads this region produces harshness"
+    },
+    {
+      "stage": "mix",
+      "id": "vocal.saturation",
+      "target": "vocal",
+      "parameter": "saturationAmount",
+      "action": "no-change",
+      "evidence": "no measurement distinguishes a vocal that needs harmonic density from one that does not",
+      "measurements": {},
+      "rationale": "saturation is a taste decision, not a corrective one. Conservative mode does not apply it automatically, because there is no measurement that would justify the amount."
+    },
+    {
+      "stage": "mix",
+      "id": "beat.lowEnd",
+      "target": "beat",
+      "parameter": "eq.<200Hz",
+      "action": "no-change",
+      "evidence": "beat low-end dominance measured at -0.8 dB",
+      "measurements": {
+        "lowEndDominanceDb": -0.8138404658832034
+      },
+      "rationale": "a lead vocal has almost no content below 200 Hz, so it cannot be masked there. Masking analysis therefore starts at 200 Hz and the low end is never a candidate for cutting."
+    },
+    {
+      "stage": "mix",
+      "id": "beat.masking",
+      "target": "beat",
+      "parameter": "eq",
+      "action": "no-change",
+      "evidence": "worst band 6400-12000 competes by only -1.9 dB (threshold 3 dB)",
+      "measurements": {
+        "worst": {
+          "band": "6400-12000",
+          "loHz": 6400,
+          "hiHz": 12000,
+          "vocalShareDb": -23.669496656009805,
+          "beatShareDb": -25.558848380954977,
+          "competitionDb": -1.889351724945172
+        }
+      },
+      "rationale": "the beat is not covering the vocal; carving it would damage the arrangement for nothing"
+    },
+    {
+      "stage": "mix",
+      "id": "balance.vocalGain",
+      "target": "mixBus",
+      "parameter": "vocalGainDb",
+      "originalValue": 0,
+      "evidence": "vocal sits -20.2 LU against the beat; target lead is 3 LU",
+      "measurements": {
+        "vocalLufs": -30.1,
+        "beatLufs": -9.9,
+        "vocalMinusBeatLu": -20.200000000000003,
+        "targetLu": 3
+      },
+      "rationale": "the single most audible mix parameter, set from two independent loudness measurements",
+      "action": "apply",
+      "requestedValue": 23.200000000000003,
+      "resultingValue": 12,
+      "allowedRange": [
+        -12,
+        12
+      ],
+      "clamped": true,
+      "clampNote": "rule asked for 23.20; the conservative-mode limit is 12.00"
+    },
+    {
+      "stage": "mix",
+      "id": "balance.headroom",
+      "target": "mixBus",
+      "parameter": "busTrimDb",
+      "originalValue": 0,
+      "evidence": "summed at the chosen balance the mix peaks at 6.28 dBFS, above the -3 dBFS bus ceiling",
+      "measurements": {
+        "sumPeakDbfs": 6.283587434742108,
+        "ceilingDbfs": -3,
+        "wouldClip": true
+      },
+      "rationale": "the mastering engine needs headroom to work in; both sources move together so the balance is unchanged",
+      "action": "apply",
+      "requestedValue": -9.283587434742108,
+      "resultingValue": -9.283587434742108,
+      "allowedRange": [
+        -12,
+        0
+      ],
+      "clamped": false
+    }
+  ],
+  "masterDecisions": [
+    {
+      "stage": "master",
+      "id": "master.loudnessTarget",
+      "target": "master",
+      "parameter": "lufsTarget",
+      "action": "apply",
+      "evidence": "mix bus peaks at -2.67 dBFS before mastering",
+      "measurements": {
+        "mixPeakDbfs": -2.6693843302061233
+      },
+      "originalValue": null,
+      "resultingValue": -14,
+      "rationale": "streaming-normalisation target; the mastering engine solves the programme gain to reach it"
+    },
+    {
+      "stage": "master",
+      "id": "master.ceiling",
+      "target": "master",
+      "parameter": "limiterThresholdDbfs",
+      "action": "apply",
+      "evidence": "ceiling for the limiter stage",
+      "measurements": {},
+      "originalValue": null,
+      "resultingValue": -1,
+      "rationale": "TruePeakLimiter holds the RECONSTRUCTED peak to this threshold: BS.1770-4 4x detection with a 16x/32-tap refinement, and lookahead gain that cannot overshoot by construction. The verification pass below still measures the rendered file independently rather than trusting that, because the delivery contract is judged by an external meter."
+    },
+    {
+      "stage": "master",
+      "id": "master.truePeakCorrection",
+      "target": "master",
+      "parameter": "limiterThresholdDbfs",
+      "action": "no-change",
+      "evidence": "independent meter reads -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+      "measurements": {
+        "measuredDbtp": -1,
+        "requestedCeilingDb": -1
+      },
+      "rationale": "the limiter already satisfies the judge; no correction needed"
+    }
+  ],
+  "appliedProcessing": {
+    "vocalChainSettings": {
+      "highpassHz": 100,
+      "deesserEnabled": true,
+      "comp1Enabled": true,
+      "comp2Enabled": false,
+      "saturationAmount": 0,
+      "presenceGainDb": 0,
+      "airGainDb": 0,
+      "parallelBlend": 0,
+      "outputGainDb": 0,
+      "deessRangeDb": 8,
+      "deessRatio": 4,
+      "deessThresholdDb": -28,
+      "comp1AttackMs": 5,
+      "comp1ReleaseMs": 80,
+      "comp1Ratio": 2.327913077981241,
+      "comp1ThresholdDb": -17.984367024143225
+    },
+    "beatEqBands": [],
+    "vocalGainDb": 2.716412565257892,
+    "beatGainDb": -9.283587434742108,
+    "masteringLatencySamples": 304
+  },
+  "technicalValidation": {
+    "mixBusPeakDbfs": -2.6693843302061233,
+    "mixBusWithinCeiling": false,
+    "masterSamplePeakDbfs": -1.0000002900227403,
+    "masterIntegratedLufs": -14.058622360229492,
+    "masterLoudnessRangeLu": 8.545259475708008,
+    "masterTruePeakDbtp": -1,
+    "requestedCeilingDb": -1,
+    "truePeakMeasurementSource": "independent_final_render",
+    "truePeakMeasuredAtBitDepth": 24,
+    "truePeakUnavailableReason": null,
+    "truePeakWithinCeiling": true,
+    "echoInternalTruePeakDbfs": -0.7120752930641174,
+    "echoInternalTruePeakNote": "diagnostic only. Agreement or disagreement with the independent measurement is not a pass condition; the independent measurement is authoritative either way.",
+    "limiterNote": "DSP::TruePeakLimiter is a true-peak limiter: BS.1770-4 4x detection with an 8x/32-tap refinement, lookahead gain that cannot overshoot by construction, and linked stereo. It previously detected SAMPLE peak only and shipped masters up to 2.5 dB over the ceiling. MasteringEngine.getMetrics().true_peak_dbfs is a separate, older metering path and is still only a diagnostic here; the delivered figure above comes from the independent meter.",
+    "nonFiniteInputCount": 0,
+    "clipping": {
+      "runs": 0,
+      "longestRun": 0
+    },
+    "latencyCompensated": true,
+    "conservativeModeLimits": {
+      "eqBoostDbMax": 3,
+      "eqCutDbMax": 4,
+      "eqBandsMax": 4,
+      "vocalGainDbMax": 12,
+      "vocalGainDbMin": -12,
+      "beatGainDbMax": 6,
+      "beatGainDbMin": -12,
+      "compRatioMax": 4,
+      "compReductionDbMax": 6,
+      "deessRangeDbMax": 8,
+      "saturationMax": 0.25,
+      "mixBusPeakCeilingDbfs": -3
+    },
+    "truePeakValidation": {
+      "pass": true,
+      "reason": "independently measured at -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+      "source": "independent_final_render"
+    }
+  },
+  "qualityClaim": {
+    "commerciallyCertified": false,
+    "note": "This report describes what was measured and what was done. It says nothing about whether the result sounds good. Quality requires a level-matched blind listening test on real music via the gauntlet; no such evidence exists."
+  }
+}

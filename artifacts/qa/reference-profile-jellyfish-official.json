@@ -1,0 +1,113 @@
+{
+  "sourceFolder": "/Users/DRA/Music/PROJECTS/🪼\"JellyFish.\"🪼 (official)",
+  "analyzedAt": "2026-03-13T20:23:42.638Z",
+  "trackCount": 10,
+  "tracks": [
+    {
+      "fileName": "1. 🪼\"first of my kind.\"🪼.wav",
+      "integratedLufs": -10.51,
+      "truePeakDbtp": -0.81,
+      "loudnessRangeLu": 8.2,
+      "thresholdLufs": -21.08
+    },
+    {
+      "fileName": "2.🪼“In My Lane.”🪼.wav",
+      "integratedLufs": -14.62,
+      "truePeakDbtp": -2.82,
+      "loudnessRangeLu": 3.5,
+      "thresholdLufs": -24.78
+    },
+    {
+      "fileName": "3.🪼\"Plates.\"🪼.wav",
+      "integratedLufs": -10.33,
+      "truePeakDbtp": -1.44,
+      "loudnessRangeLu": 6.5,
+      "thresholdLufs": -20.39
+    },
+    {
+      "fileName": "4.🪼“No Cry.” 🪼.wav",
+      "integratedLufs": -12.25,
+      "truePeakDbtp": -2.66,
+      "loudnessRangeLu": 6.5,
+      "thresholdLufs": -22.35
+    },
+    {
+      "fileName": "5. 🪼\"Northbound v2e.\"🪼.wav",
+      "integratedLufs": -14.29,
+      "truePeakDbtp": -3.69,
+      "loudnessRangeLu": 7.5,
+      "thresholdLufs": -24.66
+    },
+    {
+      "fileName": "6. 🪼“Toronto Nights.”🪼.wav",
+      "integratedLufs": -12.36,
+      "truePeakDbtp": -4.04,
+      "loudnessRangeLu": 3.5,
+      "thresholdLufs": -22.52
+    },
+    {
+      "fileName": "7. 🪼\"diamondlife.\"🪼.wav",
+      "integratedLufs": -14.16,
+      "truePeakDbtp": -3.25,
+      "loudnessRangeLu": 7.3,
+      "thresholdLufs": -24.69
+    },
+    {
+      "fileName": "8.🪼“Light Below.” 🪼.wav",
+      "integratedLufs": -15.42,
+      "truePeakDbtp": -3.76,
+      "loudnessRangeLu": 8,
+      "thresholdLufs": -25.69
+    },
+    {
+      "fileName": "9.🪼“Lord.”🪼w: The V E N I C E Choir.wav",
+      "integratedLufs": -14.39,
+      "truePeakDbtp": -3.32,
+      "loudnessRangeLu": 4.8,
+      "thresholdLufs": -24.55
+    },
+    {
+      "fileName": "10.🪼“Midnight Reverie.”🪼.wav",
+      "integratedLufs": -13,
+      "truePeakDbtp": -2.41,
+      "loudnessRangeLu": 7.8,
+      "thresholdLufs": -23.3
+    }
+  ],
+  "summary": {
+    "integratedLufs": {
+      "min": -15.42,
+      "max": -10.33,
+      "avg": -13.133000000000001,
+      "median": -13.58
+    },
+    "truePeakDbtp": {
+      "min": -4.04,
+      "max": -0.81,
+      "avg": -2.8200000000000003,
+      "median": -3.035
+    },
+    "loudnessRangeLu": {
+      "min": 3.5,
+      "max": 8.2,
+      "avg": 6.359999999999999,
+      "median": 6.9
+    }
+  },
+  "recommendedTargets": {
+    "integratedLufs": {
+      "min": -14.58,
+      "max": -12.83,
+      "center": -13.58
+    },
+    "truePeakDbtp": {
+      "max": -3.04,
+      "referenceMedian": -3.04
+    },
+    "loudnessRangeLu": {
+      "min": 4.9,
+      "max": 8.9,
+      "center": 6.9
+    }
+  }
+}

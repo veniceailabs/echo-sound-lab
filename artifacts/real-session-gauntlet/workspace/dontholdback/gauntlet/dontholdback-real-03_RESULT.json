@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "testId": "dontholdback-real-03",
+  "category": "real-session difficult: quiet wet vocal stems + loud mastered type beat",
+  "evaluatedAt": "2026-09-10T07:13:58.968Z",
+  "echoVersion": {
+    "name": "echo-sound-lab",
+    "version": "0.0.0",
+    "commit": "f8f7edd2"
+  },
+  "files": {
+    "source": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_RAW_sum.wav",
+    "echo": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_ECHO_master.wav",
+    "reference": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_HUMAN_reference.wav"
+  },
+  "alignment": {
+    "echoVsSourceLagSamples": 95,
+    "correlation": 0.6889106874384944,
+    "selfSimilarityAtLag": 0.4285567389405433,
+    "ambiguous": false,
+    "reliable": true,
+    "unreliableReason": null,
+    "note": "A non-zero lag means the processed render is time-shifted against its source."
+  },
+  "measurements": {
+    "source": {
+      "file": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_RAW_sum.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 7416000,
+      "durationSeconds": 154.5,
+      "loudness": {
+        "available": true,
+        "integratedLufs": -9.9,
+        "loudnessRangeLu": 0.9,
+        "truePeakDbfs": 1
+      },
+      "technical": {
+        "samplePeakDbfs": 0.9716004340123398,
+        "rmsDbfs": -10.375530883340744,
+        "crestFactorDb": 11.347131317353083,
+        "dcOffsetPerChannel": [
+          0.0000329670685523279,
+          0.000028623656113556674
+        ],
+        "clipping": {
+          "runs": 250,
+          "longestRun": 73
+        },
+        "stereoCorrelation": 0.9688425829168493
+      },
+      "spectral": {
+        "subBass": 0.4893944910324649,
+        "bass": 0.2785716621725077,
+        "lowMid": 0.1498524302707891,
+        "mid": 0.06616864486812842,
+        "upperMid": 0.01097799497477225,
+        "presence": 0.003795614497714766,
+        "brilliance": 0.0012391621836228568
+      },
+      "dynamics": {
+        "macroDynamicsDb": 13.5071223325915,
+        "transientsPerSecond": 10.200647249190938
+      }
+    },
+    "echo": {
+      "file": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_ECHO_master.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "frames": 7416000,
+      "durationSeconds": 154.5,
+      "loudness": {
+        "available": true,
+        "integratedLufs": -14.1,
+        "loudnessRangeLu": 3,
+        "truePeakDbfs": -1
+      },
+      "technical": {
+        "samplePeakDbfs": -1.0000008709134622,
+        "rmsDbfs": -16.092867813693317,
+        "crestFactorDb": 15.092866942779855,
+        "dcOffsetPerChannel": [
+          0.00007922510412132856,
+          0.00006708663936700379
+        ],
+        "clipping": {
+          "runs": 0,
+          "longestRun": 0
+        },
+        "stereoCorrelation": 0.9360302240865018
+      },
+      "spectral": {
+        "subBass": 0.21163985053588602,
+        "bass": 0.20987663869371964,
+        "lowMid": 0.284200827067243,
+        "mid": 0.2423961748322139,
+        "upperMid": 0.040249979775281414,
+        "presence": 0.008248472925157214,
+        "brilliance": 0.00338805617049863
+      },
+      "dynamics": {
+        "macroDynamicsDb": 6.674315204931272,
+        "transientsPerSecond": 8.233009708737864
+      }
+    },
+    "reference": {
+      "file": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_HUMAN_reference.wav",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 6803618,
+      "durationSeconds": 154.27705215419502,
+      "loudness": {
+        "available": true,
+        "integratedLufs": -15.5,
+        "loudnessRangeLu": 2.2,
+        "truePeakDbfs": -2.2
+      },
+      "technical": {
+        "samplePeakDbfs": -2.187452730079258,
+        "rmsDbfs": -16.98011897592504,
+        "crestFactorDb": 14.792666245845783,
+        "dcOffsetPerChannel": [
+          0.001663998703823176,
+          0.0016533120735330532
+        ],
+        "clipping": {
+          "runs": 0,
+          "longestRun": 0
+        },
+        "stereoCorrelation": 0.9522819456591617
+      },
+      "spectral": {
+        "subBass": 0.36341089836616564,
+        "bass": 0.2893390122262684,
+        "lowMid": 0.19449166614817723,
+        "mid": 0.11878274211801487,
+        "upperMid": 0.026847545287856187,
+        "presence": 0.004474541585333672,
+        "brilliance": 0.0026535942681840826
+      },
+      "dynamics": {
+        "macroDynamicsDb": 14.195903752486954,
+        "transientsPerSecond": 9.003283253116209
+      }
+    }
+  },
+  "echoVsSource": {
+    "samplePeakDeltaDb": -1.971601304925802,
+    "rmsDeltaDb": -5.717336930352573,
+    "crestFactorDeltaDb": 3.7457356254267715,
+    "stereoCorrelationDelta": -0.0328123588303475,
+    "durationDeltaSeconds": 0,
+    "spectralDeltaDb": {
+      "subBass": -3.640616301670368,
+      "bass": -1.2297283545064466,
+      "lowMid": 2.7796154683312264,
+      "mid": 5.63873521704987,
+      "upperMid": 5.642426388352927,
+      "presence": 3.370914564127086,
+      "brilliance": 4.368224505901322
+    },
+    "macroDynamicsDeltaDb": -6.832807127660228,
+    "transientDensityDelta": -1.9676375404530742,
+    "integratedLufsDelta": -4.199999999999999,
+    "truePeakDeltaDb": -2
+  },
+  "referenceVsSource": {
+    "samplePeakDeltaDb": -3.1590531640915978,
+    "rmsDeltaDb": -6.604588092584297,
+    "crestFactorDeltaDb": 3.4455349284927,
+    "stereoCorrelationDelta": -0.016560637257687638,
+    "durationDeltaSeconds": -0.22294784580498117,
+    "spectralDeltaDb": {
+      "subBass": -1.2926112905165985,
+      "bass": 0.16470058958972783,
+      "lowMid": 1.1323720617847948,
+      "mid": 2.5410110641551675,
+      "upperMid": 3.8838155599643853,
+      "presence": 0.7146645187086303,
+      "brilliance": 3.307063691422071
+    },
+    "macroDynamicsDeltaDb": 0.688781419895454,
+    "transientDensityDelta": -1.1973639960747295,
+    "integratedLufsDelta": -5.6,
+    "truePeakDeltaDb": -3.2
+  },
+  "technicalDefects": {
+    "echo": [],
+    "reference": [
+      {
+        "code": "DURATION_CHANGED",
+        "detail": "154.5000s -> 154.2771s"
+      }
+    ]
+  },
+  "levelMatching": {
+    "targetLufs": -15.5,
+    "entries": [
+      {
+        "label": "RAW",
+        "productionFile": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_RAW_sum.wav",
+        "comparisonFile": "artifacts/real-session-gauntlet/workspace/dontholdback/gauntlet/RAW_LEVEL_MATCHED.wav",
+        "productionLufs": -9.9,
+        "comparisonGainDb": -5.6,
+        "verifiedLufs": -15.5,
+        "matchErrorLu": 0
+      },
+      {
+        "label": "ECHO",
+        "productionFile": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_ECHO_master.wav",
+        "comparisonFile": "artifacts/real-session-gauntlet/workspace/dontholdback/gauntlet/ECHO_LEVEL_MATCHED.wav",
+        "productionLufs": -14.1,
+        "comparisonGainDb": -1.4000000000000004,
+        "verifiedLufs": -15.5,
+        "matchErrorLu": 0
+      },
+      {
+        "label": "REFERENCE",
+        "productionFile": "artifacts/real-session-gauntlet/workspace/dontholdback/render/dontholdback_HUMAN_reference.wav",
+        "comparisonFile": "artifacts/real-session-gauntlet/workspace/dontholdback/gauntlet/REFERENCE_LEVEL_MATCHED.wav",
+        "productionLufs": -15.5,
+        "comparisonGainDb": 0,
+        "verifiedLufs": -15.5,
+        "matchErrorLu": 0
+      }
+    ],
+    "note": "Comparison copies only. The production renders above are untouched."
+  },
+  "blind": {
+    "scoreSheet": "artifacts/real-session-gauntlet/workspace/dontholdback/gauntlet/dontholdback-real-03_SCORESHEET.json",
+    "key": "artifacts/real-session-gauntlet/workspace/dontholdback/gauntlet/dontholdback-real-03_KEY.json",
+    "note": "The key contains the label-to-role mapping. Do not open it before scoring."
+  },
+  "listeningResult": null,
+  "verdict": {
+    "technicalPass": true,
+    "qualityEstablished": false,
+    "note": "technicalPass covers integrity defects only. Quality requires the blind listening result."
+  }
+}

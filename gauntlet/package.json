@@ -1,0 +1,9 @@
+{
+  "name": "esl-gauntlet",
+  "private": true,
+  "type": "commonjs",
+  "description": "Revenue Quality Gauntlet \u2014 objective measurement and blind evaluation for Echo mixes. Deliberately independent of the app: it uses ffmpeg's BS.1770 and its own FFT rather than Echo's meters, so a defect in Echo cannot hide inside Echo's own evaluation.",
+  "scripts": {
+    "test": "node tests/harness.test.js"
+  }
+}

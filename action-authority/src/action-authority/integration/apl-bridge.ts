@@ -32,7 +32,7 @@
  */
 
 // TYPE IMPORT ONLY - APL remains an optional dependency
-import type { APLProposal } from '../../../src/echo-sound-lab/apl';
+import type { APLProposal } from '../../../../src/echo-sound-lab/apl';
 
 import {
   createWorkOrder,

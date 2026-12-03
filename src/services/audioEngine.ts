@@ -1,5 +1,8 @@
-import { AudioMetrics, ProcessingConfig, ProcessingMode, Stem, EQSettings, LiveProcessingConfig, MixSignature, MixIntent, VeniceColorPreset, TransientShaperConfig, DeEsserConfig, SaturationConfig, ReverbConfig, StereoImagerConfig, DynamicEQConfig, DynamicEQBand, CompressionPreset, LimiterConfig, PitchCorrectionConfig, SSCScan, SSCScanEntry, SSCConfidenceLevel } from '../types';
-import { advancedDspService } from './advancedDsp';
+import { AudioMetrics, ProcessingConfig, ProcessingMode, Stem, EQSettings, EQBand, LiveProcessingConfig, MixSignature, MixIntent, VeniceColorPreset, TransientShaperConfig, DeEsserConfig, SaturationConfig, ReverbConfig, StereoImagerConfig, DynamicEQConfig, DynamicEQBand, CompressionPreset, LimiterConfig, PitchCorrectionConfig, SSCScan, SSCScanEntry, SSCConfidenceLevel } from '../types';
+import { applyEliteHeuristics } from './finishing/eliteHeuristics';
+import { buildPremasterCheckpoint, PremasterCheckpoint } from './premasterCheckpointService';
+import type { VocalAnalysisPipelineContext } from './vocal/vocalAnalysisPipeline';
+import { advancedDspService, AnalogSaturationEngine } from './advancedDsp';
 import { mixAnalysisService } from './mixAnalysis';
 import { wamPluginService, WAMPluginInfo } from './wamPluginService';
 import { localPluginService } from './localPluginService';
@@ -7,10 +10,16 @@ import { CustomProcessingChain } from './customDsp';
 import { perceptualDiffHarness } from './perceptualDiffHarness';
 import { pitchCorrectionService } from './pitchCorrectionService';
 import { applyGateExpander, applySoftClipper, applyTruePeakLimiter } from './postProcessing';
+import {
+  applyGainToBuffer,
+  evaluateRenderSafety,
+} from './audioSafety';
 
+export type MasteringQualityMode = 'speed' | 'balanced' | 'fidelity';
 const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
 const dbToLinear = (db: number) => Math.pow(10, db / 20);
 const PROCESSING_ORDER = 'Input Trim -> Pitch -> De-Esser -> Dynamic EQ -> Static EQ -> Compression -> Makeup -> Saturation -> Transient -> Stereo Imager -> Motion Reverb -> Limiter -> Output Trim -> External Plugins -> Wet Gain';
+
 const isCompressionActive = (config?: Partial<CompressionPreset>) => {
   if (!config) return false;
   const ratio = config.ratio ?? 1;
@@ -36,14 +45,17 @@ const getStereoWidth = (config?: StereoImagerConfig) => {
 const normalizeStereoImagerConfig = (config?: StereoImagerConfig): StereoImagerConfig | undefined => {
   if (!config) return undefined;
   const width = getStereoWidth(config);
-  const crossovers = Array.isArray(config.crossovers) && config.crossovers.length === 2
-    ? config.crossovers
+  const normalizedCrossovers: [number, number] = Array.isArray(config.crossovers) && config.crossovers.length === 2
+    ? [
+        Number.isFinite(config.crossovers[0]) ? config.crossovers[0] : 300,
+        Number.isFinite(config.crossovers[1]) ? config.crossovers[1] : 5000,
+      ]
     : [300, 5000];
   return {
     lowWidth: width,
     midWidth: width,
     highWidth: width,
-    crossovers,
+    crossovers: normalizedCrossovers,
     vocalShield: config.vocalShield
       ? {
           enabled: !!config.vocalShield.enabled,
@@ -55,7 +67,8 @@ const normalizeStereoImagerConfig = (config?: StereoImagerConfig): StereoImagerC
   };
 };
 const sanitizeProcessingConfig = (config: ProcessingConfig): ProcessingConfig => {
-  const sanitized: ProcessingConfig = { ...config };
+  let sanitized = applyEliteHeuristics(config);
+  sanitized = { ...sanitized };
   if ('multibandCompression' in sanitized) {
     delete sanitized.multibandCompression;
   }
@@ -101,7 +114,7 @@ interface LiveNodes {
   staticEQ?: BiquadFilterNode[];
   mainComp?: DynamicsCompressorNode;
   compMakeupGain?: GainNode;
-  saturation?: ReturnType<typeof advancedDspService.createSaturation> | null;
+  saturation?: ReturnType<typeof advancedDspService.createSaturation> | AnalogSaturationEngine | null;
   transientShaper?: ReturnType<typeof advancedDspService.createTransientShaper> | null;
   stereoImager?: ReturnType<typeof advancedDspService.createStereoImager> | null;
   outputLimiter?: DynamicsCompressorNode;
@@ -129,6 +142,32 @@ interface ActiveProcessingFlags {
   wamPlugins: boolean;
 }
 
+export interface AudioEngineSnapshot {
+  sampleRate: number;
+  isPlaying: boolean;
+  isBypassed: boolean;
+  currentConfig: LiveProcessingConfig;
+  activeFlags: ActiveProcessingFlags;
+  chainSignature: string | null;
+  masteringQualityMode: MasteringQualityMode;
+  recommendedRenderPath: 'custom-dsp' | 'web-audio' | 'native';
+  renderPathReason: string;
+  warnings: string[];
+  latency: {
+    baseLatencyMs: number | null;
+    outputLatencyMs: number | null;
+    latencyHint: string | null;
+  };
+  routingGraph: {
+    nodeCount: number;
+    edgeCount: number;
+    pluginCount: number;
+    playbackMode: 'native' | 'buffer' | 'hybrid';
+    rawPlaybackEnabled: boolean;
+    processedPlaybackEnabled: boolean;
+  };
+}
+
 export class AudioEngine {
   private audioContext: AudioContext;
   private analyser: AnalyserNode;
@@ -146,11 +185,25 @@ export class AudioEngine {
 
   private liveNodes: LiveNodes | null = null;
   private liveProcessingChain: AudioNode[] = [];
+  /**
+   * The sanitized, fully-derived config currently realised by the audio graph.
+   * NEVER feed this back into `applyProcessingConfig` or `sanitizeProcessingConfig`:
+   * elite-profile heuristics are already baked in, and re-applying them compounds
+   * `inputTrimDb` (a profile targeting -9.5 LUFS adds -4.5 dB every pass).
+   */
   private currentConfig: LiveProcessingConfig = {};
+
+  /**
+   * The raw config as requested by the caller, before profile heuristics and
+   * sanitisation. This is the correct input for any chain rebuild, because
+   * deriving from it is idempotent.
+   */
+  private requestedConfig: LiveProcessingConfig = {};
   private isChainInitialized: boolean = false;
   private activeChainSignature: string | null = null;
   private liveChainInput: AudioNode | null = null;
   private engineMode: 'FRIENDLY' | 'ADVANCED' = 'FRIENDLY'; // Stage Architecture mode
+  private masteringQualityMode: MasteringQualityMode = 'balanced';
 
   private startedAt: number = 0;
   private pausedAt: number = 0;
@@ -167,6 +220,7 @@ export class AudioEngine {
   private rawObjectUrl: string | null = null;
   private rawElementSource: MediaElementAudioSourceNode | null = null;
   private rawElementGain: GainNode | null = null;
+  private preferNativePlayback: boolean = false;
 
   // Stem preview state
   private isStemPreviewMode: boolean = false;
@@ -305,7 +359,12 @@ export class AudioEngine {
   private async ensureAudioContextRunning() {
     if (this.audioContext.state === 'running') return;
     try {
-      await this.audioContext.resume();
+      // resume() can stay pending forever when the browser blocks autoplay (no user gesture,
+      // Safari/iOS quirks). Never let that freeze file loading: give up after 1.5s and retry on play.
+      await Promise.race([
+        this.audioContext.resume(),
+        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+      ]);
     } catch (error) {
       console.warn('[audioEngine] Failed to resume AudioContext', error);
     }
@@ -391,7 +450,7 @@ export class AudioEngine {
   }
 
   private shouldUseNativePlayback(): boolean {
-    return !!this.rawElement && !this.processedBuffer && !this.hasActiveLiveProcessing();
+    return this.preferNativePlayback && !!this.rawElement && !this.processedBuffer && !this.hasActiveLiveProcessing();
   }
 
   private connectAnalyserTap(source: AudioNode) {
@@ -405,6 +464,51 @@ export class AudioEngine {
   private setMonitorMix(dry: number, wet: number) {
     this.dryGain.gain.value = dry;
     this.wetGain.gain.value = wet;
+  }
+
+  private startBufferPlayback(startOffset: number) {
+    if (!this.buffer) {
+      throw new Error('No audio buffer loaded');
+    }
+
+    this.stopSource();
+
+    this.source = this.audioContext.createBufferSource();
+    this.source.buffer = this.buffer;
+    this.source.channelCountMode = 'explicit';
+    this.source.channelInterpretation = 'speakers';
+
+    const hasLiveProcessing = this.hasActiveLiveProcessing();
+    const useLiveChain = hasLiveProcessing && !this.processedBuffer;
+
+    if (useLiveChain) {
+      this.applyProcessingConfig(this.requestedConfig);
+      this.source.connect(this.masterInput);
+      this.connectAnalyserTap(this.source);
+      this.setMonitorMix(0, 1);
+      this.connectMasterInputToChain();
+    } else {
+      this.source.connect(this.audioContext.destination);
+      this.connectAnalyserTap(this.source);
+      this.setMonitorMix(1, 0);
+    }
+
+    if (startOffset >= this.buffer.duration) {
+      this.pausedAt = 0;
+      this.source.start(0, 0);
+      this.startedAt = this.audioContext.currentTime;
+    } else {
+      this.source.start(0, startOffset);
+      this.startedAt = this.audioContext.currentTime - startOffset;
+    }
+
+    this.isPlaying = true;
+
+    this.source.onended = () => {
+      if (this.isPlaying && this.buffer && this.getCurrentTime() >= this.buffer.duration - 0.1) {
+        this.resetPlaybackState();
+      }
+    };
   }
 
   private hasActiveLiveProcessing(): boolean {
@@ -446,6 +550,7 @@ export class AudioEngine {
     // Reset live processing graph and plugin state (context change invalidates nodes)
     this._disconnectProcessingNodes();
     this.currentConfig = {};
+    this.requestedConfig = {};
     this.activeChainSignature = null;
     this.liveChainInput = null;
     this.wamInitialized = false;
@@ -505,11 +610,14 @@ export class AudioEngine {
 
     const wavSampleRate = this.getWavSampleRate(arrayBuffer);
     if (wavSampleRate) {
-      console.log(`[audioEngine] WAV sample rate detected: ${wavSampleRate}Hz`);
-      await this.reinitializeAudioContext(wavSampleRate);
+      // Stability note:
+      // Reinitializing AudioContext to match file sample-rate is fragile in Safari/iOS and can break
+      // native playback (HTMLMediaElement -> MediaElementSourceNode) with InvalidStateError.
+      // Web Audio resamples automatically for playback, and OfflineAudioContext is already sample-rate aware.
+      console.log(`[audioEngine] WAV sample rate detected: ${wavSampleRate}Hz (no AudioContext reinit; WebAudio will resample)`);
     }
 
-    if (this.audioContext.state === 'suspended') await this.audioContext.resume();
+    await this.ensureAudioContextRunning();
     await this.prepareNativePlayback(file);
 
     console.log('[audioEngine] Starting decodeAudioData...');
@@ -522,6 +630,7 @@ export class AudioEngine {
     this.processedBuffer = null;
     this.isBypassed = true;
     this.currentConfig = {};
+    this.requestedConfig = {};
     this.disconnectLiveProcessingChain();
 
     this.resetPlaybackState();
@@ -552,6 +661,7 @@ export class AudioEngine {
     this.buffer = buffer;
     if (!buffer) {
       this.clearNativePlayback();
+      this.preferNativePlayback = false;
     }
   }
 
@@ -560,6 +670,7 @@ export class AudioEngine {
     if (buffer) {
       this.stopNativePlayback();
       this.buffer = buffer;
+      this.preferNativePlayback = false;
     }
   }
 
@@ -622,9 +733,9 @@ export class AudioEngine {
       this.exitStemPreviewMode();
     }
 
-    if (!this.buffer) return;
-
-    this.stopSource();
+    if (!this.buffer) {
+      throw new Error('No audio buffer loaded');
+    }
 
     if (this.shouldUseNativePlayback()) {
       const startOffset = offset !== undefined ? offset : this.pausedAt;
@@ -632,56 +743,30 @@ export class AudioEngine {
         this.rawElement.currentTime = Math.max(0, Math.min(startOffset, this.rawElement.duration || startOffset));
         try {
           await this.rawElement.play();
+          this.isPlaying = true;
+          this.pausedAt = startOffset;
+          this.startedAt = this.audioContext.currentTime - startOffset;
+          this.stopSource();
+          return;
         } catch (e) {
+          // Important: don't claim "playing" if iOS blocks playback.
+          this.isPlaying = false;
           console.warn('[audioEngine] Native playback failed', e);
+          this.stopNativePlayback();
+          try {
+            this.startBufferPlayback(startOffset);
+            console.info('[audioEngine] Fell back to Web Audio buffer playback after native media playback failed');
+            return;
+          } catch (fallbackError) {
+            console.warn('[audioEngine] Buffer playback fallback failed', fallbackError);
+            throw e;
+          }
         }
-        this.isPlaying = true;
       }
       return;
     }
 
-    // Create buffer source
-    this.source = this.audioContext.createBufferSource();
-    this.source.buffer = this.buffer;
-    this.source.channelCountMode = 'explicit';
-    this.source.channelInterpretation = 'speakers';
-
-    const hasLiveProcessing = this.hasActiveLiveProcessing();
-    const useLiveChain = hasLiveProcessing && !this.processedBuffer;
-
-    if (useLiveChain) {
-      this.applyProcessingConfig(this.currentConfig);
-      this.source.connect(this.masterInput);
-      this.connectAnalyserTap(this.source);
-      this.setMonitorMix(0, 1);
-      this.connectMasterInputToChain();
-    } else {
-      // Raw audio playback
-      // Audio graph: source -> destination (no gain nodes)
-      // Analyzer is a parallel tap, not inline
-      this.source.connect(this.audioContext.destination);
-      this.connectAnalyserTap(this.source);
-      this.setMonitorMix(1, 0);
-    }
-
-    const startOffset = offset !== undefined ? offset : this.pausedAt;
-
-    if (startOffset >= this.buffer.duration) {
-      this.pausedAt = 0;
-      this.source.start(0, 0);
-      this.startedAt = this.audioContext.currentTime;
-    } else {
-    this.source.start(0, startOffset);
-    this.startedAt = this.audioContext.currentTime - startOffset;
-    }
-
-    this.isPlaying = true;
-
-    this.source.onended = () => {
-      if (this.isPlaying && this.buffer && this.getCurrentTime() >= this.buffer.duration - 0.1) {
-        this.resetPlaybackState();
-      }
-    };
+    this.startBufferPlayback(offset !== undefined ? offset : this.pausedAt);
   }
 
   pause() {
@@ -796,7 +881,126 @@ export class AudioEngine {
     return parts.join('|');
   }
 
+  private resolveRenderPath(config: ProcessingConfig): {
+    path: 'custom-dsp' | 'web-audio' | 'native';
+    reason: string;
+  } {
+    if (!this.buffer && this.rawElement && !this.hasActiveLiveProcessing()) {
+      return {
+        path: 'native',
+        reason: 'No processing is active, so the native player keeps playback simplest and fastest.',
+      };
+    }
+
+    const hasPitch = isPitchCorrectionActive(config.pitch);
+    const hasMotion = isMotionReverbActive(config.motionReverb);
+    // LimiterConfig has no `enabled` field; a limiter is active when the config
+    // object is present. The previous `config.limiter?.enabled` was always
+    // undefined, so this condition could never be true and the heavy-chain
+    // routing decision silently ignored the limiter.
+    // `?? 10` matches setLimiter's own default. This previously read `?? 1`,
+    // which would have classified a limiter with an unspecified ratio as simple
+    // while the engine actually applied a ratio of 10.
+    const hasComplexLimiter = !!(config.limiter && (config.limiter.ratio ?? 10) > 4);
+    const hasHeavyChain = [
+      hasPitch,
+      hasMotion,
+      isStereoImagerActive(config.stereoImager),
+      isDynamicEqActive(config.dynamicEq),
+    ].filter(Boolean).length >= 2;
+
+    if (this.masteringQualityMode === 'speed') {
+      return {
+        path: 'custom-dsp',
+        reason: 'Speed mode favors the deterministic custom DSP path for lower overhead.',
+      };
+    }
+
+    if (this.masteringQualityMode === 'fidelity' && (hasPitch || hasMotion || hasComplexLimiter || hasHeavyChain)) {
+      return {
+        path: 'web-audio',
+        reason: 'Fidelity mode prefers native worklets for pitch, motion, and complex limiter behavior.',
+      };
+    }
+
+    if (hasPitch || hasMotion || hasComplexLimiter) {
+      return {
+        path: 'web-audio',
+        reason: 'The active chain includes pitch or time-based processing that benefits from the Web Audio path.',
+      };
+    }
+
+    return {
+      path: 'custom-dsp',
+      reason: this.masteringQualityMode === 'fidelity'
+        ? 'The custom DSP path is sufficient for this chain and keeps rendering deterministic.'
+        : 'Balanced mode uses the custom DSP path for a fast, deterministic render.',
+    };
+  }
+
+  getEngineSnapshot(): AudioEngineSnapshot {
+    const activeFlags = this.getActiveProcessingFlags(this.currentConfig);
+    const chainSignature = this.buildChainSignature(this.currentConfig, activeFlags);
+    const renderPath = this.resolveRenderPath(this.currentConfig);
+    const warnings: string[] = [];
+    const latency = {
+      baseLatencyMs: typeof this.audioContext.baseLatency === 'number' ? Number((this.audioContext.baseLatency * 1000).toFixed(2)) : null,
+      outputLatencyMs: typeof (this.audioContext as AudioContext & { outputLatency?: number }).outputLatency === 'number'
+        ? Number((((this.audioContext as AudioContext & { outputLatency?: number }).outputLatency as number) * 1000).toFixed(2))
+        : null,
+      latencyHint: (this.audioContext as AudioContext & { latencyHint?: string }).latencyHint || null,
+    };
+    const routingGraph = {
+      nodeCount: this.connectionNodes.size,
+      edgeCount: this.connectionEdges.size,
+      pluginCount: this.wamPluginChain.length + localPluginService.getActiveInstances().length,
+      playbackMode: this.shouldUseNativePlayback()
+        ? 'native'
+        : this.processedBuffer || this.buffer
+          ? 'buffer'
+          : 'hybrid',
+      rawPlaybackEnabled: Boolean(this.rawElement),
+      processedPlaybackEnabled: Boolean(this.processedBuffer || this.buffer),
+    } as const;
+
+    if (!this.buffer && !this.rawElement) {
+      warnings.push('No source buffer is loaded.');
+    }
+    if (!Object.values(activeFlags).some(Boolean)) {
+      warnings.push('No processing stages are active.');
+    }
+    if (activeFlags.pitchCorrection && !this.currentConfig.pitch?.enabled) {
+      warnings.push('Pitch correction is flagged active but the configuration is incomplete.');
+    }
+
+    return {
+      sampleRate: this.audioContext.sampleRate,
+      isPlaying: this.isPlaying,
+      isBypassed: this.isBypassed,
+      currentConfig: this.currentConfig,
+      activeFlags,
+      chainSignature,
+      masteringQualityMode: this.masteringQualityMode,
+      recommendedRenderPath: renderPath.path,
+      renderPathReason: renderPath.reason,
+      warnings,
+      latency,
+      routingGraph,
+    };
+  }
+
+  setMasteringQualityMode(mode: MasteringQualityMode): void {
+    this.masteringQualityMode = mode;
+  }
+
+  getMasteringQualityMode(): MasteringQualityMode {
+    return this.masteringQualityMode;
+  }
+
   applyProcessingConfig(config: LiveProcessingConfig) {
+    // Retain the raw request so later chain rebuilds re-derive from it rather
+    // than re-sanitising an already-sanitised config.
+    this.requestedConfig = config;
     const sanitized = sanitizeProcessingConfig(config as ProcessingConfig) as LiveProcessingConfig;
     // Store current config
     this.currentConfig = sanitized;
@@ -848,7 +1052,17 @@ export class AudioEngine {
         compMakeupGain: active.compression ? ctx.createGain() : undefined,
         outputLimiter: active.limiter ? ctx.createDynamicsCompressor() : undefined,
         outputTrim: active.outputTrim ? ctx.createGain() : undefined,
-        saturation: active.saturation ? advancedDspService.createSaturation(ctx, config.saturation as SaturationConfig) : undefined,
+        saturation: active.saturation
+          ? (() => {
+              const satCfg = config.saturation as SaturationConfig;
+              if (satCfg.type === 'tape' || satCfg.type === 'tube' || satCfg.type === 'console') {
+                const engine = new AnalogSaturationEngine(ctx, satCfg.amount, satCfg.mix ?? 1);
+                engine.setType(satCfg.type);
+                return engine;
+              }
+              return advancedDspService.createSaturation(ctx, satCfg);
+            })()
+          : undefined,
         transientShaper: active.transient ? advancedDspService.createTransientShaper(ctx, config.transientShaper as TransientShaperConfig) : undefined,
         stereoImager: active.stereoImager ? advancedDspService.createStereoImager(ctx, stereoConfig as StereoImagerConfig) : undefined,
         deEsser: active.deEsser ? advancedDspService.createDeEsser(ctx, config.deEsser as DeEsserConfig) : undefined,
@@ -1143,10 +1357,44 @@ export class AudioEngine {
     }
   }
 
-  async renderProcessedAudio(config: ProcessingConfig): Promise<AudioBuffer> {
+  /**
+   * Analyze the loaded vocal buffer through all 6 analysis services and return
+   * an optimized ProcessingConfig that can be fed directly to renderProcessedAudio().
+   *
+   * This is the bridge between the static analysis layer (vocalProfiler,
+   * compressionStackLogic, presenceAirTuning, etc.) and the real DSP engine.
+   * Previously these services produced analysis structs that nothing acted on —
+   * now their recommendations drive the actual processing chain.
+   *
+   * @param genre   Genre context ('hip_hop' | 'trap' | 'pop' | 'rnb' | 'rock' …)
+   * @param buffer  Optional — if omitted, uses the currently loaded buffer
+   */
+  async analyzeVocalForConfig(
+    genre: string = 'hip_hop',
+    buffer?: AudioBuffer,
+    analysisContext?: VocalAnalysisPipelineContext,
+  ): Promise<{
+    config: ProcessingConfig;
+    summary: string[];
+  }> {
+    const targetBuffer = buffer ?? this.originalBuffer ?? this.buffer;
+    if (!targetBuffer) throw new Error('No audio buffer loaded for vocal analysis');
+
+    try {
+      const { runVocalAnalysisPipeline } = await import('./vocal/vocalAnalysisPipeline');
+      const result = await runVocalAnalysisPipeline(targetBuffer, genre, analysisContext);
+      console.log('[audioEngine] Vocal analysis complete:', result.summary);
+      return { config: result.config, summary: result.summary };
+    } catch (err) {
+      console.warn('[audioEngine] Vocal analysis failed — returning empty config:', err);
+      return { config: {}, summary: ['Vocal analysis unavailable'] };
+    }
+  }
+
+  async renderProcessedAudio(config: ProcessingConfig, sourceBufferOverride?: AudioBuffer): Promise<AudioBuffer> {
     const sanitized = sanitizeProcessingConfig(config);
     // CRITICAL: Always process from original to prevent cumulative degradation
-    const sourceBuffer = this.originalBuffer || this.buffer;
+    const sourceBuffer = sourceBufferOverride || this.originalBuffer || this.buffer;
     if (!sourceBuffer) throw new Error("No buffer to render.");
 
     // CRITICAL: If no actual processing is being applied, return original unmodified
@@ -1176,9 +1424,25 @@ export class AudioEngine {
     const sessionId = `render-${Date.now()}`;
     perceptualDiffHarness.startSession(sessionId, beforeMetrics);
 
-    // BETA: Use Web Audio API (custom DSP chain has NaN bug, producing silence on all samples)
-    // TODO: Fix custom DSP processors post-BETA
-    const outputBuffer = await this.renderWithWebAudio(sourceBuffer, sanitized);
+    const useWebAudio = this.resolveRenderPath(sanitized).path === 'web-audio';
+
+    // Use the custom DSP chain for deterministic mastering.
+    // Fall back to the Web Audio render path when we want native worklet-based pitch or motion behavior.
+    const outputBuffer = useWebAudio
+      ? await this.renderWithWebAudio(sourceBuffer, sanitized)
+      : await this.renderWithCustomDSP(sourceBuffer, sanitized);
+    const safety = evaluateRenderSafety(outputBuffer, sanitized.truePeakLimiter?.ceiling ?? -0.3);
+    let clampedSamples = 0;
+    if (safety.gainReductionDb > 0) {
+      const gainLinear = dbToLinear(-safety.gainReductionDb);
+      clampedSamples = applyGainToBuffer(outputBuffer, gainLinear);
+      console.warn('[audioEngine] Render safety trim applied:', {
+        peakDbfs: safety.peakDbfs.toFixed(2),
+        ceilingDbfs: safety.ceilingDbfs.toFixed(2),
+        gainReductionDb: safety.gainReductionDb.toFixed(2),
+        clampedSamples,
+      });
+    }
 
     // PERCEPTUAL DIFF HARNESS: Capture AFTER metrics and analyze
     const afterMetrics = mixAnalysisService.analyzeStaticMetrics(outputBuffer);
@@ -1222,7 +1486,11 @@ export class AudioEngine {
           frequency: b.frequency,
           q: b.q,
           threshold: b.threshold,
-          ratio: b.type === 'compress' ? b.gain : 1.0 / b.gain
+          ratio: Number.isFinite(b.gain)
+            ? (b.mode === 'compress'
+              ? Math.max(1.01, b.gain)
+              : Math.min(0.99, 1.0 / Math.max(b.gain, 1.01)))
+            : 1.0
         }));
 
       if (enabledBands.length > 0) {
@@ -1256,11 +1524,21 @@ export class AudioEngine {
       );
     }
 
+    // Configure pitch correction last among tonal stages so it sees a stable signal.
+    if (config.pitch?.enabled) {
+      chain.setPitchCorrection(config.pitch);
+    }
+
     // Configure Saturation
     if (config.saturation && config.saturation.amount > 0) {
+      const saturationType = config.saturation.type === 'tube'
+        ? 'tube'
+        : config.saturation.type === 'transformer'
+          ? 'transformer'
+          : 'tape';
       chain.setSaturation(
         config.saturation.amount,
-        config.saturation.type || 'tube',
+        saturationType,
         config.saturation.mix ?? 1.0
       );
     }
@@ -1498,8 +1776,15 @@ export class AudioEngine {
     }
 
     if (isSaturationActive(config.saturation)) {
-        const sat = advancedDspService.createSaturation(offlineCtx, config.saturation as SaturationConfig);
-        currentNode.connect(sat.input); currentNode = sat.output;
+        const satCfg = config.saturation as SaturationConfig;
+        if (satCfg.type === 'tape' || satCfg.type === 'tube' || satCfg.type === 'console') {
+            const sat = new AnalogSaturationEngine(offlineCtx, satCfg.amount, satCfg.mix ?? 1);
+            sat.setType(satCfg.type);
+            currentNode.connect(sat.input); currentNode = sat.output;
+        } else {
+            const sat = advancedDspService.createSaturation(offlineCtx, satCfg);
+            currentNode.connect(sat.input); currentNode = sat.output;
+        }
     }
 
     if (isTransientActive(config.transientShaper)) {
@@ -1722,7 +2007,7 @@ export class AudioEngine {
     if (this.engineMode === mode) return; // No change needed
     this.engineMode = mode;
     if (this.isChainInitialized) {
-      this.applyProcessingConfig(this.currentConfig);
+      this.applyProcessingConfig(this.requestedConfig);
     }
   }
 
@@ -1755,7 +2040,14 @@ export class AudioEngine {
     } catch (e) { console.error('[audioEngine] setCompression failed', e); }
   }
   
-  setSaturation(config?: SaturationConfig) { if (this.liveNodes?.saturation && config) { this.liveNodes.saturation.setDrive(config.amount); this.liveNodes.saturation.setMix(config.mix ?? 1); this.liveNodes.saturation.setMode(config.type); } }
+  setSaturation(config?: SaturationConfig) {
+    if (this.liveNodes?.saturation && config) {
+      const liveMode = config.type === 'transformer' ? 'console' : config.type;
+      this.liveNodes.saturation.setDrive(config.amount);
+      this.liveNodes.saturation.setMix(config.mix ?? 1);
+      this.liveNodes.saturation.setMode(liveMode);
+    }
+  }
   setTransientShaper(config?: TransientShaperConfig) { if (this.liveNodes?.transientShaper && config) { this.liveNodes.transientShaper.setAttack(config.attack); this.liveNodes.transientShaper.setSustain(config.sustain); this.liveNodes.transientShaper.setMix(config.mix); } }
   setStereoImager(config?: StereoImagerConfig) {
     if (!this.liveNodes?.stereoImager || !config) return;
@@ -1870,7 +2162,9 @@ export class AudioEngine {
   }
 
   getSSCScan(): SSCScan {
-    const sanitized = sanitizeProcessingConfig(this.currentConfig as ProcessingConfig);
+    // currentConfig is already sanitised; re-sanitising would re-apply the
+    // elite-profile heuristics and compound inputTrimDb.
+    const sanitized = this.currentConfig as ProcessingConfig;
     const activeFlags = this.getActiveProcessingFlags(sanitized as LiveProcessingConfig);
     const makeEntry = (
       id: string,
@@ -2035,7 +2329,7 @@ export class AudioEngine {
   }
 
   refreshExternalPluginChain(): void {
-    this.applyProcessingConfig(this.currentConfig);
+    this.applyProcessingConfig(this.requestedConfig);
   }
 
   /**
@@ -2132,6 +2426,49 @@ export class AudioEngine {
 
   canPreviewPitchRealtime(): boolean {
     return pitchCorrectionService.canUseRealtime(this.audioContext);
+  }
+
+  /**
+   * Render audio with a mandatory premaster checkpoint gate.
+   *
+   * @param config          - ProcessingConfig to apply (same as renderProcessedAudio).
+   * @param sourceBuffer    - Optional source buffer override. Falls back to the
+   *                          engine's currently-loaded buffer if omitted.
+   * @param checkpoint      - Optional pre-built PremasterCheckpoint. When supplied,
+   *                          it is validated immediately. When omitted, one is built
+   *                          automatically from `sourceBuffer` (or the engine buffer).
+   *
+   * @throws Error if the checkpoint is not approved for mastering, listing all
+   *              blocking reasons so the caller / UI can surface them.
+   *
+   * Existing callers of renderProcessedAudio() are NOT affected — they bypass
+   * this gate entirely, preserving backward compatibility.
+   */
+  async renderMasteredAudio(
+    config: ProcessingConfig,
+    sourceBuffer?: AudioBuffer,
+    checkpoint?: PremasterCheckpoint,
+  ): Promise<AudioBuffer> {
+    const bufferToCheck = sourceBuffer || this.originalBuffer || this.buffer;
+    if (!bufferToCheck) {
+      throw new Error('[audioEngine.renderMasteredAudio] No audio buffer available to master.');
+    }
+
+    let resolvedCheckpoint = checkpoint;
+    if (!resolvedCheckpoint) {
+      console.log('[audioEngine] Building premaster checkpoint automatically...');
+      resolvedCheckpoint = await buildPremasterCheckpoint(bufferToCheck);
+    }
+
+    if (!resolvedCheckpoint.approvedForMastering) {
+      const reasons = resolvedCheckpoint.blockingReasons.join(' | ');
+      throw new Error(
+        `[audioEngine.renderMasteredAudio] Premaster checkpoint blocked mastering. Reasons: ${reasons}`,
+      );
+    }
+
+    console.log(`[audioEngine] Premaster checkpoint ${resolvedCheckpoint.checkpointId} approved. Proceeding with mastering.`);
+    return this.renderProcessedAudio(config, sourceBuffer);
   }
 
   /**

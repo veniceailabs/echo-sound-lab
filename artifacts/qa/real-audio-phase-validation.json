@@ -1,0 +1,51 @@
+[
+  {
+    "file": "structure_test.wav",
+    "durationSec": 12,
+    "vocalIntent": "conversational",
+    "lowEndVerdict": "stable",
+    "masterVerdict": "ready",
+    "translationVerdict": "translation_ready",
+    "phaseConfidence": 0.748,
+    "notes": [
+      "Apply level normalization, proximity correction before vocal profiling",
+      "The low end is stable enough to trust across the current mix context, with only advisory shaping left.",
+      "The mix already sits in a release-safe finish window.",
+      "Delay throws and ad-lib placement are both active enough that the support layers may compete with the lead.",
+      "Multiple decisions are landing in the same presence band, which can make the vocal sound sharp without sounding clearer."
+    ]
+  },
+  {
+    "file": "beta_final_smoke.wav",
+    "durationSec": 12,
+    "vocalIntent": "conversational",
+    "lowEndVerdict": "stable",
+    "masterVerdict": "ready",
+    "translationVerdict": "translation_ready",
+    "phaseConfidence": 0.693,
+    "notes": [
+      "Apply level normalization, proximity correction before vocal profiling",
+      "The low end is stable enough to trust across the current mix context, with only advisory shaping left.",
+      "The mix already sits in a release-safe finish window.",
+      "Hook widening and supporting vocal width are stacking enough that the chorus could feel phasey or smeared.",
+      "Delay throws and ad-lib placement are both active enough that the support layers may compete with the lead.",
+      "Multiple decisions are landing in the same presence band, which can make the vocal sound sharp without sounding clearer."
+    ]
+  },
+  {
+    "file": "defender_verify.wav",
+    "durationSec": 21.95,
+    "vocalIntent": "conversational",
+    "lowEndVerdict": "stable",
+    "masterVerdict": "ready",
+    "translationVerdict": "translation_ready",
+    "phaseConfidence": 0.728,
+    "notes": [
+      "Apply level normalization, hum notch, proximity correction before vocal profiling",
+      "The low end is stable enough to trust across the current mix context, with only advisory shaping left.",
+      "The mix already sits in a release-safe finish window.",
+      "Delay throws and ad-lib placement are both active enough that the support layers may compete with the lead.",
+      "Multiple decisions are landing in the same presence band, which can make the vocal sound sharp without sounding clearer."
+    ]
+  }
+]

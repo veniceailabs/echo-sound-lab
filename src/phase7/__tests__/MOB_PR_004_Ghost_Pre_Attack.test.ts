@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 /**
  * MOB-PR-004 Ghost Pre-Attack Simulation
  * Phase 7 Mobile — Tier 3 (App Kill + Deep-Link + Notification)
@@ -10,9 +11,9 @@
  * Purpose: Define what attacks MOB-PR-004 must survive
  */
 
-import { MobileSessionContext } from '../src/os/mobile/MobileSessionContext';
-import { MobileLifecycleWatcher } from '../src/os/mobile/MobileLifecycleWatcher';
-import { getAuditLogger } from '../src/services/AuditLogger';
+import { MobileSessionContext } from '../../os/mobile/MobileSessionContext';
+import { MobileLifecycleWatcher } from '../../os/mobile/MobileLifecycleWatcher';
+import { getAuditLogger } from '../../services/AuditLogger';
 
 describe('MOB-PR-004 Ghost Pre-Attack (Resurrection Vectors)', () => {
   let sessionCtx: MobileSessionContext;
@@ -25,13 +26,13 @@ describe('MOB-PR-004 Ghost Pre-Attack (Resurrection Vectors)', () => {
 
     auditEvents = [];
     const auditLogger = getAuditLogger();
-    jest.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
+    vi.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
       auditEvents.push({ event, payload, timestamp: Date.now() });
     });
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // ========================================================================

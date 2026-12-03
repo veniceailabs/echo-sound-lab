@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { encodePcmChunksToWav24 } from '../utils/pcmWav';
 
 export interface RecorderError {
     message: string;
@@ -22,6 +23,10 @@ export const useRecorder = () => {
     const audioContext = useRef<AudioContext | null>(null);
     const analyser = useRef<AnalyserNode | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
+    // Lossless capture: raw PCM taken from the same graph as the level meter (MediaRecorder is lossy Opus).
+    const pcmChunks = useRef<Float32Array[][]>([]);
+    const pcmInfo = useRef<{ channels: number; sampleRate: number } | null>(null);
+    const pcmProcessor = useRef<ScriptProcessorNode | null>(null);
 
     const startRecording = useCallback(async (options?: RecorderStartOptions) => {
         setError(null); // Clear previous errors
@@ -82,19 +87,47 @@ export const useRecorder = () => {
 
             console.log('[Recorder] Using mime type:', mimeType || 'browser default');
 
-            const options = mimeType ? { mimeType } : undefined;
-            mediaRecorder.current = new MediaRecorder(stream, options);
+            const mediaRecorderOptions = mimeType ? { mimeType } : undefined;
+            mediaRecorder.current = new MediaRecorder(stream, mediaRecorderOptions);
             chunks.current = [];
 
             console.log('[Recorder] MediaRecorder state:', mediaRecorder.current.state, 'Stream active:', stream.active);
 
             // Create audio context to monitor input levels AFTER MediaRecorder is created
-            audioContext.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+            const AudioCtor = window.AudioContext || (window as any).webkitAudioContext;
+            try {
+                audioContext.current = new AudioCtor({ sampleRate: 48000 });
+            } catch {
+                audioContext.current = new AudioCtor();
+            }
             const source = audioContext.current.createMediaStreamSource(stream);
             analyser.current = audioContext.current.createAnalyser();
             analyser.current.fftSize = 2048;
             analyser.current.smoothingTimeConstant = 0.8;
             source.connect(analyser.current);
+
+            // Capture raw PCM so the take is saved lossless (24-bit WAV) instead of Opus.
+            pcmChunks.current = [];
+            pcmInfo.current = null;
+            try {
+                const inputChannels = Math.min(2, Math.max(1, Number(stream.getAudioTracks()[0]?.getSettings().channelCount) || 1));
+                const processor = audioContext.current.createScriptProcessor(4096, inputChannels, 1);
+                processor.onaudioprocess = (event) => {
+                    const planes: Float32Array[] = [];
+                    for (let ch = 0; ch < inputChannels; ch++) planes.push(Float32Array.from(event.inputBuffer.getChannelData(ch)));
+                    pcmChunks.current.push(planes);
+                };
+                const silent = audioContext.current.createGain();
+                silent.gain.value = 0; // keeps the processor pulled by the graph without monitoring the mic
+                source.connect(processor);
+                processor.connect(silent);
+                silent.connect(audioContext.current.destination);
+                pcmProcessor.current = processor;
+                pcmInfo.current = { channels: inputChannels, sampleRate: audioContext.current.sampleRate };
+            } catch (pcmErr) {
+                console.warn('[Recorder] Lossless PCM capture unavailable, falling back to MediaRecorder:', pcmErr);
+                pcmInfo.current = null;
+            }
 
             // Monitor audio levels continuously
             const dataArray = new Uint8Array(analyser.current.frequencyBinCount);
@@ -176,7 +209,13 @@ export const useRecorder = () => {
                     clearInterval(interval);
                 }
 
-                const blob = new Blob(chunks.current, { type: mimeType || 'audio/webm' });
+                let blob = new Blob(chunks.current, { type: mimeType || 'audio/webm' });
+                const pcm = pcmInfo.current;
+                if (pcm && pcmChunks.current.length > 0) {
+                    try { pcmProcessor.current?.disconnect(); } catch { /* already disconnected */ }
+                    blob = encodePcmChunksToWav24(pcmChunks.current, pcm.channels, pcm.sampleRate);
+                    console.log('[Recorder] Saved lossless 24-bit WAV:', pcm.sampleRate, 'Hz,', pcm.channels, 'ch');
+                }
                 console.log('[Recorder] Recording stopped. Total size:', blob.size, 'bytes, Type:', blob.type);
                 console.log('[Recorder] Chunks:', chunks.current.map(c => c.size));
 

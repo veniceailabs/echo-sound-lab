@@ -1,0 +1,1 @@
+46e8fb5d0703a6186f94ce8f590ca9ae2d4a7256c53b12a32c37421acf1938fa  artifacts/golden-master-v2.5.0/echo-sound-lab-v2.5.0-dist.tgz

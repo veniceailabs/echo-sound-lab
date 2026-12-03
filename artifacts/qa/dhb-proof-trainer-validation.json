@@ -1,0 +1,14 @@
+{
+  "format": "esl-proof-trainer-blueprint-validation",
+  "version": 1,
+  "generatedAt": 1782456665596,
+  "blueprintPath": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5/artifacts/qa/dhb-proof-trainer-blueprint.json",
+  "sessionFolderPath": "/Users/DRA/SESSIONS/\"dontHoldback.\" prod. Kenneth English /Bounces/vocal stems",
+  "referenceMasterPath": "/Users/DRA/Music/PROJECTS/$TILL DREAMIN’ (masters+more)/$TILL DREAMIN’ (Mixed & Mastered)/3. dontHoldback. prod. Kenneth English.wav",
+  "matchedExpectedTrackCount": 8,
+  "expectedTrackCount": 8,
+  "missingExpectedTracks": [],
+  "extraImportedTracks": [],
+  "referenceStatus": "matched",
+  "valid": true
+}

@@ -1,0 +1,122 @@
+{
+  "sourceFolder": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5/echo-bridge/output/htdemucs/test_track",
+  "analyzedAt": "2026-04-24T04:40:20.049Z",
+  "trackCount": 4,
+  "tracks": [
+    {
+      "fileName": "bass.mp3",
+      "integratedLufs": -17.34,
+      "truePeakDbtp": -8.38,
+      "loudnessRangeLu": 0.1,
+      "crestFactorDb": 2.987349,
+      "peakLevelDb": -8.38021,
+      "rmsLevelDb": -17.885929
+    },
+    {
+      "fileName": "drums.mp3",
+      "integratedLufs": -63.87,
+      "truePeakDbtp": -51.79,
+      "loudnessRangeLu": 0,
+      "crestFactorDb": 11.800262,
+      "peakLevelDb": -51.901378,
+      "rmsLevelDb": -73.339211
+    },
+    {
+      "fileName": "other.mp3",
+      "integratedLufs": -17.48,
+      "truePeakDbtp": -16.5,
+      "loudnessRangeLu": 0.1,
+      "crestFactorDb": 1.47239,
+      "peakLevelDb": -16.497761,
+      "rmsLevelDb": -19.858221
+    },
+    {
+      "fileName": "vocals.mp3",
+      "integratedLufs": -64.34,
+      "truePeakDbtp": -55.59,
+      "loudnessRangeLu": 4.8,
+      "crestFactorDb": 3.887926,
+      "peakLevelDb": -55.601458,
+      "rmsLevelDb": -67.395817
+    }
+  ],
+  "summary": {
+    "integratedLufs": {
+      "min": -64.34,
+      "max": -17.34,
+      "avg": -40.7575,
+      "median": -40.675,
+      "stdDev": 23.34814379667043
+    },
+    "truePeakDbtp": {
+      "min": -55.59,
+      "max": -8.38,
+      "avg": -33.065,
+      "median": -34.144999999999996,
+      "stdDev": 20.867137441441265
+    },
+    "loudnessRangeLu": {
+      "min": 0,
+      "max": 4.8,
+      "avg": 1.25,
+      "median": 0.1,
+      "stdDev": 2.05
+    },
+    "crestFactorDb": {
+      "min": 1.47239,
+      "max": 11.800262,
+      "avg": 5.03698175,
+      "median": 3.4376375,
+      "stdDev": 3.9990498124769824
+    }
+  },
+  "epCohesion": "uneven",
+  "engineerRankings": [
+    {
+      "name": "Bob Ludwig",
+      "era": "1990s–present",
+      "lufsRef": -13.5,
+      "knownFor": "Nirvana, Daft Punk, Taylor Swift",
+      "matchPct": 0
+    },
+    {
+      "name": "Tom Lord-Alge",
+      "era": "1985–present",
+      "lufsRef": -12.5,
+      "knownFor": "Green Day, Blink-182, Dave Matthews",
+      "matchPct": 0
+    },
+    {
+      "name": "Chris Lord-Alge",
+      "era": "1985–present",
+      "lufsRef": -12,
+      "knownFor": "U2, Muse, Rob Zombie",
+      "matchPct": 0
+    },
+    {
+      "name": "Serban Ghenea",
+      "era": "2000–present",
+      "lufsRef": -9.5,
+      "knownFor": "Taylor Swift, Justin Timberlake, One Direction",
+      "matchPct": 0
+    },
+    {
+      "name": "Dr. Dre",
+      "era": "1988–present",
+      "lufsRef": -14,
+      "knownFor": "Chronic, 2001, Compton",
+      "matchPct": 0
+    },
+    {
+      "name": "Manny Marroquin",
+      "era": "2000–present",
+      "lufsRef": -11,
+      "knownFor": "Kanye West, Rihanna, Maroon 5",
+      "matchPct": 0
+    }
+  ],
+  "notes": [
+    "This report uses the same LUFS-vs-crest engineer scoring heuristic as the repo mastering service.",
+    "True peak is taken from ffmpeg loudnorm output; crest factor is taken from ffmpeg astats."
+  ]
+}

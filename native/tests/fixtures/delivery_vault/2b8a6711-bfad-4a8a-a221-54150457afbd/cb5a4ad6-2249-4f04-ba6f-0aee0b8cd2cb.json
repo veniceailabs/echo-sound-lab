@@ -1,0 +1,8 @@
+{
+  "client_uuid": "2b8a6711-bfad-4a8a-a221-54150457afbd",
+  "created_at_epoch": 1782014354.0811021,
+  "job_id": "cb5a4ad6-2249-4f04-ba6f-0aee0b8cd2cb",
+  "status": "pending",
+  "updated_at_epoch": 1782014354.081193,
+  "workspace_path": "/Users/DRA/apps/echo-sound-lab-core/tests/fixtures/workspaces/2b8a6711-bfad-4a8a-a221-54150457afbd/cb5a4ad6-2249-4f04-ba6f-0aee0b8cd2cb"
+}

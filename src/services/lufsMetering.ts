@@ -34,50 +34,100 @@ export const STREAMING_TARGETS: Record<string, StreamingTarget> = {
     broadcast: { name: 'Broadcast (EBU R128)', targetLUFS: -23, tolerance: 1, maxTruePeak: -1 }
 };
 
+/**
+ * Per-block weighted channel power, per ITU-R BS.1770.
+ *
+ * The standard defines loudness as `-0.691 + 10*log10(sum over channels of
+ * G_ch * z_ch)` — a weighted SUM of per-channel mean squares, not a weighted
+ * average. This previously divided by the total weight, which for stereo is a
+ * factor of two: every stereo signal read 3.01 LU quieter than its true
+ * loudness. Dual-mono stereo measured identical to the same signal in mono,
+ * where BS.1770 requires it to be 3.01 LU louder.
+ *
+ * The practical consequence was that a user mastering to -14 LUFS on this meter
+ * delivered roughly -11 LUFS.
+ *
+ * Exported so the block and gating maths can be verified directly, without
+ * needing an OfflineAudioContext to produce K-weighted input.
+ */
+export function computeGatingBlockPowers(
+    filteredChannels: ReadonlyArray<Float32Array>,
+    frameCount: number,
+    blockSize: number,
+    hopSize: number,
+    channelWeights: ReadonlyArray<number>,
+): number[] {
+    const blocks: number[] = [];
+    if (blockSize <= 0 || hopSize <= 0) return blocks;
+
+    for (let position = 0; position + blockSize <= frameCount; position += hopSize) {
+        let weightedPower = 0;
+
+        for (let ch = 0; ch < filteredChannels.length; ch++) {
+            const channelData = filteredChannels[ch];
+            if (!channelData) continue;
+            const weight = channelWeights[ch] ?? 1;
+
+            let sumSquared = 0;
+            for (let i = position; i < position + blockSize; i++) {
+                const sample = channelData[i] ?? 0;
+                sumSquared += sample * sample;
+            }
+            // Weighted sum of per-channel mean squares (BS.1770), not an average.
+            weightedPower += weight * (sumSquared / blockSize);
+        }
+
+        blocks.push(weightedPower);
+    }
+
+    return blocks;
+}
+
 class LUFSMeteringService {
     // K-weighting filter coefficients (approximation for web audio)
     private readonly SAMPLE_RATE = 48000;
+    private readonly ABSOLUTE_GATE_LUFS = -70;
+    private readonly RELATIVE_GATE_OFFSET_LU = -10;
+    private readonly CHANNEL_WEIGHTS = [1, 1, 1, 1.41, 1.41];
+
+    private powerToLufs(meanSquare: number): number {
+        if (!Number.isFinite(meanSquare) || meanSquare <= 0) return -Infinity;
+        return -0.691 + 10 * Math.log10(meanSquare);
+    }
+
+    private lufsToPower(lufs: number): number {
+        if (!Number.isFinite(lufs)) return 0;
+        return Math.pow(10, (lufs + 0.691) / 10);
+    }
 
     /**
      * Calculate integrated LUFS for entire audio buffer
      */
     async calculateIntegratedLUFS(buffer: AudioBuffer): Promise<number> {
-        // Pre-filter with high-shelf (simulates K-weighting Stage 1)
-        const filteredBuffer = await this.applyKWeighting(buffer);
+        // Pre-filter with K-weighting across all channels.
+        const filteredChannels = await this.applyKWeighting(buffer);
 
         // Calculate mean square in 400ms blocks (gating blocks)
         const blockSize = Math.floor(0.4 * buffer.sampleRate); // 400ms
-        const overlap = Math.floor(0.3 * buffer.sampleRate);   // 75% overlap
+        const hopSize = Math.max(1, Math.floor(0.1 * buffer.sampleRate)); // 100ms hop, 75% overlap
 
-        const blocks: number[] = [];
-        let position = 0;
-
-        while (position + blockSize <= filteredBuffer.length) {
-            let sumSquared = 0;
-            const numChannels = buffer.numberOfChannels;
-
-            for (let ch = 0; ch < numChannels; ch++) {
-                const channelData = buffer.getChannelData(ch);
-                for (let i = position; i < position + blockSize; i++) {
-                    const sample = filteredBuffer[i];
-                    sumSquared += sample * sample;
-                }
-            }
-
-            const meanSquare = sumSquared / (blockSize * numChannels);
-            blocks.push(meanSquare);
-            position += overlap;
-        }
+        const blocks = computeGatingBlockPowers(
+            filteredChannels.slice(0, buffer.numberOfChannels),
+            buffer.length,
+            blockSize,
+            hopSize,
+            this.CHANNEL_WEIGHTS,
+        );
 
         // Apply absolute and relative gating per EBU R128
-        const absoluteThreshold = Math.pow(10, -70 / 10); // -70 LKFS
+        const absoluteThreshold = this.lufsToPower(this.ABSOLUTE_GATE_LUFS);
         const gatedBlocks = blocks.filter(b => b > absoluteThreshold);
 
         if (gatedBlocks.length === 0) return -Infinity;
 
         // Calculate relative threshold
-        const meanGated = gatedBlocks.reduce((a, b) => a + b, 0) / gatedBlocks.length;
-        const relativeThreshold = meanGated * Math.pow(10, -10 / 10); // -10 LU relative
+        const ungatedLufs = this.powerToLufs(gatedBlocks.reduce((a, b) => a + b, 0) / gatedBlocks.length);
+        const relativeThreshold = this.lufsToPower(ungatedLufs + this.RELATIVE_GATE_OFFSET_LU);
 
         // Final gating
         const finalBlocks = gatedBlocks.filter(b => b >= relativeThreshold);
@@ -86,7 +136,7 @@ class LUFSMeteringService {
         const finalMean = finalBlocks.reduce((a, b) => a + b, 0) / finalBlocks.length;
 
         // Convert to LUFS
-        return -0.691 + 10 * Math.log10(finalMean);
+        return this.powerToLufs(finalMean);
     }
 
     /**
@@ -128,22 +178,32 @@ class LUFSMeteringService {
      * Calculate loudness range (LRA) - dynamic range measurement
      */
     async calculateLoudnessRange(buffer: AudioBuffer): Promise<number> {
+        const filteredChannels = await this.applyKWeighting(buffer);
         const blockSize = Math.floor(3.0 * buffer.sampleRate); // 3 second blocks
         const blocks: number[] = [];
 
         for (let position = 0; position + blockSize <= buffer.length; position += blockSize) {
             let sumSquared = 0;
+            let weightTotal = 0;
 
             for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-                const channelData = buffer.getChannelData(ch);
+                const channelData = filteredChannels[ch];
+                const weight = this.CHANNEL_WEIGHTS[ch] ?? 1;
+                if (!channelData) continue;
                 for (let i = position; i < position + blockSize; i++) {
-                    sumSquared += channelData[i] * channelData[i];
+                    const sample = channelData[i] ?? 0;
+                    sumSquared += (sample * sample) * weight;
                 }
+                weightTotal += weight;
             }
 
-            const meanSquare = sumSquared / (blockSize * buffer.numberOfChannels);
-            const loudness = -0.691 + 10 * Math.log10(meanSquare);
-            blocks.push(loudness);
+            if (weightTotal > 0) {
+                const meanSquare = sumSquared / (blockSize * weightTotal);
+                const loudness = this.powerToLufs(meanSquare);
+                if (Number.isFinite(loudness)) {
+                    blocks.push(loudness);
+                }
+            }
         }
 
         if (blocks.length === 0) return 0;
@@ -160,22 +220,35 @@ class LUFSMeteringService {
      * Apply K-weighting filter (simplified for web audio)
      * This is an approximation - full implementation would require custom DSP
      */
-    private async applyKWeighting(buffer: AudioBuffer): Promise<Float32Array> {
-        const ctx = new OfflineAudioContext(1, buffer.length, buffer.sampleRate);
+    private async applyKWeighting(buffer: AudioBuffer): Promise<Float32Array[]> {
+        const ctx = new OfflineAudioContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
         const source = ctx.createBufferSource();
         source.buffer = buffer;
 
-        // Stage 1: High-shelf filter at ~1500 Hz (+4 dB)
+        // Stage 1: BS.1770-4 pre-filter (head-related high shelf).
+        //
+        // These are the standard's own parameters, not round numbers. The
+        // previous 1500 Hz / Q 0.707 / +4 dB approximation put the curve
+        // +0.22 dB out at 1 kHz and +0.37 dB out at 2 kHz — outside the
+        // +/-0.1 LU that EBU Tech 3341 allows a compliant meter, and enough to
+        // read a mid-heavy master over a streaming target. Below 400 Hz and
+        // above 4 kHz the two agree within 0.05 dB; the error sits exactly where
+        // most musical energy is.
+        //
+        // Web Audio's BiquadFilterNode uses the RBJ cookbook forms the standard
+        // is derived from, and re-derives coefficients per sample rate, which is
+        // what BS.1770 requires at rates other than 48 kHz.
         const shelf = ctx.createBiquadFilter();
         shelf.type = 'highshelf';
-        shelf.frequency.value = 1500;
-        shelf.gain.value = 4;
+        shelf.frequency.value = 1681.974450955533;
+        shelf.Q.value = 0.7071752369554196;
+        shelf.gain.value = 3.999843853973347;
 
-        // Stage 2: High-pass filter at ~38 Hz
+        // Stage 2: BS.1770-4 RLB high-pass.
         const highpass = ctx.createBiquadFilter();
         highpass.type = 'highpass';
-        highpass.frequency.value = 38;
-        highpass.Q.value = 0.5;
+        highpass.frequency.value = 38.13547087602444;
+        highpass.Q.value = 0.5003270373238773;
 
         source.connect(highpass);
         highpass.connect(shelf);
@@ -183,7 +256,7 @@ class LUFSMeteringService {
         source.start(0);
 
         const rendered = await ctx.startRendering();
-        return rendered.getChannelData(0);
+        return Array.from({ length: rendered.numberOfChannels }, (_, idx) => rendered.getChannelData(idx).slice());
     }
 
     /**

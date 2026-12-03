@@ -26,6 +26,67 @@ import {
   getGainAdjustmentNeeded,
   getLimiterThresholdNeeded,
 } from './signal-intelligence';
+import { deterministicId } from '../../services/deterministicJson';
+
+/**
+ * APLActionType: the canonical set of timeline/mix operations the engine can apply.
+ *
+ * SINGLE SOURCE OF TRUTH. Every member here MUST have a corresponding `case` in
+ * `applyProposalToState` in `src/services/deterministicReplayService.ts`, and every
+ * case there MUST appear here. `src/tests/actionTypeCoverage.test.ts` enforces both
+ * directions, so a UI control can never dispatch an action the engine silently drops.
+ *
+ * History: this union previously listed only the 13 signal-processing actions while
+ * the reducer implemented 33. The 20 editing actions (trim, slip, crossfade, clip
+ * gain, comping, markers, MIDI, automation mode, routing, sends) were erased by the
+ * `Extract<>` in TimelineWorkspace and their reducer cases were unreachable to the
+ * type checker.
+ */
+export const APL_ACTION_TYPES = [
+  // Signal processing
+  'GAIN_ADJUSTMENT',
+  'LIMITING',
+  'NORMALIZATION',
+  'DC_REMOVAL',
+  // Tracks and regions
+  'ADD_TRACK',
+  'ADD_REGION',
+  'MOVE_REGION',
+  'SPLIT_REGION',
+  'TRIM_REGION',
+  'SLIP_REGION',
+  'APPLY_CROSSFADE',
+  'SET_REGION_GAIN',
+  'SET_TRACK_GROUP',
+  // Markers
+  'ADD_MARKER',
+  'UPDATE_MARKER',
+  'REMOVE_MARKER',
+  // Comping
+  'CREATE_COMP_LANE',
+  'SET_COMP_LANE_ACTIVE',
+  'RENAME_COMP_LANE',
+  'REORDER_COMP_LANE_TAKE',
+  'COLLAPSE_COMP_LANE_TO_ACTIVE',
+  // MIDI
+  'ADD_MIDI_NOTE',
+  'SET_MIDI_NOTE',
+  'REMOVE_MIDI_NOTE',
+  // Automation
+  'SET_AUTOMATION_POINT',
+  'SET_AUTOMATION_MODE',
+  // Routing and sends
+  'SET_TRACK_ROUTING',
+  'SET_TRACK_SEND',
+  'REMOVE_TRACK_SEND',
+  // Plugins
+  'ADD_PLUGIN',
+  'REMOVE_PLUGIN',
+  'REORDER_PLUGIN',
+  'SET_PLUGIN_PARAM',
+] as const;
+
+export type APLActionType = (typeof APL_ACTION_TYPES)[number];
 
 /**
  * APLProposal: Complete, Self-Contained Recommendation
@@ -51,7 +112,7 @@ export interface APLProposal {
 
   // The action to apply
   action: {
-    type: 'GAIN_ADJUSTMENT' | 'LIMITING' | 'NORMALIZATION' | 'DC_REMOVAL';
+    type: APLActionType;
     description: string;
     parameters: Record<string, unknown>;
   };
@@ -81,11 +142,90 @@ export interface APLProposal {
   signalIntelligence: APLSignalIntelligence;
 }
 
+export interface GeneratedAPLAction {
+  type: APLProposal['action']['type'];
+  description?: string;
+  trackId?: string;
+  trackName?: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface BuildAplProposalOptions {
+  intent: string;
+  trackId: string;
+  trackName: string;
+  confidence?: number;
+  generatorId?: string;
+}
+
+export function buildAplProposalsFromActions(
+  actions: GeneratedAPLAction[],
+  options: BuildAplProposalOptions
+): APLProposal[] {
+  const confidence = typeof options.confidence === 'number' ? options.confidence : 0.92;
+  const generatorId = options.generatorId || 'ai-agent-service-v1';
+  const normalizedIntent = options.intent.trim() || 'audio intent refinement';
+
+  return actions.map((action, index) => {
+    const trackId = action.trackId || options.trackId;
+    const trackName = action.trackName || options.trackName;
+    const proposalId = deterministicId('prop-intent-driven', {
+      index,
+      intent: normalizedIntent,
+      actionType: action.type,
+      trackId,
+      parameters: action.parameters,
+      generatorId,
+    });
+
+    return {
+      proposalId,
+      trackId,
+      trackName,
+      action: {
+        type: action.type,
+        description: action.description || `${action.type} generated from intent`,
+        parameters: action.parameters,
+      },
+      evidence: {
+        metric: 'intent_instruction',
+        currentValue: index,
+        targetValue: actions.length,
+        rationale: `Generated from intent "${normalizedIntent}" using ${generatorId}.`,
+      },
+      confidence,
+      provenance: {
+        engine: 'CLASSICAL',
+        confidence,
+      },
+      signalIntelligence: {} as APLSignalIntelligence,
+    };
+  });
+}
+
 /**
  * APL Proposal Engine
  * Generates proposals from signal intelligence
  */
 export class APLProposalEngine {
+  private buildProposalId(
+    actionType: APLProposal['action']['type'],
+    intel: APLSignalIntelligence,
+    extra: Record<string, unknown>
+  ): string {
+    return deterministicId(`prop-${actionType.toLowerCase()}`, {
+      actionType,
+      trackId: intel.trackId,
+      trackName: intel.trackName,
+      metrics: {
+        loudnessLUFS: Number(intel.metrics.loudnessLUFS.toFixed(4)),
+        truePeakDB: Number(intel.metrics.truePeakDB.toFixed(4)),
+        crestFactor: Number(intel.metrics.crestFactor.toFixed(4)),
+      },
+      extra,
+    });
+  }
+
   /**
    * Generate proposals from signal intelligence
    * May return 0, 1, or multiple proposals
@@ -125,17 +265,22 @@ export class APLProposalEngine {
     anomaly: any,
   ): APLProposal {
     const limiterThreshold = getLimiterThresholdNeeded(intel.metrics);
+    const targetThreshold = limiterThreshold || -0.1;
 
     return {
-      proposalId: `prop_limiter_${Date.now()}`,
+      proposalId: this.buildProposalId('LIMITING', intel, {
+        threshold: targetThreshold,
+        anomalyStartMs: anomaly?.startMs ?? 0,
+        anomalyEndMs: anomaly?.endMs ?? 0,
+      }),
       trackId: intel.trackId,
       trackName: intel.trackName,
       action: {
         type: 'LIMITING',
-        description: `Apply Limiter at ${(limiterThreshold || -0.1).toFixed(1)} dBFS to prevent clipping`,
+        description: `Apply Limiter at ${targetThreshold.toFixed(1)} dBFS to prevent clipping`,
         parameters: {
           plugin: 'Logic Pro Limiter',
-          threshold: limiterThreshold || -0.1,
+          threshold: targetThreshold,
           release: 50,
           lookahead: 5,
         },
@@ -163,7 +308,10 @@ export class APLProposalEngine {
     const gainAdjustment = getGainAdjustmentNeeded(intel.metrics, targetLUFS);
 
     return {
-      proposalId: `prop_gain_${Date.now()}`,
+      proposalId: this.buildProposalId('NORMALIZATION', intel, {
+        targetLUFS,
+        gainAdjustment: Number(gainAdjustment.toFixed(4)),
+      }),
       trackId: intel.trackId,
       trackName: intel.trackName,
       action: {
@@ -194,8 +342,13 @@ export class APLProposalEngine {
    * Create a DC removal proposal
    */
   private createDCRemovalProposal(intel: APLSignalIntelligence, anomaly: any): APLProposal {
+    const cornerFrequency = 20;
     return {
-      proposalId: `prop_dc_${Date.now()}`,
+      proposalId: this.buildProposalId('DC_REMOVAL', intel, {
+        cornerFrequency,
+        anomalyStartMs: anomaly?.startMs ?? 0,
+        anomalyEndMs: anomaly?.endMs ?? 0,
+      }),
       trackId: intel.trackId,
       trackName: intel.trackName,
       action: {
@@ -203,7 +356,7 @@ export class APLProposalEngine {
         description: 'Apply highpass filter to remove DC offset',
         parameters: {
           plugin: 'Logic Pro Highpass EQ',
-          frequency: 20,
+          frequency: cornerFrequency,
           slope: 12,
         },
       },

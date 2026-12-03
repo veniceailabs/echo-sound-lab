@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "description": "The ten-record commercial gauntlet. Each slot needs REAL audio that we have the right to use. Synthetic signals exercise the harness mechanics; they do NOT count toward the commercial gauntlet, and a slot backed by one stays MISSING_SOURCE.",
+  "statusLegend": {
+    "MISSING_SOURCE": "No legitimate audio in the repo for this slot. Cannot be evaluated.",
+    "READY": "Real, rights-cleared audio present. Eligible for the commercial gauntlet.",
+    "SYNTHETIC_ONLY": "Backed by a generated signal. Harness mechanics only; not commercial evidence."
+  },
+  "rightsPolicy": "Do not add commercial releases we do not own or have licence for. Acceptable sources: material the operator recorded or owns, artist-supplied sessions with written permission, or explicitly rights-cleared libraries. Record provenance for every slot before it moves to READY.",
+  "slots": [
+    {
+      "id": "G01",
+      "category": "modern rap — vocal + stereo beat",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Primary commercial case: the Fiverr order shape. Needs a dry lead vocal plus a stereo instrumental."
+    },
+    {
+      "id": "G02",
+      "category": "trap",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Tests sustained 808 handling against the limiter and low-end control."
+    },
+    {
+      "id": "G03",
+      "category": "R&B",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Layered background vocals; tests balance and depth rather than loudness."
+    },
+    {
+      "id": "G04",
+      "category": "pop",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Dense arrangement; tests whether the vocal stays forward without harshness."
+    },
+    {
+      "id": "G05",
+      "category": "boom bap / dense midrange",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Sampled material with heavy midrange; tests masking decisions."
+    },
+    {
+      "id": "G06",
+      "category": "bass-heavy record",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Tests low-end control and translation to small speakers."
+    },
+    {
+      "id": "G07",
+      "category": "sibilant / bright vocal",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Tests de-essing judgement: too little is painful, too much lisps."
+    },
+    {
+      "id": "G08",
+      "category": "muddy recording",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Tests whether Echo can identify and clear low-mid buildup."
+    },
+    {
+      "id": "G09",
+      "category": "dynamically inconsistent vocal",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "Tests level-riding and compression decisions on an uneven performance."
+    },
+    {
+      "id": "G10",
+      "category": "cleaner / acoustic, less compressed",
+      "status": "MISSING_SOURCE",
+      "source": null,
+      "reference": null,
+      "provenance": null,
+      "notes": "The restraint case: tests whether Echo knows when NOT to process. A chain that improves trap and ruins this one is not finished."
+    }
+  ]
+}

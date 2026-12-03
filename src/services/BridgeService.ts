@@ -1,3 +1,6 @@
+import { INTEGRATION_FLAGS } from '../config/integrationFlags';
+import { nativeVoiceService } from './nativeVoiceService';
+
 /**
  * BRIDGE SERVICE
  * Connects React Frontend to Local Python Neural Engine (M2 Pro)
@@ -31,13 +34,13 @@ export type BridgeStatus = 'idle' | 'loading' | 'processing' | 'rendering' | 'co
  */
 export interface VoiceRoutingConfig {
   elevenlabsEnabled: boolean;
-  elevenlabsApiKey?: string;
   defaultVoiceProvider: 'elevenlabs' | 'pyttsx3';
   fallbackEnabled: boolean;
 }
 
 export interface BridgeMessage {
   status: BridgeStatus;
+  action?: string;
   progress?: number;              // 0-100
   stage?: string;                 // "Loading Model", "Separating Vocals", etc.
   message?: string;               // Human-readable status
@@ -86,11 +89,10 @@ class BridgeServiceImpl {
   private voiceRoutingConfig: VoiceRoutingConfig;
 
   constructor() {
-    // Initialize voice routing based on environment
+    const elevenlabsEnabled = (import.meta.env.VITE_ELEVENLABS_ENABLED || '').toLowerCase() === 'true';
     this.voiceRoutingConfig = {
-      elevenlabsEnabled: !!import.meta.env.VITE_ELEVENLABS_KEY,
-      elevenlabsApiKey: import.meta.env.VITE_ELEVENLABS_KEY,
-      defaultVoiceProvider: this._determineDefaultProvider(),
+      elevenlabsEnabled,
+      defaultVoiceProvider: this._determineDefaultProvider(elevenlabsEnabled),
       fallbackEnabled: true
     };
 
@@ -112,6 +114,20 @@ class BridgeServiceImpl {
 
     if (url) {
       this.url = url;
+    }
+
+    // The Neural Engine is a local companion (ws://localhost). From the hosted website it can never be
+    // reached, so do not hammer it with failing connections (console errors, retries, browser local-network
+    // prompts). Connect only on localhost / the desktop app, or when a URL was set explicitly.
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '';
+    const isElectron = typeof window !== 'undefined' && !!(window as unknown as { electronAPI?: unknown }).electronAPI;
+    if (!url && !isLocalHost && !isElectron) {
+      this.notify({
+        status: 'disconnected',
+        message: 'Local Neural Engine is not available in the web app. It runs in the desktop app.'
+      });
+      return;
     }
 
     try {
@@ -198,6 +214,80 @@ class BridgeServiceImpl {
   }
 
   /**
+   * Fire-and-forget send for callers that do not need a correlated reply and
+   * observe progress through their own `subscribe`.
+   *
+   * Exists because external callers were reaching into the private `send`
+   * directly. Responses still arrive through `subscribe`.
+   */
+  sendMessage(payload: unknown): void {
+    this.send(payload);
+  }
+
+  /**
+   * Send a request and receive responses until the caller stops listening.
+   *
+   * Callers previously wrote `bridge.send(request, callback)`. `send` is private
+   * and takes a single argument, so the callback was silently discarded — any
+   * promise wrapping such a call never settled and the caller hung indefinitely.
+   *
+   * This is the supported request/response form: it subscribes first (so a fast
+   * reply cannot arrive before the listener is attached), then sends. The
+   * returned function unsubscribes.
+   *
+   * The callback keeps receiving messages until unsubscribed, because the bridge
+   * reports progress updates before a terminal `complete` or `error` status.
+   */
+  sendRequest(payload: unknown, onMessage: BridgeCallback): () => void {
+    const unsubscribe = this.subscribe(onMessage);
+    this.send(payload);
+    return unsubscribe;
+  }
+
+  /**
+   * Promise form of `sendRequest`, resolving on the first message for which
+   * `isTerminal` returns true and rejecting on timeout.
+   *
+   * Always unsubscribes, so a timed-out request does not leak a listener.
+   */
+  sendRequestAsync(
+    payload: unknown,
+    isTerminal: (msg: BridgeMessage) => boolean,
+    timeoutMs = 300_000,
+  ): Promise<BridgeMessage> {
+    return new Promise<BridgeMessage>((resolve, reject) => {
+      let settled = false;
+      let unsubscribe: (() => void) | null = null;
+
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        unsubscribe?.();
+        fn();
+      };
+
+      const timer = setTimeout(
+        () => finish(() => reject(new Error(`[Bridge] Request timed out after ${timeoutMs}ms`))),
+        timeoutMs,
+      );
+
+      unsubscribe = this.sendRequest(payload, (msg) => {
+        if (msg.status === 'error') {
+          finish(() => reject(new Error(msg.message || '[Bridge] Request failed')));
+          return;
+        }
+        if (isTerminal(msg)) finish(() => resolve(msg));
+      });
+
+      // `sendRequest` subscribed before sending, but if the socket was closed the
+      // bridge notifies an error synchronously during that call — in which case
+      // the handler above has already settled and unsubscribed.
+      if (settled) unsubscribe?.();
+    });
+  }
+
+  /**
    * Check if connected to bridge
    */
   getIsConnected(): boolean {
@@ -231,12 +321,8 @@ class BridgeServiceImpl {
   /**
    * Determine default voice provider based on available configuration
    */
-  private _determineDefaultProvider(): 'elevenlabs' | 'pyttsx3' {
-    // Priority: ElevenLabs > pyttsx3
-    if (import.meta.env.VITE_ELEVENLABS_KEY) {
-      return 'elevenlabs';
-    }
-    return 'pyttsx3';
+  private _determineDefaultProvider(elevenlabsEnabled: boolean): 'elevenlabs' | 'pyttsx3' {
+    return elevenlabsEnabled ? 'elevenlabs' : 'pyttsx3';
   }
 
   /**
@@ -272,6 +358,10 @@ class BridgeServiceImpl {
     provider?: 'elevenlabs' | 'pyttsx3' | 'auto',
     voiceModelId?: string
   ): Promise<{ audioPath: string; duration: number; provider: string }> {
+    if (!INTEGRATION_FLAGS.ENABLE_PREMIUM_VOICE) {
+      return this._generateViaBrowserSpeech(sceneId, text);
+    }
+
     // Determine which provider to use
     const selectedProvider = this._selectProvider(provider);
 
@@ -289,6 +379,26 @@ class BridgeServiceImpl {
     }
   }
 
+  private async _generateViaBrowserSpeech(
+    sceneId: number,
+    text: string
+  ): Promise<{ audioPath: string; duration: number; provider: string }> {
+    console.log(`[BridgeService] Native browser speech fallback (scene ${sceneId})`);
+
+    // Fire-and-forget playback for immediate audible feedback.
+    // If speech output is blocked by browser policy, we still return a WAV asset URL.
+    void nativeVoiceService.speakText(text).catch((error) => {
+      console.warn('[BridgeService] speechSynthesis playback failed:', error);
+    });
+
+    const asset = await nativeVoiceService.createVoiceAsset(text);
+    return {
+      audioPath: asset.audioUrl,
+      duration: asset.durationSec,
+      provider: 'browser-speech',
+    };
+  }
+
   /**
    * Generate voiceover via ElevenLabs API (through Python backend)
    */
@@ -302,8 +412,7 @@ class BridgeServiceImpl {
         action: 'GENERATE_SPEECH_ELEVENLABS',
         scene_id: sceneId,
         text: text,
-        voice_model_id: voiceModelId || 'default',
-        api_key: this.voiceRoutingConfig.elevenlabsApiKey
+        voice_model_id: voiceModelId || 'default'
       };
 
       const requestHandler = (response: BridgeMessage) => {
@@ -603,6 +712,235 @@ class BridgeServiceImpl {
   }
 
   /**
+   * Save an uploaded video blob to bridge storage and return filesystem path.
+   */
+  async saveVideoFile(
+    videoBlob: Blob,
+    filename: string
+  ): Promise<{ videoPath: string; duration: number; videoUrl?: string }> {
+    return new Promise((resolve, reject) => {
+      try {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64Data = (reader.result as string).split(',')[1];
+          const request = {
+            action: 'SAVE_VIDEO_FILE',
+            file_name: filename,
+            mime_type: videoBlob.type,
+            video_data: base64Data,
+            file_size: videoBlob.size,
+          };
+
+          const unsubscribe = this.subscribe((response: BridgeMessage) => {
+            if (response.status === 'complete' && response.action === 'SAVE_VIDEO_FILE' && response.result?.video_path) {
+              unsubscribe();
+              resolve({
+                videoPath: response.result.video_path,
+                videoUrl: response.result.video_url,
+                duration: response.result.duration || 0,
+              });
+            } else if (response.status === 'error') {
+              unsubscribe();
+              reject(new Error(response.error || response.message || 'Video save failed'));
+            }
+          });
+
+          this.send(request);
+          setTimeout(() => {
+            unsubscribe();
+            reject(new Error('Video save timeout'));
+          }, 60000);
+        };
+
+        reader.onerror = () => reject(new Error('Failed to read video blob'));
+        reader.readAsDataURL(videoBlob);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  async extractVideoAudio(
+    inputVideoPath: string,
+    outputName: string,
+    onEvent?: (event: { percent?: number; message?: string }) => void
+  ): Promise<{ audioPath: string; audioUrl?: string }> {
+    const requestId = `extract-audio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    if (!this.getIsConnected()) {
+      this.connect();
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+
+    return new Promise((resolve, reject) => {
+      const unsubscribe = this.subscribe((response: BridgeMessage & { action?: string; request_id?: string }) => {
+        if (response.action !== 'EXTRACT_VIDEO_AUDIO' || response.request_id !== requestId) {
+          return;
+        }
+
+        if (response.status === 'processing' || response.status === 'loading') {
+          onEvent?.({ percent: response.progress, message: response.message || response.stage });
+          return;
+        }
+
+        if (response.status === 'complete' && response.result?.audio_path) {
+          unsubscribe();
+          resolve({
+            audioPath: response.result.audio_path,
+            audioUrl: response.result.audio_url,
+          });
+          return;
+        }
+
+        if (response.status === 'error') {
+          unsubscribe();
+          reject(new Error(response.error || response.message || 'EXTRACT_VIDEO_AUDIO failed'));
+        }
+      });
+
+      this.send({
+        action: 'EXTRACT_VIDEO_AUDIO',
+        request_id: requestId,
+        input_video: inputVideoPath,
+        output_name: outputName,
+      });
+
+      setTimeout(() => {
+        unsubscribe();
+        reject(new Error('EXTRACT_VIDEO_AUDIO timeout'));
+      }, 180000);
+    });
+  }
+
+  async cleanupDialogueVideo(
+    params: {
+      inputVideoPath: string;
+      outputPath: string;
+      cleanupInstruction?: string;
+      cleanupMode: 'dialogue-focus' | 'balanced';
+      useStemIsolation: boolean;
+      backgroundReductionDb: number;
+      noiseReductionStrength: number;
+      restorationTools: {
+        highpass: boolean;
+        highpassHz: number;
+        lowpass: boolean;
+        lowpassHz: number;
+        denoiseFft: boolean;
+        denoiseFftAmount: number;
+        denoiseNlm: boolean;
+        denoiseNlmStrength: number;
+        declick: boolean;
+        declip: boolean;
+        deesser: boolean;
+        deesserAmount: number;
+        dehum: boolean;
+        dehumFrequencyHz: number;
+        dehumHarmonics: number;
+        dynamicEq: boolean;
+        dynamicEqFrequencyHz: number;
+        dynamicEqRangeDb: number;
+        speechLevel: boolean;
+        compress: boolean;
+        compressThresholdDb: number;
+        compressRatio: number;
+        gate: boolean;
+        gateThresholdDb: number;
+        gateRatio: number;
+        trimSilence: boolean;
+        trimSilenceThresholdDb: number;
+        limiter: boolean;
+        limiterCeilingDb: number;
+      };
+    },
+    onEvent?: (event: { percent?: number; message?: string }) => void
+  ): Promise<{ videoPath: string; videoUrl?: string; cleanedAudioPath?: string; cleanedAudioUrl?: string }> {
+    const requestId = `dialogue-cleanup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    if (!this.getIsConnected()) {
+      this.connect();
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+
+    return new Promise((resolve, reject) => {
+      const unsubscribe = this.subscribe((response: BridgeMessage & { action?: string; request_id?: string }) => {
+        if (response.action !== 'CLEANUP_DIALOGUE_VIDEO' || response.request_id !== requestId) {
+          return;
+        }
+
+        if (response.status === 'processing' || response.status === 'loading' || response.status === 'rendering') {
+          onEvent?.({ percent: response.progress, message: response.message || response.stage });
+          return;
+        }
+
+        if (response.status === 'complete' && response.result?.video_path) {
+          unsubscribe();
+          resolve({
+            videoPath: response.result.video_path,
+            videoUrl: response.result.video_url,
+            cleanedAudioPath: response.result.cleaned_audio_path,
+            cleanedAudioUrl: response.result.cleaned_audio_url,
+          });
+          return;
+        }
+
+        if (response.status === 'error') {
+          unsubscribe();
+          reject(new Error(response.error || response.message || 'CLEANUP_DIALOGUE_VIDEO failed'));
+        }
+      });
+
+      this.send({
+        action: 'CLEANUP_DIALOGUE_VIDEO',
+        request_id: requestId,
+        input_video: params.inputVideoPath,
+        output_path: params.outputPath,
+        cleanup_instruction: params.cleanupInstruction || '',
+        cleanup_mode: params.cleanupMode,
+        use_stem_isolation: params.useStemIsolation,
+        background_reduction_db: params.backgroundReductionDb,
+        noise_reduction_strength: params.noiseReductionStrength,
+        restoration_tools: {
+          highpass: params.restorationTools.highpass,
+          highpass_hz: params.restorationTools.highpassHz,
+          lowpass: params.restorationTools.lowpass,
+          lowpass_hz: params.restorationTools.lowpassHz,
+          denoise_fft: params.restorationTools.denoiseFft,
+          denoise_fft_amount: params.restorationTools.denoiseFftAmount,
+          denoise_nlm: params.restorationTools.denoiseNlm,
+          denoise_nlm_strength: params.restorationTools.denoiseNlmStrength,
+          declick: params.restorationTools.declick,
+          declip: params.restorationTools.declip,
+          deesser: params.restorationTools.deesser,
+          deesser_amount: params.restorationTools.deesserAmount,
+          dehum: params.restorationTools.dehum,
+          dehum_frequency_hz: params.restorationTools.dehumFrequencyHz,
+          dehum_harmonics: params.restorationTools.dehumHarmonics,
+          dynamic_eq: params.restorationTools.dynamicEq,
+          dynamic_eq_frequency_hz: params.restorationTools.dynamicEqFrequencyHz,
+          dynamic_eq_range_db: params.restorationTools.dynamicEqRangeDb,
+          speech_level: params.restorationTools.speechLevel,
+          compress: params.restorationTools.compress,
+          compress_threshold_db: params.restorationTools.compressThresholdDb,
+          compress_ratio: params.restorationTools.compressRatio,
+          gate: params.restorationTools.gate,
+          gate_threshold_db: params.restorationTools.gateThresholdDb,
+          gate_ratio: params.restorationTools.gateRatio,
+          trim_silence: params.restorationTools.trimSilence,
+          trim_silence_threshold_db: params.restorationTools.trimSilenceThresholdDb,
+          limiter: params.restorationTools.limiter,
+          limiter_ceiling_db: params.restorationTools.limiterCeilingDb,
+        },
+      });
+
+      setTimeout(() => {
+        unsubscribe();
+        reject(new Error('CLEANUP_DIALOGUE_VIDEO timeout'));
+      }, 300000);
+    });
+  }
+
+  /**
    * Run root-level video-system.py through bridge backend.
    * Maps UI values to canonical CLI args:
    * --audio --prompt --style --reactivity --output
@@ -697,7 +1035,8 @@ class BridgeServiceImpl {
    */
   async runMusicSystem(
     params: {
-      voicePath: string;
+      voicePath?: string;
+      takePaths?: string[];
       style: string;
       tempo?: number;
       lyrics?: string;
@@ -705,6 +1044,17 @@ class BridgeServiceImpl {
       instrumental?: boolean;
       songTitle?: string;
       outputPath: string;
+      inputAudioPath?: string;
+      startTime?: number;
+      licenseTier?: string;
+      username?: string;
+      vocalTexture?: 'none' | 'gospel_choir' | 'rn_b_silk' | 'gritty_soul';
+      enableHonestTuner?: boolean;
+      tunerKey?: string;
+      tunerScale?: 'major' | 'minor' | 'chromatic';
+      tunerStrength?: number;
+      enableSmartComping?: boolean;
+      compingSegmentMs?: number;
     },
     onEvent?: (event: { percent?: number; message?: string }) => void
   ): Promise<{
@@ -764,7 +1114,7 @@ class BridgeServiceImpl {
       this.send({
         action: 'RUN_MUSIC_SYSTEM',
         request_id: requestId,
-        voice_path: params.voicePath,
+        voice_path: params.voicePath || '',
         style: params.style,
         tempo: params.tempo ?? 120,
         lyrics: params.lyrics ?? '',
@@ -772,6 +1122,18 @@ class BridgeServiceImpl {
         instrumental: !!params.instrumental,
         song_title: params.songTitle ?? '',
         output_path: params.outputPath,
+        input_audio: params.inputAudioPath ?? '',
+        start_time: Number.isFinite(params.startTime) ? params.startTime : undefined,
+        license_tier: params.licenseTier ?? '',
+        username: params.username ?? '',
+        vocal_texture: params.vocalTexture ?? 'none',
+        enable_honest_tuner: !!params.enableHonestTuner,
+        tuner_key: params.tunerKey ?? 'C',
+        tuner_scale: params.tunerScale ?? 'chromatic',
+        tuner_strength: Number.isFinite(params.tunerStrength) ? params.tunerStrength : 18,
+        enable_smart_comping: !!params.enableSmartComping,
+        comping_segment_ms: Number.isFinite(params.compingSegmentMs) ? params.compingSegmentMs : 420,
+        take_paths: params.takePaths ?? [],
       });
 
       setTimeout(() => {

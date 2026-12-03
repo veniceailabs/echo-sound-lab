@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 /**
  * PHASE_7B_MOBILE_ACCEPTANCE_TESTS.test.ts
  *
@@ -8,9 +9,9 @@
  * These tests prove that authority never outlives presence.
  */
 
-import { MobileSessionContext } from '../src/os/mobile/MobileSessionContext';
-import { MobileLifecycleWatcher } from '../src/os/mobile/MobileLifecycleWatcher';
-import { getAuditLogger } from '../src/services/AuditLogger';
+import { MobileSessionContext } from '../../os/mobile/MobileSessionContext';
+import { MobileLifecycleWatcher } from '../../os/mobile/MobileLifecycleWatcher';
+import { getAuditLogger } from '../../services/AuditLogger';
 
 describe('Phase 7B — Mobile Acceptance Tests (MOB-ACC)', () => {
   let sessionCtx: MobileSessionContext;
@@ -25,13 +26,13 @@ describe('Phase 7B — Mobile Acceptance Tests (MOB-ACC)', () => {
     // Capture audit events
     auditEvents = [];
     const auditLogger = getAuditLogger();
-    jest.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
+    vi.spyOn(auditLogger, 'emit').mockImplementation((event: string, payload: any) => {
       auditEvents.push({ event, payload, timestamp: Date.now() });
     });
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // ========================================================================

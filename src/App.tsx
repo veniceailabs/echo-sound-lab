@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, startTransition, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { AppState, AudioMetrics, ProcessingConfig, Suggestion, EchoReport, RevisionEntry, ReferenceTrack, MixSignature, GeneratedSong, Stem, EQSettings, DynamicEQConfig, EngineMode, ProcessingAction, SSCScan, PreservationMode, CohesionTrackReport, BatchState } from './types';
 import { audioEngine } from './services/audioEngine';
 import { audioPerceptionLayer } from './services/audioPerceptionLayer';
@@ -9,73 +10,132 @@ import { calculateLoudnessRange } from './services/dsp/analysisUtils';
 import { generateStressStem } from './services/debug/stressTestEngine';
 import { CohesionEngine, deriveCohesionTrackReportFromMetrics } from './services/cohesionEngine';
 import { batchMasterService } from './services/batchMasterService';
+import { analyzeAlbumAuthority } from './services/finishing/albumAuthorityEngine';
+import { analyzeReferenceDelta } from './services/finishing/referenceDeltaEngine';
+import { analyzeSessionFinishAuthority } from './services/finishing/sessionFinishAuthority';
+import { analyzeFinishLoop } from './services/finishing/finishLoopEngine';
+import { encoderService } from './services/encoderService';
+import { downloadAudioWithManifest } from './services/audioExportService';
+import { cloneBufferWithGain, LOUDNESS_VARIANT_SPECS, resolveVariantFilename } from './services/exportVariantService';
 
 // NEW: Refactored pipeline
 import { AudioSessionProvider, useAudioSession } from './context/AudioSessionContext';
 import { audioProcessingPipeline } from './services/audioProcessingPipeline';
 import { qualityAssurance, QualityVerdictInfo } from './services/qualityAssurance';
 import { FEATURE_FLAGS } from './config/featureFlags';
+import { isPremiumStackEnabled } from './config/integrationFlags';
 import { SAFE_TEST_CONFIG } from './services/testConfig';
 import { actionsToConfig } from './services/processingActionUtils';
 import { loadFullStudioSuite, FullStudioStatus } from './services/fullStudioSuite';
 import Visualizer from './components/Visualizer';
-import ChatInterface from './components/ChatInterface';
-import { ProcessingPanel } from './components/ProcessingPanel';
-import AnalysisPanel from './components/AnalysisPanel';
-import MultiStemWorkspace from './components/MultiStemWorkspace';
-import AIStudio from './components/AIStudio';
-import VideoEngine from './components/VideoEngine';
-import { EchoReportPanel } from './components/EchoReportPanel';
-import { ListeningPassCard } from './components/ListeningPassCard';
+const MultiStemWorkspace = React.lazy(() => import('./components/MultiStemWorkspace'));
+const AIStudio = React.lazy(() => import('./components/AIStudio'));
+const MakeVideo = React.lazy(() => import('./components/MakeVideo'));
 import { FeedbackButton } from './components/SharedComponents';
 import { storageService } from './services/storageService';
 import { runSafeAsync } from './utils/safeAsync';
 import { saveEQSettings, saveDynamicEQSettings } from './utils/eqPersistence';
-import SettingsPanel from './components/SettingsPanel';
-import { i18nService } from './services/i18nService';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { useTranslation } from 'react-i18next';
 
 // NEW: Import enhanced features
-import { EnhancedControlPanel } from './components/EnhancedControlPanel';
 import { PhaseCorrelationMeter, StereoFieldMeter, LUFSMeter } from './components/AdvancedMeters';
 import { historyManager } from './services/historyManager';
-import { sessionManager, SessionState } from './services/sessionManager';
+import { sessionManager, SessionState, SessionImportContext } from './services/sessionManager';
+import { useStudioEngine } from './context/StudioEngineProvider';
 import { DiagnosticsOverlay, useDiagnosticsToggle } from './components/DiagnosticsOverlay';
 import { SSCOverlay } from './components/SSCOverlay';
 import { ProcessingOverlay } from './components/ProcessingOverlay';
 import { FloatingControls } from './components/FloatingControls';
-import { HistoryTimeline } from './components/HistoryTimeline';
 import { HistoryEntry } from './types';
-
+import { useViewport } from './context/ViewportContext';
+import { debugTelemetryService } from './services/debugTelemetryService';
+import { useAudioContextState } from './hooks/useAudioContextState';
+import { AudioResumeGuard } from './components/AudioResumeGuard';
+import StudioCoachmarkTour from './components/StudioCoachmarkTour';
 // V.E.N.U.M. - Viral Emergent Network Utility Matrix
 import { generateEchoReportCard, ShareableCard, GenerateEchoReportCardOptions } from './services/venumEngine';
-import { ShareableCardModal, NudgeBanner } from './components/ShareableCardModal';
 
 // Notification System
 import { NotificationManager, NotificationType } from './components/Notification';
+import { EvidenceDashboard } from './components/academy/EvidenceDashboard';
+import appLogo from './assets/logo.png';
+import { motion } from 'framer-motion';
 
 // Capability System - Phase 2.2.4 React Integration
-import { CapabilityProvider, useCapabilityCheck, useGuardedAction } from './hooks';
-import { CapabilityACCModal } from './components/CapabilityACCModal';
+import { CapabilityProvider } from './hooks';
+import type { AccRequiredEventDetail } from './hooks/CapabilityProvider';
 import { CapabilityAuthority, type ProcessIdentity } from './services/CapabilityAuthority';
-import { Capability } from './services/capabilities';
+import { DEFAULT_ACC_POLICY_TEMPLATE, type AccPolicyTemplateName } from './services/capabilities';
 import { createCreativeMixingPreset } from './services/capabilityPresets';
+import type { ConfirmationToken } from './services/capabilityAccBridge';
 
-// Phase 2: APL ProposalPanel UI
-import { APLProposalPanel } from './components/APL/APLProposalPanel';
 import { APLProposal } from './echo-sound-lab/apl/proposal-engine';
 import { generateMockProposals } from './utils/mockAPLProposals';
+import type { TimelineActionRequest } from './components/TimelineWorkspace';
+import SessionShell from './shells/SessionShell';
+import ExportShell from './shells/ExportShell';
+import FirstSongReadyScreen from './components/FirstSongReadyScreen';
+import { abVariantService } from './services/abVariantService';
+import { classifySessionFiles, isLikelyStemBundle } from './services/sessionImportService';
+const TimelineShell = React.lazy(() => import('./shells/TimelineShell'));
+const OrchestrationShell = React.lazy(() => import('./shells/OrchestrationShell'));
+
+type ImportedSessionSummary = {
+  fileName: string;
+  sourceLabel: string;
+  canRestoreAudioLess: boolean;
+  engineSummary: SessionImportContext['engineSummary'];
+};
+
+const buildImportedSessionSummary = (session: SessionState | null): ImportedSessionSummary | null => {
+  if (!session?.importContext) return null;
+  return {
+    fileName: session.fileName ?? 'Untitled session',
+    sourceLabel: session.importContext.sourceLabel,
+    canRestoreAudioLess: session.importContext.canRestoreAudioLess,
+    engineSummary: session.importContext.engineSummary,
+  };
+};
+
+type ImportedStemBundleSummary = {
+  rootName: string;
+  sourceApp: string;
+  audioFileCount: number;
+  beatCount: number;
+  vocalCount: number;
+  referenceCount: number;
+  warnings: string[];
+};
 
 // Phase 4: ExecutionService (Main Process Integration)
 // ExecutionBridge is called directly from ProposalCard
 // ExecutionService is a singleton on the main process
-import { executionService } from './services/ExecutionService';
+import { ExecutionPayload } from './types/execution-contract';
+import { executionSessionService } from './services/executionSessionService';
+import { signExecutionPayload } from './services/executionSigning';
+import { deterministicId } from './services/deterministicJson';
+import { ReplayState, runDeterministicReplay } from './services/deterministicReplayService';
+import { provenanceLedger } from './services/ProvenanceLedger';
+import { TimelineHydrationMetrics } from './services/timelineReplayCache';
+import type { AudioBufferLike } from './services/AudioPlaybackEngine';
+import { buildServiceTemplateProposals, listServiceTemplates } from './services/ServiceTemplates';
+import {
+  BranchEntity,
+  DeterministicBranchRegistry,
+  MergeStrategy,
+} from './services/timelineBranchingService';
 
 // Day 3: APL Real Analysis (replaces mock proposals)
 import { aplAnalysisService } from './services/APLAnalysisService';
 
+// Sprint 4A: MIDI Export
+import { NoteTranscriptionService } from './modules/master-class/engine/NoteTranscriptionService';
+// Sprint 4B: Session Share
+import { generateShareURL, copyToClipboard, loadShareFromCurrentURL } from './services/sessionShareService';
+
 // ===== GHOST SYSTEM (Self-Demonstrating Mode) =====
-import { VirtualCursor, DemoDashboard } from './components/demo';
-import { getDemoDirector } from './services/demo/DemoDirector';
+import { VirtualCursor } from './components/demo';
 import { HIP_HOP_MASTER_SCENARIO, POP_MASTER_SCENARIO, QUICK_TOUR_SCENARIO } from './services/demo/HipHopMasterScenario';
 
 // ===== PHASE 5: ADVERSARIAL HARDENING =====
@@ -84,7 +144,34 @@ import { GhostUser } from './services/demo/GhostUser';
 import { MerkleAuditLog } from './action-authority/audit/MerkleAuditLog';
 
 // ===== PHASE 3: HYBRID BRIDGE =====
-import { BridgeTest } from './components/BridgeTest';
+const VirtualEngineerLog = React.lazy(() => import('./components/studio/VirtualEngineerLog').then(m => ({ default: m.VirtualEngineerLog })));
+// Rendered by the boot overlay below but never imported, so entering the booting
+// state threw ReferenceError: MachineBootSequence is not defined.
+const MachineBootSequence = React.lazy(() => import('./components/studio/MachineBootSequence').then(m => ({ default: m.MachineBootSequence })));
+const ChatInterface = React.lazy(() => import('./components/ChatInterface'));
+const ProcessingPanel = React.lazy(() => import('./components/ProcessingPanel').then((module) => ({ default: module.ProcessingPanel })));
+const AlbumModeRoute = React.lazy(() => import('./components/album/AlbumModeRoute').then((module) => ({ default: module.AlbumModeRoute })));
+const CreatorMode = React.lazy(() => import('./components/CreatorMode').then((module) => ({ default: module.CreatorMode })));
+const AnalysisPanel = React.lazy(() => import('./components/AnalysisPanel'));
+const EchoReportPanel = React.lazy(() => import('./components/EchoReportPanel').then((module) => ({ default: module.EchoReportPanel })));
+const ListeningPassCard = React.lazy(() => import('./components/ListeningPassCard').then((module) => ({ default: module.ListeningPassCard })));
+const SettingsPanel = React.lazy(() => import('./components/SettingsPanel'));
+const EnhancedControlPanel = React.lazy(() => import('./components/EnhancedControlPanel').then((module) => ({ default: module.EnhancedControlPanel })));
+const HistoryTimeline = React.lazy(() => import('./components/HistoryTimeline').then((module) => ({ default: module.HistoryTimeline })));
+const DemoDashboard = React.lazy(() => import('./components/demo').then((module) => ({ default: module.DemoDashboard })));
+const BridgeTest = React.lazy(() => import('./components/BridgeTest').then((module) => ({ default: module.BridgeTest })));
+const EngineerStylePanel = React.lazy(() => import('./components/EngineerStylePanel'));
+const GrammyMasterPanel = React.lazy(() => import('./components/GrammyMasterPanel').then((module) => ({ default: module.GrammyMasterPanel })));
+const PlatformExportPanel = React.lazy(() => import('./components/PlatformExportPanel').then((module) => ({ default: module.PlatformExportPanel })));
+const MixIntelligenceReport = React.lazy(() => import('./components/MixIntelligenceReport').then((module) => ({ default: module.MixIntelligenceReport })));
+const ReferenceComparePanel = React.lazy(() => import('./components/ReferenceComparePanel').then((module) => ({ default: module.ReferenceComparePanel })));
+const VocalChainControlsPanel = React.lazy(() => import('./components/VocalChainControlsPanel').then((module) => ({ default: module.VocalChainControlsPanel })));
+const BeatCreationPanel = React.lazy(() => import('./components/BeatCreationPanel').then((module) => ({ default: module.BeatCreationPanel })));
+const DrumMachinePanel = React.lazy(() => import('./components/DrumMachinePanel').then((module) => ({ default: module.DrumMachinePanel })));
+const CollaborationPanel = React.lazy(() => import('./components/CollaborationPanel').then((module) => ({ default: module.CollaborationPanel })));
+const MasteringCertificate = React.lazy(() => import('./components/MasteringCertificate').then((module) => ({ default: module.MasteringCertificate })));
+const MixCombinerPanel = React.lazy(() => import('./components/MixCombinerPanel').then((module) => ({ default: module.MixCombinerPanel })));
+const IndustryBenchmarkPanel = React.lazy(() => import('./components/IndustryBenchmarkPanel').then((module) => ({ default: module.IndustryBenchmarkPanel })));
 
 declare var process: { env: Record<string, string | undefined> };
 declare global {
@@ -94,13 +181,110 @@ declare global {
 }
 
 const ENGINE_MODE_KEY = 'echo.engineMode.v1';
-const FRIENDLY_TOUR_KEY = 'echo.friendlyTourSeen.v1';
-const MODE_LABELS: Record<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO', string> = {
-  SINGLE: 'Single Track',
-  MULTI: 'Stems',
-  AI_STUDIO: 'AI Studio',
-  VIDEO: 'SFS Video Engine',
+const FRIENDLY_TOUR_COMPLETED_KEY = 'echo.friendlyTourCompleted.v2';
+const FRIENDLY_TOUR_SESSION_DISMISSED_KEY = 'echo.friendlyTourDismissed.session.v1';
+const ACC_POLICY_TEMPLATE_KEY = 'echo.accPolicyTemplate.v1';
+const MODE_LABELS: Record<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO' | 'CREATOR', string> = {
+  SINGLE: 'Master a Song',
+  MULTI: 'Mix a Song',
+  AI_STUDIO: 'AI Voice',
+  VIDEO: 'Make a Video',
+  CREATOR: 'Make a Song',
 };
+const TIMELINE_SNAPSHOT_INTERVAL = 50;
+const DEFAULT_TIMELINE_REGION_SOURCE_ID = 'uploaded-audio';
+const shellFallback = (
+  <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-4 text-xs uppercase tracking-[0.18em] text-slate-500">
+    Loading shell…
+  </div>
+);
+const studioEngineFallback = (
+  <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-5">
+    <p className="text-[10px] uppercase tracking-[0.22em] text-orange-300">Studio Engine</p>
+    <h3 className="mt-2 text-lg font-semibold text-slate-100">Initializing Studio Engine…</h3>
+    <p className="mt-2 text-sm text-slate-400">
+      Timeline transport, AI orchestration, and cryptographic export are loading in the background.
+    </p>
+  </div>
+);
+
+const INITIAL_TIMELINE_STATE: ReplayState = {
+  sessionId: 'timeline-session-main',
+  workspaceId: 'timeline-workspace-main',
+  tracks: [
+    {
+      trackId: 'track-main',
+      trackName: 'Main',
+      kind: 'audio',
+      gainDb: 0,
+      pan: 0,
+      muted: false,
+      solo: false,
+      limiterThresholdDb: null,
+      normalizedTargetLUFS: null,
+      dcRemovalHz: null,
+      appliedProposalIds: [],
+      trackStateHash: '',
+    },
+  ],
+  regions: [
+    {
+      regionId: 'region-main-1',
+      trackId: 'track-main',
+      sourceId: 'uploaded-audio',
+      startTimeSec: 0,
+      offsetSec: 0,
+      durationSec: 8,
+      gainDb: 0,
+    },
+  ],
+  automation: [],
+  metadata: {
+    sampleRate: 44100,
+    channelCount: 2,
+  },
+};
+
+function roundTimelineNumber(value: number, precision = 6): number {
+  if (!Number.isFinite(value)) return 0;
+  return Number(value.toFixed(precision));
+}
+
+function createTimelineStateFromAudioBuffer(buffer: AudioBufferLike): ReplayState {
+  const durationSec = Math.max(0.001, roundTimelineNumber(buffer.duration || 0, 6));
+  const sampleRate = Number.isFinite(buffer.sampleRate) && (buffer.sampleRate as number) > 0
+    ? Math.round(buffer.sampleRate as number)
+    : INITIAL_TIMELINE_STATE.metadata.sampleRate;
+  const channelCount = Number.isFinite(buffer.numberOfChannels) && (buffer.numberOfChannels as number) > 0
+    ? Math.round(buffer.numberOfChannels as number)
+    : INITIAL_TIMELINE_STATE.metadata.channelCount;
+  const now = Date.now();
+
+  return {
+    ...INITIAL_TIMELINE_STATE,
+    sessionId: `timeline-session-${now}`,
+    workspaceId: `timeline-workspace-${now}`,
+    tracks: INITIAL_TIMELINE_STATE.tracks.map((track) => ({
+      ...track,
+      appliedProposalIds: [],
+      trackStateHash: '',
+    })),
+    regions: INITIAL_TIMELINE_STATE.regions.map((region, index) => ({
+      ...region,
+      regionId: index === 0 ? 'region-main-1' : region.regionId,
+      sourceId: DEFAULT_TIMELINE_REGION_SOURCE_ID,
+      startTimeSec: 0,
+      offsetSec: 0,
+      durationSec,
+      gainDb: 0,
+    })),
+    automation: [],
+    metadata: {
+      sampleRate,
+      channelCount,
+    },
+  };
+}
 
 // Initialize Capability Authority (Phase 2.2.4)
 const processIdentity: ProcessIdentity = {
@@ -115,11 +299,20 @@ const capabilityAuthority = new CapabilityAuthority(
   processIdentity
 );
 
-// Grant initial capabilities (CREATIVE_MIXING preset: full mixing with exports requiring ACC)
-const creativeMixingPreset = createCreativeMixingPreset('com.echo-sound-lab.app', 14400000); // 4 hours
-creativeMixingPreset.grants.forEach(grant => capabilityAuthority.grant(grant));
+interface AppProps {
+  onNavigate?: (route: 'app' | 'pricing' | 'landing') => void;
+}
 
-const App: React.FC = () => {
+const App: React.FC<AppProps> = ({ onNavigate }) => {
+  const { t } = useTranslation();
+  const studioEngine = useStudioEngine();
+  const studioServices = studioEngine.services;
+  const audioPlaybackEngine = studioServices?.audioPlaybackEngine ?? null;
+  const assetRegistry = studioServices?.assetRegistry ?? null;
+  const aiAgentService = studioServices?.aiAgentService ?? null;
+  const offlineRenderService = studioServices?.offlineRenderService ?? null;
+  const executionService = studioServices?.executionService ?? null;
+  const ExecutionBridge = studioServices?.ExecutionBridge ?? null;
   const defaultEqSettings: EQSettings = [
     { frequency: 60, gain: 0, type: 'lowshelf' },      // Sub bass
     { frequency: 250, gain: 0, type: 'peaking' },      // Low-mid
@@ -136,7 +329,15 @@ const App: React.FC = () => {
   ];
   // Core state
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
-  const [activeMode, setActiveMode] = useState<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO'>('SINGLE');
+  const [isBooting, setIsBooting] = useState(false);
+  const [activeMode, setActiveMode] = useState<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO' | 'CREATOR'>('SINGLE');
+  const [workspaceNonce, setWorkspaceNonce] = useState<Record<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO', number>>({
+    SINGLE: 0,
+    MULTI: 0,
+    AI_STUDIO: 0,
+    VIDEO: 0,
+  });
+  const { isPhone, isTablet } = useViewport();
   const [engineMode, setEngineMode] = useState<EngineMode>(() => {
     try {
       const stored = localStorage.getItem(ENGINE_MODE_KEY);
@@ -148,8 +349,22 @@ const App: React.FC = () => {
     }
     return 'FRIENDLY';
   }); // Stage Architecture: FRIENDLY or ADVANCED
+  const [accPolicyTemplate, setAccPolicyTemplate] = useState<AccPolicyTemplateName>(() => {
+    try {
+      const stored = localStorage.getItem(ACC_POLICY_TEMPLATE_KEY);
+      if (stored === 'FULL_AUTONOMY' || stored === 'CO_PILOT' || stored === 'STRICT_REVIEW') {
+        return stored;
+      }
+    } catch (e) {
+      console.warn('[App] Failed to read ACC template from localStorage', e);
+    }
+    return DEFAULT_ACC_POLICY_TEMPLATE;
+  });
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playIntent, setPlayIntent] = useState(false);
   const [currentPlayheadSeconds, setCurrentPlayheadSeconds] = useState(0);
+  const cornerUiOffsetPx = (isPhone || isTablet) && appState === AppState.READY && activeMode === 'SINGLE' ? 92 : 0;
+  const audioContextState = useAudioContextState(typeof window !== 'undefined' ? audioEngine.getAudioContext() : null);
 
   // Audio analysis state
   const [originalMetrics, setOriginalMetrics] = useState<AudioMetrics | null>(null);
@@ -161,6 +376,7 @@ const App: React.FC = () => {
   const [referenceTrack, setReferenceTrack] = useState<ReferenceTrack | null>(null);
   const [referenceSignature, setReferenceSignature] = useState<MixSignature | null>(null);
   const [isLoadingReference, setIsLoadingReference] = useState(false);
+  const [currentSignature, setCurrentSignature] = useState<MixSignature | null>(null);
 
   // AI Recommendations state
   const [appliedSuggestionIds, setAppliedSuggestionIds] = useState<string[]>([]);
@@ -180,6 +396,7 @@ const App: React.FC = () => {
   } | null>(null);
   const [preservationMode, setPreservationMode] = useState<PreservationMode>('balanced');
   const [addNextUploadToAlbum, setAddNextUploadToAlbum] = useState(false);
+  const [albumFiles, setAlbumFiles] = useState<File[] | null>(null);
   const [cohesionTracks, setCohesionTracks] = useState<CohesionTrackReport[]>([]);
   const [batchState, setBatchState] = useState<BatchState>(() => batchMasterService.createInitialState(null));
   const [latestEngineVerdict, setLatestEngineVerdict] = useState<'accept' | 'warn' | 'block' | null>(null);
@@ -189,6 +406,7 @@ const App: React.FC = () => {
   const activeVerdictRunIdRef = useRef(0);
   const debugTelemetry = typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('debugTelemetry') === '1';
+  const isAutomation = typeof navigator !== 'undefined' && navigator.webdriver === true;
   const showLabDebugPanels = (
     typeof window !== 'undefined'
       && (
@@ -205,6 +423,27 @@ const App: React.FC = () => {
   // Phase 4: Listening Pass Card state
   const [listeningPassData, setListeningPassData] = useState<any>(null);
 
+  // Vocal intelligence — analysis pipeline results + auto genre
+  const [vocalAnalysisResult, setVocalAnalysisResult] = useState<import('./services/vocal/vocalAnalysisPipeline').VocalAnalysisResult | null>(null);
+  const [vocalAnalysisApplied, setVocalAnalysisApplied] = useState(false);
+  const [detectedGenre, setDetectedGenre] = useState<string | null>(null);
+
+  // Platform export — decoded AudioBuffer of the Grammy-mastered result
+  const [masteredBuffer, setMasteredBuffer] = useState<AudioBuffer | null>(null);
+  const [beatBpm, setBeatBpm] = useState<number | null>(null);
+
+  // Mix Intelligence Report state
+  const [mixIntelData, setMixIntelData] = useState<import('./components/MixIntelligenceReport').MixIntelligenceData | null>(null);
+  const [showMixIntel, setShowMixIntel] = useState(false);
+
+  // Mastering Certificate state
+  const [certificateData, setCertificateData] = useState<{
+    trackName?: string; gradeLabel: string; gradeEmoji: string;
+    lufs: number; truePeak?: number; genre?: string;
+    engine: 'python' | 'browser'; date: Date; dynamicRange?: number;
+  } | null>(null);
+  const [showCertificate, setShowCertificate] = useState(false);
+
   // Processing state
   const [currentConfig, setCurrentConfig] = useState<ProcessingConfig>({});
   const [isCommitting, setIsCommitting] = useState(false);
@@ -216,7 +455,9 @@ const App: React.FC = () => {
   const [snapshotALabel, setSnapshotALabel] = useState<string | null>(null);
   const [snapshotBLabel, setSnapshotBLabel] = useState<string | null>(null);
   const [hasAppliedChanges, setHasAppliedChanges] = useState(false); // Track if any processing has been applied
-  const [originalBuffer, setOriginalBuffer] = useState<AudioBuffer | null>(null); // Keep pristine original
+  const [originalBuffer, setOriginalBuffer] = useState<AudioBuffer | null>(null);
+  const [activeRackTab, setActiveRackTab] = useState<'tape' | 'rack' | 'diagnostics'>('tape');
+ // Keep pristine original
   const hasUserInitiatedProcessingRef = useRef(false);
   const autoMixAbortRef = useRef(false);
 
@@ -224,10 +465,13 @@ const App: React.FC = () => {
   const [showAdvancedTools, setShowAdvancedTools] = useState(false);
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [pendingSession, setPendingSession] = useState<SessionState | null>(null);
+  const [lastImportedSessionSummary, setLastImportedSessionSummary] = useState<ImportedSessionSummary | null>(null);
+  const [lastImportedStemBundleSummary, setLastImportedStemBundleSummary] = useState<ImportedStemBundleSummary | null>(null);
   const [showExportSharePrompt, setShowExportSharePrompt] = useState(false);
   const [exportShareCard, setExportShareCard] = useState<ShareableCard | null>(null);
   const [showExportShareModal, setShowExportShareModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showEvidenceLab, setShowEvidenceLab] = useState(false);
   const [showHistoryTimeline, setShowHistoryTimeline] = useState(false);
   const [showEchoChat, setShowEchoChat] = useState(false);
   const [, forceUpdate] = useState({});
@@ -235,29 +479,34 @@ const App: React.FC = () => {
   const [networkSettings, setNetworkSettings] = useState({ ssid: 'Echo WiFi', proxy: '', isLocal: true });
   const [showFriendlyTour, setShowFriendlyTour] = useState(false);
   const [friendlyTourStep, setFriendlyTourStep] = useState(0);
+  const friendlyTourStartedRef = useRef(false);
+  const [latestExportVerification, setLatestExportVerification] = useState<{
+    fileName: string;
+    manifestHash: string;
+    signature: string;
+    signedAt: number;
+  } | null>(null);
 
   // ===== GHOST SYSTEM STATE =====
   const [showDemoMode, setShowDemoMode] = useState(false);
-  const demoDirector = getDemoDirector({
-    verbose: true,
-    pauseBetweenActions: 200,
-    onProgress: (progress) => {
-      // Progress updates handled by DemoDashboard
-      console.log(`[Demo] ${progress.current}/${progress.total}: ${progress.action}`);
-    },
-    onError: (error) => {
-      console.error('[Demo] Error:', error.message);
-    },
-    onComplete: () => {
-      console.log('[Demo] Completed successfully');
-    },
-  });
+
+  // Sprint 4B: Session Share
+  const [shareToastVisible, setShareToastVisible] = useState(false);
+  const [viewerMode, setViewerMode] = useState(false);
+  const [viewerSessionName, setViewerSessionName] = useState<string | null>(null);
 
   // Capability System - ACC Modal State (Phase 2.2.4)
   const [showAccModal, setShowAccModal] = useState(false);
-  const [accToken, setAccToken] = useState<any>(null);
+  const [accToken, setAccToken] = useState<ConfirmationToken | null>(null);
   const [accReason, setAccReason] = useState('');
   const [accIsLoading, setAccIsLoading] = useState(false);
+  const accHandlersRef = useRef<{
+    confirm: ((response: string) => Promise<void>) | null;
+    dismiss: (() => void) | null;
+  }>({
+    confirm: null,
+    dismiss: null,
+  });
 
   // AI Studio / Generated Song state
   const [generatedStems, setGeneratedStems] = useState<Stem[] | null>(null);
@@ -281,6 +530,41 @@ const App: React.FC = () => {
   // Phase 2: APL ProposalPanel State
   const [aplProposals, setAplProposals] = useState<APLProposal[]>([]);
   const [isAplScanning, setIsAplScanning] = useState(false);
+  const [aplDataSource, setAplDataSource] = useState<'real' | 'demo'>('real');
+  const [aplDataSourceReason, setAplDataSourceReason] = useState<string | null>(null);
+  const [timelineState, setTimelineState] = useState<ReplayState>(INITIAL_TIMELINE_STATE);
+  const [timelineActionHistory, setTimelineActionHistory] = useState<APLProposal[]>([]);
+  const [timelineHashHistory, setTimelineHashHistory] = useState<string[]>([]);
+  const [timelineScrubIndex, setTimelineScrubIndex] = useState(0);
+  // Live copy of the scrub index. Multi-step dispatches (service templates) run in one closure, so the
+  // captured state value goes stale after the first action and every later step was rejected as
+  // "read-only preview" - leaving only step 1 of 8 applied while reporting success.
+  const timelineScrubIndexRef = useRef(0);
+  // Latest timeline state for deferred work (the mastered-preview render) that must not see stale closures.
+  const timelineStateRef = useRef<typeof timelineState | null>(null);
+  const masteredPreviewWantedRef = useRef(false);
+  const [masteredPreviewTick, setMasteredPreviewTick] = useState(0);
+  useEffect(() => {
+    timelineScrubIndexRef.current = timelineScrubIndex;
+  }, [timelineScrubIndex]);
+  const [timelineOutputHash, setTimelineOutputHash] = useState<string>('pending');
+  const [timelineHydrationMetrics, setTimelineHydrationMetrics] = useState<TimelineHydrationMetrics | null>(null);
+  const [timelineDispatchError, setTimelineDispatchError] = useState<string | null>(null);
+  const [timelineBranches, setTimelineBranches] = useState<BranchEntity[]>([]);
+  const [activeTimelineBranchId, setActiveTimelineBranchId] = useState<string | null>(null);
+  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [isTimelineDispatching, setIsTimelineDispatching] = useState(false);
+  const [isApplyingServiceTemplate, setIsApplyingServiceTemplate] = useState(false);
+  const [isTimelineIntentGenerating, setIsTimelineIntentGenerating] = useState(false);
+  const [isTimelineExporting, setIsTimelineExporting] = useState(false);
+  const [isTimelinePlaying, setIsTimelinePlaying] = useState(false);
+  const [timelinePlayheadDisplaySec, setTimelinePlayheadDisplaySec] = useState(0);
+  const [timelineTransportTick, setTimelineTransportTick] = useState(0);
+  const timelineBranchRegistryRef = useRef<DeterministicBranchRegistry | null>(null);
+  const timelineActionCounterRef = useRef(0);
+  const timelinePlayheadSecondsRef = useRef(0);
+  const timelineTransportRafRef = useRef<number | null>(null);
 
   // ===== PHASE 5: DAILY PROVING STATE =====
   const [systemHealthStatus, setSystemHealthStatus] = useState<'HEALTHY' | 'DEGRADED' | 'CRITICAL' | 'CHECKING'>('CHECKING');
@@ -290,6 +574,38 @@ const App: React.FC = () => {
   const AUTO_MIX_TARGET_SCORE = 90;
   const AUTO_MIX_MAX_ITERATIONS = 4;
   const appVersion = 'RC 1.0 (Adversarial Hardened)';
+  const serviceTemplates = useMemo(() => listServiceTemplates(), []);
+  const isFriendlyMode = engineMode === 'FRIENDLY';
+  const premiumModeEnabled = isPremiumStackEnabled();
+  const studioOperatingModeLabel = premiumModeEnabled ? 'Premium' : 'Sovereign (Zero-Cost)';
+  const studioOperatingModeSubtitle = premiumModeEnabled
+    ? 'Premium integrations enabled'
+    : 'Zero-cost sovereign runtime';
+  const studioOperatingModeBadgeClass = premiumModeEnabled
+    ? 'border-violet-400/35 bg-violet-500/10 text-violet-200'
+    : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200';
+  useEffect(() => {
+    debugTelemetryService.installGlobalErrorHandlers();
+  }, []);
+
+  // Sprint 4B: Load shared session from URL hash on mount
+  useEffect(() => {
+    loadShareFromCurrentURL().then(session => {
+      if (session) {
+        setViewerMode(true);
+        setViewerSessionName(session.fileName);
+        setCurrentConfig(session.currentConfig);
+        if (session.originalMetrics) {
+          setOriginalMetrics(session.originalMetrics);
+        }
+        // Clear hash so refresh doesn't re-trigger
+        if (window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        showNotification(`Viewing shared session: "${session.fileName}"`, 'info', 4000);
+      }
+    }).catch(() => { /* ignore */ });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = themeMode;
@@ -301,6 +617,534 @@ const App: React.FC = () => {
       root.classList.add('theme-dark');
     }
   }, [themeMode]);
+
+  const syncTimelineBranchState = useCallback((branchId: string) => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry) return;
+
+    setTimelineBranches(registry.listBranches());
+    setActiveTimelineBranchId(branchId);
+    setTimelineActionHistory(registry.getBranchActions(branchId));
+    setTimelineHashHistory(registry.getBranchHashHistory(branchId));
+  }, []);
+
+  const initializeTimelineBranchRegistry = useCallback(async (baseState: ReplayState) => {
+    const registry = await DeterministicBranchRegistry.create(baseState, {
+      snapshotInterval: TIMELINE_SNAPSHOT_INTERVAL,
+      rootBranchName: 'main',
+      workspaceId: baseState.workspaceId,
+    });
+    timelineBranchRegistryRef.current = registry;
+    timelineActionCounterRef.current = 0;
+
+    const activeBranch = registry.getActiveBranch();
+    const checkout = await registry.checkoutBranch(activeBranch.id);
+    timelinePlayheadSecondsRef.current = 0;
+
+    startTransition(() => {
+      syncTimelineBranchState(activeBranch.id);
+      setTimelineState(checkout.state);
+      setTimelineOutputHash(checkout.outputStateHash);
+      setTimelineScrubIndex(activeBranch.headIndex);
+      setTimelineHydrationMetrics(checkout.metrics);
+      setTimelinePlayheadDisplaySec(0);
+      setTimelineDispatchError(null);
+      setMergeError(null);
+    });
+  }, [syncTimelineBranchState]);
+
+  const bindTimelineBuffers = useCallback((nextState: ReplayState) => {
+    if (!originalBuffer || !assetRegistry || !audioPlaybackEngine) return;
+    const sourceIds = new Set(
+      nextState.regions
+        .map((region) => region.sourceId)
+        .filter((sourceId) => !assetRegistry.hasAsset(sourceId))
+    );
+    for (const sourceId of sourceIds) {
+      audioPlaybackEngine.setRegionBuffer(sourceId, originalBuffer);
+    }
+  }, [assetRegistry, audioPlaybackEngine, originalBuffer]);
+
+  const getTimelinePlayheadSeconds = useCallback(() => timelinePlayheadSecondsRef.current, []);
+
+  useEffect(() => {
+    if (!audioPlaybackEngine || isAutomation) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await initializeTimelineBranchRegistry(INITIAL_TIMELINE_STATE);
+        if (cancelled) return;
+      } catch (error) {
+        if (!cancelled) {
+          console.error('[Timeline] Failed to initialize branching registry:', error);
+          setTimelineDispatchError((error as Error).message);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [audioPlaybackEngine, initializeTimelineBranchRegistry, isAutomation]);
+
+  useEffect(() => {
+    if (!audioPlaybackEngine || isAutomation) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        await audioPlaybackEngine.init();
+        bindTimelineBuffers(timelineState);
+        await audioPlaybackEngine.syncState(timelineState);
+
+        const duration = audioPlaybackEngine.getDuration();
+        if (timelinePlayheadSecondsRef.current > duration) {
+          timelinePlayheadSecondsRef.current = duration;
+          setTimelinePlayheadDisplaySec(duration);
+        }
+
+        if (isTimelinePlaying) {
+          audioPlaybackEngine.playFrom(timelinePlayheadSecondsRef.current);
+        } else {
+          audioPlaybackEngine.seek(timelinePlayheadSecondsRef.current);
+        }
+
+        if (!cancelled) {
+          setTimelineTransportTick((tick) => tick + 1);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('[TimelineTransport] Failed to reconcile audio graph:', error);
+          setTimelineDispatchError((error as Error).message);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [audioPlaybackEngine, bindTimelineBuffers, isTimelinePlaying, timelineState, isAutomation]);
+
+  useEffect(() => {
+    if (!audioPlaybackEngine) return;
+    if (!isTimelinePlaying) {
+      if (timelineTransportRafRef.current !== null) {
+        cancelAnimationFrame(timelineTransportRafRef.current);
+        timelineTransportRafRef.current = null;
+      }
+      return;
+    }
+
+    let lastUiUpdateMs = 0;
+    const tick = (now: number) => {
+      const current = audioPlaybackEngine.getCurrentTime();
+      const duration = audioPlaybackEngine.getDuration();
+      timelinePlayheadSecondsRef.current = current;
+
+      if (now - lastUiUpdateMs >= 80) {
+        setTimelinePlayheadDisplaySec(current);
+        setTimelineTransportTick((value) => value + 1);
+        lastUiUpdateMs = now;
+      }
+
+      if (!audioPlaybackEngine.getIsPlaying() || (duration > 0 && current >= duration)) {
+        setIsTimelinePlaying(false);
+        setTimelinePlayheadDisplaySec(current);
+        setTimelineTransportTick((value) => value + 1);
+        timelineTransportRafRef.current = null;
+        return;
+      }
+
+      timelineTransportRafRef.current = requestAnimationFrame(tick);
+    };
+
+    timelineTransportRafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (timelineTransportRafRef.current !== null) {
+        cancelAnimationFrame(timelineTransportRafRef.current);
+        timelineTransportRafRef.current = null;
+      }
+    };
+  }, [audioPlaybackEngine, isTimelinePlaying]);
+
+  useEffect(() => {
+    if (!audioPlaybackEngine) return;
+    return () => {
+      audioPlaybackEngine.stop();
+      audioPlaybackEngine.dispose();
+    };
+  }, [audioPlaybackEngine]);
+
+  useEffect(() => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || !activeTimelineBranchId) return;
+
+    let cancelled = false;
+    const boundedIndex = Math.max(0, Math.min(timelineScrubIndex, registry.getBranchLength(activeTimelineBranchId)));
+    const startMs = performance.now();
+
+    void registry.hydrateBranchToIndex(activeTimelineBranchId, boundedIndex).then((result) => {
+      if (cancelled) return;
+      const durationMs = performance.now() - startMs;
+      const metrics: TimelineHydrationMetrics = {
+        ...result.metrics,
+        durationMs,
+      };
+
+      if (durationMs > 16) {
+        console.warn(
+          `[Timeline] Scrub hydration exceeded frame budget: ${durationMs.toFixed(2)}ms (branch=${activeTimelineBranchId}, index=${boundedIndex}, replayed=${metrics.replayedActionCount}, snapshot=${metrics.fromSnapshotIndex})`
+        );
+      }
+
+      startTransition(() => {
+        setTimelineState(result.state);
+        setTimelineOutputHash(result.outputStateHash);
+        setTimelineHydrationMetrics(metrics);
+      });
+    }).catch((error) => {
+      if (!cancelled) {
+        console.error('[Timeline] Failed to hydrate scrubbed state:', error);
+        setTimelineDispatchError((error as Error).message);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTimelineBranchId, timelineActionHistory.length, timelineScrubIndex]);
+
+  const isTimelinePreviewMode = timelineScrubIndex < timelineActionHistory.length;
+
+  const handleTimelineDispatchAction = useCallback(async (request: TimelineActionRequest) => {
+    if (!ExecutionBridge) {
+      setTimelineDispatchError('Studio execution bridge is still initializing.');
+      return false;
+    }
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || !activeTimelineBranchId) {
+      setTimelineDispatchError('Branch registry is not initialized yet.');
+      return false;
+    }
+    if (isTimelineDispatching) return false;
+    if (timelineScrubIndexRef.current < registry.getBranchLength(activeTimelineBranchId)) {
+      setTimelineDispatchError('Timeline is in read-only preview mode. Jump to latest or restore before editing.');
+      return false;
+    }
+
+    setIsTimelineDispatching(true);
+    setTimelineDispatchError(null);
+
+    try {
+      const currentTimelineState = timelineState;
+      const proposalIndex = timelineActionCounterRef.current++;
+      const proposalId = deterministicId('timeline-proposal', {
+        index: proposalIndex,
+        actionType: request.actionType,
+        trackId: request.trackId,
+        parameters: request.parameters,
+      });
+
+      const fallbackTrackId = request.trackId || currentTimelineState.tracks[0]?.trackId || 'track-main';
+      const fallbackTrackName = request.trackName
+        || currentTimelineState.tracks.find((track) => track.trackId === fallbackTrackId)?.trackName
+        || fallbackTrackId;
+
+      const proposal: APLProposal = {
+        proposalId,
+        trackId: fallbackTrackId,
+        trackName: fallbackTrackName,
+        action: {
+          type: request.actionType,
+          description: request.description || `${request.actionType} dispatched from timeline`,
+          parameters: request.parameters,
+        },
+        evidence: {
+          metric: 'timeline-user-intent',
+          currentValue: proposalIndex,
+          targetValue: proposalIndex + 1,
+          rationale: 'Timeline UI dispatches canonical APL actions through the execution bridge.',
+        },
+        confidence: 1,
+        provenance: {
+          engine: 'CLASSICAL',
+          confidence: 1,
+        },
+        signalIntelligence: {} as any,
+      };
+
+      const session = await executionSessionService.getSession();
+      const now = Date.now();
+      const nonce = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `timeline-nonce-${now}-${Math.random().toString(36).slice(2)}`;
+      const sourceHash = deterministicId('timeline-source', {
+        proposalId,
+        actionType: proposal.action.type,
+        parameters: proposal.action.parameters,
+      });
+      const contextId = `${currentTimelineState.workspaceId}:${proposalId}`;
+
+      const unsignedPayload: ExecutionPayload = {
+        proposalId,
+        actionType: proposal.action.type,
+        parameters: proposal.action.parameters,
+        aaContext: {
+          contextId,
+          sourceHash,
+          timestamp: now,
+          sessionId: session.sessionId,
+          nonce,
+          signatureVersion: session.signatureVersion,
+          signature: '',
+          workspaceId: currentTimelineState.workspaceId,
+          actorId: 'human:timeline-editor',
+          actorType: 'HUMAN',
+          generatorId: 'timeline-ui-v1',
+        },
+      };
+
+      const signature = await signExecutionPayload(unsignedPayload, session.sessionSecret);
+      const sealedPayload: ExecutionPayload = {
+        ...unsignedPayload,
+        aaContext: {
+          ...unsignedPayload.aaContext,
+          signature,
+        },
+      };
+
+      const executionResult = await ExecutionBridge.dispatch(sealedPayload);
+      if (!executionResult.success) {
+        throw new Error(executionResult.error || 'Execution bridge rejected timeline action.');
+      }
+
+      const replayResult = await registry.appendToActiveBranch(proposal);
+      const nextHistoryLength = registry.getBranchLength(activeTimelineBranchId);
+      timelineScrubIndexRef.current = nextHistoryLength;
+      startTransition(() => {
+        syncTimelineBranchState(activeTimelineBranchId);
+        setTimelineState(replayResult.state);
+        setTimelineOutputHash(replayResult.outputStateHash);
+        setTimelineHydrationMetrics(replayResult.metrics);
+        setTimelineScrubIndex(nextHistoryLength);
+      });
+      return true;
+    } catch (error) {
+      console.error('[Timeline] Dispatch failed:', error);
+      setTimelineDispatchError((error as Error).message);
+      return false;
+    } finally {
+      setIsTimelineDispatching(false);
+    }
+  }, [ExecutionBridge, activeTimelineBranchId, isTimelineDispatching, syncTimelineBranchState, timelineScrubIndex, timelineState]);
+
+  const handleTimelineScrubChange = useCallback((index: number) => {
+    const registry = timelineBranchRegistryRef.current;
+    const maxIndex = (registry && activeTimelineBranchId)
+      ? registry.getBranchLength(activeTimelineBranchId)
+      : timelineActionHistory.length;
+    const bounded = Math.max(0, Math.min(index, maxIndex));
+    setTimelineScrubIndex(bounded);
+  }, [activeTimelineBranchId, timelineActionHistory.length]);
+
+  const handleTimelineJumpLatest = useCallback(() => {
+    const registry = timelineBranchRegistryRef.current;
+    if (registry && activeTimelineBranchId) {
+      setTimelineScrubIndex(registry.getBranchLength(activeTimelineBranchId));
+    } else {
+      setTimelineScrubIndex(timelineActionHistory.length);
+    }
+    setTimelineDispatchError(null);
+  }, [activeTimelineBranchId, timelineActionHistory.length]);
+
+  const handleTimelineRestoreToIndex = useCallback((index: number) => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || !activeTimelineBranchId) {
+      setTimelineDispatchError('Branch registry is not initialized yet.');
+      return;
+    }
+    void (async () => {
+      const bounded = Math.max(0, Math.min(index, registry.getBranchLength(activeTimelineBranchId)));
+      try {
+        const restored = await registry.restoreBranchToIndex(activeTimelineBranchId, bounded);
+        startTransition(() => {
+          syncTimelineBranchState(activeTimelineBranchId);
+          setTimelineState(restored.state);
+          setTimelineOutputHash(restored.outputStateHash);
+          setTimelineHydrationMetrics(restored.metrics);
+          setTimelineScrubIndex(bounded);
+          setTimelineDispatchError(null);
+        });
+      } catch (error) {
+        setTimelineDispatchError((error as Error).message);
+      }
+    })();
+  }, [activeTimelineBranchId, syncTimelineBranchState]);
+
+  const handleTimelineCheckoutBranch = useCallback(async (branchId: string) => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || !branchId || isTimelineDispatching) return;
+    if (activeTimelineBranchId === branchId) return;
+
+    setIsTimelineDispatching(true);
+    setTimelineDispatchError(null);
+    setMergeError(null);
+    try {
+      const checkout = await registry.checkoutBranch(branchId);
+      startTransition(() => {
+        syncTimelineBranchState(branchId);
+        setTimelineState(checkout.state);
+        setTimelineOutputHash(checkout.outputStateHash);
+        setTimelineHydrationMetrics(checkout.metrics);
+        setTimelineScrubIndex(checkout.branch.headIndex);
+      });
+    } catch (error) {
+      setTimelineDispatchError((error as Error).message);
+    } finally {
+      setIsTimelineDispatching(false);
+    }
+  }, [activeTimelineBranchId, isTimelineDispatching, syncTimelineBranchState]);
+
+  const handleTimelineBranchFromState = useCallback(async (index: number) => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || !activeTimelineBranchId || isTimelineDispatching) return;
+
+    const suggested = `branch-${index}`;
+    const rawName = typeof window !== 'undefined'
+      ? window.prompt('New branch name', suggested)
+      : suggested;
+    const branchName = rawName?.trim();
+    if (!branchName) return;
+
+    setIsTimelineDispatching(true);
+    setTimelineDispatchError(null);
+    setMergeError(null);
+    try {
+      const fork = await registry.forkBranch(index, branchName);
+      const checkout = await registry.checkoutBranch(fork.id);
+      startTransition(() => {
+        syncTimelineBranchState(fork.id);
+        setTimelineState(checkout.state);
+        setTimelineOutputHash(checkout.outputStateHash);
+        setTimelineHydrationMetrics(checkout.metrics);
+        setTimelineScrubIndex(checkout.branch.headIndex);
+      });
+    } catch (error) {
+      setTimelineDispatchError((error as Error).message);
+    } finally {
+      setIsTimelineDispatching(false);
+    }
+  }, [activeTimelineBranchId, isTimelineDispatching, syncTimelineBranchState]);
+
+  const handleTimelineMergeBranches = useCallback(async (params: {
+    sourceBranchId: string;
+    targetBranchId: string;
+    strategy: MergeStrategy;
+  }) => {
+    const registry = timelineBranchRegistryRef.current;
+    if (!registry || isTimelineDispatching) return;
+
+    setIsTimelineDispatching(true);
+    setMergeError(null);
+    setTimelineDispatchError(null);
+
+    try {
+      const merged = await registry.mergeBranches(
+        params.sourceBranchId,
+        params.targetBranchId,
+        params.strategy
+      );
+
+      if (activeTimelineBranchId === params.targetBranchId) {
+        const checkout = await registry.checkoutBranch(params.targetBranchId);
+        startTransition(() => {
+          syncTimelineBranchState(params.targetBranchId);
+          setTimelineState(checkout.state);
+          setTimelineOutputHash(checkout.outputStateHash);
+          setTimelineHydrationMetrics(checkout.metrics);
+          setTimelineScrubIndex(merged.headIndex);
+          setShowMergeModal(false);
+        });
+      } else {
+        startTransition(() => {
+          setTimelineBranches(registry.listBranches());
+          setShowMergeModal(false);
+        });
+      }
+    } catch (error) {
+      const message = (error as Error).message;
+      setMergeError(message);
+      setTimelineDispatchError(message);
+    } finally {
+      setIsTimelineDispatching(false);
+    }
+  }, [activeTimelineBranchId, isTimelineDispatching, syncTimelineBranchState]);
+
+  const handleTimelinePlay = useCallback(async () => {
+    if (!audioPlaybackEngine) {
+      setTimelineDispatchError('Studio engine is still initializing.');
+      return;
+    }
+    try {
+      await audioPlaybackEngine.resume();
+      bindTimelineBuffers(timelineState);
+      await audioPlaybackEngine.syncState(timelineState);
+      audioPlaybackEngine.playFrom(timelinePlayheadSecondsRef.current);
+      setIsTimelinePlaying(true);
+      setTimelineTransportTick((value) => value + 1);
+    } catch (error) {
+      console.error('[TimelineTransport] Play failed:', error);
+      setTimelineDispatchError((error as Error).message);
+      setIsTimelinePlaying(false);
+    }
+  }, [audioPlaybackEngine, bindTimelineBuffers, timelineState]);
+
+  const handleTimelinePause = useCallback(() => {
+    if (!audioPlaybackEngine) return;
+    audioPlaybackEngine.pause();
+    const current = audioPlaybackEngine.getCurrentTime();
+    timelinePlayheadSecondsRef.current = current;
+    setTimelinePlayheadDisplaySec(current);
+    setTimelineTransportTick((value) => value + 1);
+    setIsTimelinePlaying(false);
+  }, [audioPlaybackEngine]);
+
+  const handleTimelineStop = useCallback(() => {
+    if (!audioPlaybackEngine) return;
+    audioPlaybackEngine.stop();
+    timelinePlayheadSecondsRef.current = 0;
+    setTimelinePlayheadDisplaySec(0);
+    setTimelineTransportTick((value) => value + 1);
+    setIsTimelinePlaying(false);
+  }, [audioPlaybackEngine]);
+
+  const handleTimelineSeek = useCallback((timeSec: number) => {
+    if (!audioPlaybackEngine) return;
+    audioPlaybackEngine.seek(timeSec);
+    const current = audioPlaybackEngine.getCurrentTime();
+    timelinePlayheadSecondsRef.current = current;
+    setTimelinePlayheadDisplaySec(current);
+    setTimelineTransportTick((value) => value + 1);
+  }, [audioPlaybackEngine]);
+
+  const timelineProvenanceEvents = useMemo(() => {
+    const proposalMeta = new Map<string, { actorId: string; timestamp: number }>();
+    for (const entry of provenanceLedger.getEntries()) {
+      proposalMeta.set(entry.proposalId, {
+        actorId: entry.actor.id,
+        timestamp: entry.timestamp,
+      });
+    }
+
+    return timelineActionHistory.map((proposal, index) => {
+      const meta = proposalMeta.get(proposal.proposalId);
+      return {
+        proposalId: proposal.proposalId,
+        actionType: proposal.action.type,
+        actorId: meta?.actorId || 'human:timeline-editor',
+        timestamp: meta?.timestamp || Date.now() + index,
+      };
+    });
+  }, [timelineActionHistory]);
 
   const handleResetToOriginal = useCallback(() => {
     audioEngine.resetToOriginal();
@@ -315,34 +1159,39 @@ const App: React.FC = () => {
   const abPanelLabel = snapshotABActive
     ? `Listening to ${isAbComparing ? (snapshotALabel || 'Snapshot A') : (snapshotBLabel || 'Snapshot B')}`
     : (!hasAppliedChanges
-      ? i18nService.t('ab.noChanges')
+      ? t('ab.noChanges')
       : isAbComparing
-        ? `${i18nService.t('ab.original')}${pitchTag ? ` · ${pitchTag}` : ''}`
-        : `${i18nService.t('ab.processed')}${pitchTag ? ` · ${pitchTag}` : ''}`);
+        ? `${t('ab.original')}${pitchTag ? ` · ${pitchTag}` : ''}`
+        : `${t('ab.processed')}${pitchTag ? ` · ${pitchTag}` : ''}`);
   const abFloatingLabel = snapshotABActive
     ? (isAbComparing ? 'Snapshot A' : 'Snapshot B')
     : pitchTag ? pitchTag : (isAbComparing ? 'Original' : 'Processed');
   const abDisabled = snapshotABActive ? false : !hasAppliedChanges;
   const friendlyTourSteps = [
     {
-      title: 'Upload a Track',
-      body: 'Drop a WAV/MP3/AIFF to start. Uploading never changes your audio.',
+      title: 'Add your song',
+      body: 'Drop in a finished song (WAV or MP3). Adding it never changes your file.',
+      targetSelector: '#studio-upload-card',
     },
     {
-      title: 'Analyze',
-      body: 'Analyze inspects your mix and suggests fixes. Nothing changes until you apply.',
+      title: 'Pick a result',
+      body: 'Choose what you want: a clean vocal, or a loud finished song. Nothing is saved until you download.',
+      targetSelector: '#studio-analysis-card',
     },
     {
-      title: 'Auto Mix',
-      body: 'Run a safe one-click pass. You can always A/B and undo.',
+      title: 'Listen',
+      body: 'Press Play to hear it. Use A/B to switch between your original and the new sound.',
+      targetSelector: '#studio-processing-card',
     },
     {
-      title: 'A/B Listen',
-      body: 'Toggle Original vs Processed to confirm the change is real.',
+      title: 'Compare',
+      body: 'A/B switches between your original and the new sound, so you can hear what changed.',
+      targetSelector: '[data-tour-target="studio-ab-toggle"]',
     },
     {
-      title: 'Export',
-      body: 'Export when it sounds right. You stay in control.',
+      title: 'Download',
+      body: 'When it sounds right, press Download your song.',
+      targetSelector: '[data-testid="timeline-export-wav"]',
     },
   ];
 
@@ -359,6 +1208,229 @@ const App: React.FC = () => {
     const id = `notification-${Date.now()}-${Math.random()}`;
     setNotifications(prev => [...prev, { id, message, type, duration }]);
   }, []);
+
+  const handleTimelineGenerateIntent = useCallback(async (intent: string, trackId: string) => {
+    if (!aiAgentService) {
+      showNotification('Studio AI is still initializing.', 'info', 2400);
+      return;
+    }
+    if (isTimelineIntentGenerating) return;
+    const trimmedIntent = intent.trim();
+    if (!trimmedIntent) return;
+
+    const trackName = timelineState.tracks.find((track) => track.trackId === trackId)?.trackName || trackId;
+
+    setIsTimelineIntentGenerating(true);
+    try {
+      const proposals = await aiAgentService.generateProposals(trimmedIntent, {
+        trackId,
+        trackName,
+        workspaceId: timelineState.workspaceId,
+      });
+
+      if (!proposals.length) {
+        showNotification('AI orchestrator produced no actions for this intent.', 'warning', 2600);
+        return;
+      }
+
+      setAplProposals((prev) => {
+        const deduped = new Map(prev.map((proposal) => [proposal.proposalId, proposal]));
+        for (const proposal of proposals) {
+          deduped.set(proposal.proposalId, proposal);
+        }
+        return Array.from(deduped.values());
+      });
+      setAplDataSource('real');
+      setAplDataSourceReason(null);
+      showNotification(`Generated ${proposals.length} AI proposal(s). Review and authorize in ACC.`, 'success', 3000);
+    } catch (error) {
+      showNotification(`AI orchestration failed: ${(error as Error).message}`, 'error', 3500);
+    } finally {
+      setIsTimelineIntentGenerating(false);
+    }
+  }, [aiAgentService, isTimelineIntentGenerating, showNotification, timelineState.tracks, timelineState.workspaceId]);
+
+  const handleApplyServiceTemplate = useCallback(async (templateId: string) => {
+    if (isApplyingServiceTemplate || isTimelineDispatching) return;
+
+    const template = serviceTemplates.find((entry) => entry.templateId === templateId);
+    if (!template) {
+      showNotification(`Unknown template: ${templateId}`, 'error', 2600);
+      return;
+    }
+
+    const registry = timelineBranchRegistryRef.current;
+    if (registry && activeTimelineBranchId && timelineScrubIndex < registry.getBranchLength(activeTimelineBranchId)) {
+      showNotification('Jump to latest timeline state before applying a service template.', 'warning', 3200);
+      return;
+    }
+
+    const targetTrack = timelineState.tracks[0];
+    if (!targetTrack) {
+      showNotification('No target track is available for template application.', 'error', 2800);
+      return;
+    }
+
+    const proposals = buildServiceTemplateProposals(template, {
+      trackId: targetTrack.trackId,
+      trackName: targetTrack.trackName,
+      confidence: 0.99,
+      generatorId: `service-template/${template.templateId}`,
+    });
+
+    setAplProposals((prev) => {
+      const deduped = new Map(prev.map((proposal) => [proposal.proposalId, proposal]));
+      for (const proposal of proposals) {
+        deduped.set(proposal.proposalId, proposal);
+      }
+      return Array.from(deduped.values());
+    });
+    setAplDataSource('real');
+    setAplDataSourceReason(null);
+
+    setIsApplyingServiceTemplate(true);
+    try {
+      let stepNumber = 0;
+      for (const proposal of proposals) {
+        stepNumber += 1;
+        const ok = await handleTimelineDispatchAction({
+          actionType: proposal.action.type as TimelineActionRequest['actionType'],
+          trackId: targetTrack.trackId,
+          trackName: targetTrack.trackName,
+          description: `[${template.name}] ${proposal.action.description}`,
+          parameters: {
+            ...proposal.action.parameters,
+            trackId: targetTrack.trackId,
+            trackName: targetTrack.trackName,
+          },
+        });
+        if (!ok) {
+          throw new Error(`step ${stepNumber} of ${proposals.length} was rejected, so ${template.name} was not fully applied`);
+        }
+      }
+      masteredPreviewWantedRef.current = true;
+      setMasteredPreviewTick((tick) => tick + 1);
+      showNotification(`${template.name} applied with ${proposals.length} deterministic steps.`, 'success', 3200);
+    } catch (error) {
+      showNotification(`Template apply failed: ${(error as Error).message}`, 'error', 3600);
+    } finally {
+      setIsApplyingServiceTemplate(false);
+    }
+  }, [
+    activeTimelineBranchId,
+    handleTimelineDispatchAction,
+    isApplyingServiceTemplate,
+    isTimelineDispatching,
+    serviceTemplates,
+    showNotification,
+    timelineScrubIndex,
+    timelineState.tracks,
+  ]);
+
+  const handleTimelineExportOffline = useCallback(async () => {
+    console.log('[App] Export clicked', { isTimelineExporting, isTimelineDispatching, hasApplyingTemplate: isApplyingServiceTemplate });
+    if (!offlineRenderService || !assetRegistry) {
+      showNotification('Studio export engine is still initializing.', 'info', 2400);
+      return;
+    }
+    if (isTimelineExporting) return;
+    console.log('[App] Starting export, isApplyingServiceTemplate=', isApplyingServiceTemplate);
+    setIsTimelineExporting(true);
+    try {
+      let exportState = timelineState;
+      console.log('[App] Export state prepared with', { regions: exportState.regions.length, tracks: exportState.tracks.length });
+      if (originalBuffer && timelineState.regions.length === 1) {
+        const onlyRegion = timelineState.regions[0];
+        const sourceDurationSec = Math.max(0.001, roundTimelineNumber(originalBuffer.duration || 0, 6));
+        const timelineDurationSec = Math.max(0.001, roundTimelineNumber(onlyRegion.durationSec || 0, 6));
+        const shouldHealDuration =
+          onlyRegion.sourceId === DEFAULT_TIMELINE_REGION_SOURCE_ID
+          && Math.abs(sourceDurationSec - timelineDurationSec) > 0.25;
+        if (shouldHealDuration) {
+          const healedState = createTimelineStateFromAudioBuffer(originalBuffer as AudioBufferLike);
+          const replayed = await runDeterministicReplay(healedState, timelineActionHistory, {
+            workspaceId: healedState.workspaceId,
+          });
+          exportState = replayed.outputState;
+          showNotification('Timeline duration auto-synced to uploaded audio before export.', 'info', 2200);
+        }
+      }
+
+      const fallbackRegionBuffers: Record<string, AudioBufferLike> = {};
+      if (originalBuffer) {
+        const unresolvedSourceIds = Array.from(new Set(
+          exportState.regions
+            .map((region) => region.sourceId)
+            .filter((sourceId) => sourceId && !assetRegistry.hasAsset(sourceId))
+        ));
+        for (const sourceId of unresolvedSourceIds) {
+          if (typeof sourceId === 'string') {
+            fallbackRegionBuffers[sourceId] = originalBuffer;
+          }
+        }
+      }
+
+      const baseFileName = (currentFileName || 'timeline-export').replace(/\.[^.]+$/, '');
+      const result = await offlineRenderService.renderTimelineToWav({
+        timelineState: exportState,
+        audioFileName: `${baseFileName}-timeline.wav`,
+        creatorId: 'human:timeline-editor',
+        fallbackRegionBuffers,
+        autoDownload: true,
+      });
+      setLatestExportVerification({
+        fileName: result.audioFileName,
+        manifestHash: result.signedManifest.manifestHash,
+        signature: result.signedManifest.signature,
+        signedAt: result.signedManifest.signedAt,
+      });
+      showNotification(`Exported ${result.audioFileName} with signed provenance manifest.`, 'success', 3500);
+    } catch (error) {
+      showNotification(`Offline export failed: ${(error as Error).message}`, 'error', 4000);
+    } finally {
+      setIsTimelineExporting(false);
+    }
+  }, [assetRegistry, currentFileName, isTimelineExporting, offlineRenderService, originalBuffer, showNotification, timelineActionHistory, timelineState]);
+
+  // After a one-tap preset, render the mastered result and load it as the processed signal, so the main
+  // Play button and A/B toggle play exactly what Export will contain (they used to play the untouched file).
+  timelineStateRef.current = timelineState;
+  useEffect(() => {
+    if (!masteredPreviewWantedRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (!masteredPreviewWantedRef.current) return;
+      masteredPreviewWantedRef.current = false;
+      const state = timelineStateRef.current;
+      if (!offlineRenderService || !assetRegistry || !originalBuffer || !state) return;
+      void (async () => {
+        try {
+          const fallbackRegionBuffers: Record<string, AudioBufferLike> = {};
+          for (const region of state.regions) {
+            const sourceId = region.sourceId;
+            if (typeof sourceId === 'string' && sourceId && !assetRegistry.hasAsset(sourceId)) {
+              fallbackRegionBuffers[sourceId] = originalBuffer as unknown as AudioBufferLike;
+            }
+          }
+          const result = await offlineRenderService.renderTimelineToWav({
+            timelineState: state,
+            audioFileName: 'mastered-preview.wav',
+            creatorId: 'human:timeline-editor',
+            fallbackRegionBuffers,
+            autoDownload: false,
+          });
+          const decoded = await new OfflineAudioContext(2, 1, originalBuffer.sampleRate)
+            .decodeAudioData(await result.audioBlob.arrayBuffer());
+          audioEngine.setProcessedBuffer(decoded);
+          audioEngine.enableProcessedSignal();
+          setHasAppliedChanges(true);
+          setIsAbComparing(false);
+        } catch (previewError) {
+          console.warn('[App] Mastered preview render failed (export is unaffected):', previewError);
+        }
+      })();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [masteredPreviewTick, timelineState, offlineRenderService, assetRegistry, originalBuffer]);
 
   const beginVerdictRun = useCallback(() => {
     activeVerdictRunIdRef.current += 1;
@@ -474,12 +1546,30 @@ const App: React.FC = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
 
+  useEffect(() => {
+    if (!latestExportVerification) return;
+    const timeoutId = window.setTimeout(() => {
+      setLatestExportVerification(null);
+    }, 10000);
+    return () => window.clearTimeout(timeoutId);
+  }, [latestExportVerification]);
+
   const dismissFriendlyTour = useCallback(() => {
     setShowFriendlyTour(false);
     try {
-      localStorage.setItem(FRIENDLY_TOUR_KEY, 'true');
+      sessionStorage.setItem(FRIENDLY_TOUR_SESSION_DISMISSED_KEY, 'true');
     } catch (e) {
       console.warn('[App] Failed to persist friendly tour state', e);
+    }
+  }, []);
+
+  const completeFriendlyTour = useCallback(() => {
+    setShowFriendlyTour(false);
+    try {
+      localStorage.setItem(FRIENDLY_TOUR_COMPLETED_KEY, 'true');
+      sessionStorage.setItem(FRIENDLY_TOUR_SESSION_DISMISSED_KEY, 'true');
+    } catch (e) {
+      console.warn('[App] Failed to persist friendly tour completion state', e);
     }
   }, []);
 
@@ -541,8 +1631,12 @@ const App: React.FC = () => {
   // ACC Modal Event Listener (Phase 2.2.4)
   useEffect(() => {
     const handleAccRequired = (event: Event) => {
-      const customEvent = event as CustomEvent;
+      const customEvent = event as CustomEvent<AccRequiredEventDetail>;
       const request = customEvent.detail;
+      accHandlersRef.current = {
+        confirm: request.confirm,
+        dismiss: request.dismiss,
+      };
       setAccToken(request.accToken);
       setAccReason(request.reason);
       setShowAccModal(true);
@@ -555,27 +1649,36 @@ const App: React.FC = () => {
   const handleFriendlyTourNext = useCallback(() => {
     setFriendlyTourStep((prev) => {
       if (prev >= friendlyTourSteps.length - 1) {
-        dismissFriendlyTour();
+        completeFriendlyTour();
         return prev;
       }
       return prev + 1;
     });
-  }, [dismissFriendlyTour, friendlyTourSteps.length]);
+  }, [completeFriendlyTour, friendlyTourSteps.length]);
 
   const handleFriendlyTourBack = useCallback(() => {
     setFriendlyTourStep((prev) => Math.max(0, prev - 1));
   }, []);
 
+  // Once a track is loaded, "Upload a Track" is done: move the coach on instead of leaving it stale.
+  useEffect(() => {
+    if (appState === AppState.READY && friendlyTourStep === 0) {
+      setFriendlyTourStep(1);
+    }
+  }, [appState, friendlyTourStep]);
+
   // ACC Modal Handlers (Phase 2.2.4)
   const handleAccConfirm = useCallback(async (response: string) => {
     setAccIsLoading(true);
     try {
-      // TODO: Validate ACC response and grant capability
-      // This is where we'd call CapabilityAccBridge.validateACC()
-      console.log('[App] ACC confirmed with response:', response);
+      if (!accHandlersRef.current.confirm) {
+        throw new Error('No pending confirmation request.');
+      }
+      await accHandlersRef.current.confirm(response);
       setShowAccModal(false);
       setAccToken(null);
       setAccReason('');
+      accHandlersRef.current = { confirm: null, dismiss: null };
     } catch (err) {
       console.error('[App] ACC validation failed:', err);
       throw err;
@@ -587,6 +1690,8 @@ const App: React.FC = () => {
   const handleAccDismiss = useCallback(() => {
     // User dismissed the modal. Action is halted.
     // No auto-resume. User must click button again if they want to retry.
+    accHandlersRef.current.dismiss?.();
+    accHandlersRef.current = { confirm: null, dismiss: null };
     setShowAccModal(false);
     setAccToken(null);
     setAccReason('');
@@ -656,13 +1761,33 @@ const App: React.FC = () => {
   }, [engineMode]);
 
   useEffect(() => {
-    if (engineMode !== 'FRIENDLY' || activeMode !== 'SINGLE') {
+    try {
+      localStorage.setItem(ACC_POLICY_TEMPLATE_KEY, accPolicyTemplate);
+    } catch (e) {
+      console.warn('[App] Failed to persist ACC policy template', e);
+    }
+  }, [accPolicyTemplate]);
+
+  useEffect(() => {
+    capabilityAuthority.revokeAll();
+    const preset = createCreativeMixingPreset('com.echo-sound-lab.app', 14400000, accPolicyTemplate);
+    preset.grants.forEach((grant) => capabilityAuthority.grant(grant));
+  }, [accPolicyTemplate]);
+
+  useEffect(() => {
+    const isFriendlyStudioSurface = engineMode === 'FRIENDLY' && activeMode === 'SINGLE';
+    if (!isFriendlyStudioSurface) {
       setShowFriendlyTour(false);
+      friendlyTourStartedRef.current = false;
       return;
     }
+    // Start once per visit to the studio. Previously this re-ran on every appState change,
+    // which reset the coach to step 1 and re-opened it after each upload/process.
+    if (friendlyTourStartedRef.current) return;
     try {
-      const seen = localStorage.getItem(FRIENDLY_TOUR_KEY) === 'true';
-      if (!seen) {
+      const dismissedThisSession = sessionStorage.getItem(FRIENDLY_TOUR_SESSION_DISMISSED_KEY) === 'true';
+      if (!dismissedThisSession) {
+        friendlyTourStartedRef.current = true;
         setFriendlyTourStep(0);
         setShowFriendlyTour(true);
       }
@@ -670,6 +1795,37 @@ const App: React.FC = () => {
       console.warn('[App] Failed to read friendly tour state', e);
     }
   }, [engineMode, activeMode]);
+
+  // Floating buttons and badges slide out of the way while the page scrolls, and come back when it stops.
+  useEffect(() => {
+    let timer: number | undefined;
+    const onScroll = () => {
+      document.body.classList.add('esl-scrolling');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => document.body.classList.remove('esl-scrolling'), 900);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('touchmove', onScroll, { passive: true });
+    window.addEventListener('wheel', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
+      window.removeEventListener('touchmove', onScroll);
+      window.removeEventListener('wheel', onScroll);
+      window.clearTimeout(timer);
+      document.body.classList.remove('esl-scrolling');
+    };
+  }, []);
+
+  const handleReplayFriendlyTour = useCallback(() => {
+    try {
+      localStorage.removeItem(FRIENDLY_TOUR_COMPLETED_KEY);
+      sessionStorage.removeItem(FRIENDLY_TOUR_SESSION_DISMISSED_KEY);
+    } catch (e) {
+      console.warn('[App] Failed to reset friendly tour state', e);
+    }
+    setFriendlyTourStep(0);
+    setShowFriendlyTour(true);
+  }, []);
 
   // Session autosave - check for existing session on mount
   useEffect(() => {
@@ -680,6 +1836,7 @@ const App: React.FC = () => {
       if (!isMounted) return;
       if (savedSession && savedSession.fileName) {
         setPendingSession(savedSession);
+        setLastImportedSessionSummary(buildImportedSessionSummary(savedSession));
         setShowRestoreDialog(true);
       }
     })();
@@ -707,6 +1864,28 @@ const App: React.FC = () => {
 
       // Ignore if user is typing in an input/textarea
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      // Undo: Cmd+Z (no shift)
+      if (e.metaKey && !e.shiftKey && e.key === 'z') {
+        e.preventDefault();
+        const entry = historyManager.undo();
+        if (entry) {
+          setCurrentConfig(entry.config);
+          audioEngine.applyProcessingConfig(entry.config);
+        }
+        return;
+      }
+
+      // Redo: Cmd+Shift+Z
+      if (e.metaKey && e.shiftKey && e.key === 'z') {
+        e.preventDefault();
+        const entry = historyManager.redo();
+        if (entry) {
+          setCurrentConfig(entry.config);
+          audioEngine.applyProcessingConfig(entry.config);
+        }
+        return;
+      }
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -870,6 +2049,7 @@ const App: React.FC = () => {
   // Handle restore session
   const handleRestoreSession = () => {
     if (pendingSession) {
+      setCurrentFileName(pendingSession.fileName);
       setCurrentConfig(pendingSession.config);
       setIsAbComparing(pendingSession.isAbComparing);
       setCurrentPlayheadSeconds(pendingSession.playheadSeconds);
@@ -882,6 +2062,11 @@ const App: React.FC = () => {
         setAppState(AppState.READY);
       }
       // Note: We can't restore the actual audio file, user needs to re-upload
+      setGeneratedStems(null);
+      setReferenceTrack(null);
+      setReferenceSignature(null);
+      setCurrentSignature(null);
+      setLastImportedStemBundleSummary(null);
       setShowRestoreDialog(false);
       setPendingSession(null);
     }
@@ -892,6 +2077,12 @@ const App: React.FC = () => {
     await sessionManager.clearSession();
     setShowRestoreDialog(false);
     setPendingSession(null);
+    setGeneratedStems(null);
+    setReferenceTrack(null);
+    setReferenceSignature(null);
+    setCurrentSignature(null);
+    setLastImportedStemBundleSummary(null);
+    setLastImportedSessionSummary(null);
   };
 
   const startAplSession = () => {
@@ -920,6 +2111,100 @@ const App: React.FC = () => {
     audioPerceptionLayer.stop();
   };
 
+  const importStemBundleFromFiles = async (files: File[]) => {
+    const imported = classifySessionFiles(files);
+    const audioTracks = imported.tracks;
+    const stemTracks = imported.referenceFile
+      ? audioTracks.filter((track) => track.file !== imported.referenceFile)
+      : audioTracks;
+    const activeTracks = stemTracks.length > 0 ? stemTracks : audioTracks;
+    if (activeTracks.length === 0) {
+      showNotification('No usable audio files were detected in that folder.', 'error', 3000);
+      return false;
+    }
+
+    setAppState(AppState.LOADING);
+    setIsBooting(true);
+    setTimelineDispatchError(null);
+
+    try {
+      const stems: Stem[] = [];
+      for (let index = 0; index < activeTracks.length; index += 1) {
+        const track = activeTracks[index];
+        const buffer = await audioEngine.decodeFile(track.file as File);
+        stems.push({
+          id: `imported-stem-${Date.now()}-${index}`,
+          name: track.displayName,
+          type: track.stemType,
+          buffer,
+          metrics: audioEngine.analyzeStaticMetrics(buffer),
+          config: {},
+        });
+      }
+
+      setGeneratedStems(stems);
+      setLastImportedStemBundleSummary({
+        rootName: imported.packageGraph.rootName,
+        sourceApp: imported.sourceApp,
+        audioFileCount: imported.summary.audioFileCount,
+        beatCount: imported.summary.beatCount,
+        vocalCount: imported.summary.vocalCount,
+        referenceCount: imported.summary.referenceCount,
+        warnings: imported.warnings,
+      });
+      setLastImportedSessionSummary(null);
+      setCurrentFileName(imported.packageGraph.rootName || activeTracks[0]?.displayName || 'Imported stems');
+      setCurrentConfig({});
+      setIsAbComparing(false);
+      setAppliedSuggestionIds([]);
+      setEchoReport(null);
+      setEchoReportStatus('idle');
+      setShadowTelemetry(null);
+      setLatestEngineVerdict(null);
+      setLatestEngineVerdictReason(null);
+      setReferenceTrack(null);
+      setReferenceSignature(null);
+      setCurrentSignature(null);
+      setOriginalBuffer(null);
+      setHasAppliedChanges(false);
+      setRevisionLog([]);
+      setActiveMode('MULTI');
+
+      if (imported.referenceFile) {
+        try {
+          const referenceBuffer = await audioEngine.decodeFile(imported.referenceFile as File);
+          const referenceMetrics = audioEngine.analyzeStaticMetrics(referenceBuffer);
+          const referenceSignature = await mixAnalysisService.extractMixSignature(referenceBuffer);
+          setReferenceTrack({
+            id: `imported-reference-${Date.now()}`,
+            name: imported.referenceFile.name,
+            buffer: referenceBuffer,
+            metrics: referenceMetrics,
+            signature: referenceSignature,
+          });
+          setReferenceSignature(referenceSignature);
+        } catch (referenceError) {
+          console.warn('[App] Reference decode failed during multi-file import', referenceError);
+          showNotification('Reference track could not be decoded, but the stem set was imported.', 'info', 3200);
+        }
+      }
+
+      setAppState(AppState.READY);
+      const summaryParts = [
+        `${stems.length} audio file${stems.length === 1 ? '' : 's'}`,
+        imported.referenceFile ? 'reference included' : null,
+        imported.sourceApp !== 'unknown' ? imported.sourceApp : null,
+      ].filter(Boolean);
+      showNotification(`Imported ${summaryParts.join(' · ')} into Multi-Stem Workspace.`, 'success', 4200);
+      return true;
+    } catch (error) {
+      console.error('[App] Failed to import multi-file stem bundle', error);
+      setAppState(AppState.IDLE);
+      showNotification('Could not decode every file in that folder. Try a cleaner session export.', 'error', 4500);
+      return false;
+    }
+  };
+
   // Phase 3: APL Executor Handlers
   /**
    * Get execution context for gated routing
@@ -941,6 +2226,10 @@ const App: React.FC = () => {
    * Called from ExecutionService via event bridge
    */
   const handleAplApplyDirect = useCallback(async (proposalId: string) => {
+    if (!executionService) {
+      showNotification('Studio execution service is still initializing.', 'info', 2400);
+      return;
+    }
     const proposal = aplProposals.find(p => p.proposalId === proposalId);
     if (!proposal) return;
 
@@ -958,13 +2247,17 @@ const App: React.FC = () => {
     } catch (error) {
       showNotification(`Error: ${error instanceof Error ? error.message : 'Unknown'}`, 'error', 3000);
     }
-  }, [aplProposals, showNotification]);
+  }, [aplProposals, executionService, showNotification]);
 
   /**
    * Path B: Gated Execution (High Security)
    * Called from ExecutionService after FSM EXECUTED
    */
   const handleAplAuthorizeGated = useCallback(async (proposalId: string) => {
+    if (!executionService) {
+      showNotification('Studio execution service is still initializing.', 'info', 2400);
+      return;
+    }
     const proposal = aplProposals.find(p => p.proposalId === proposalId);
     if (!proposal) return;
 
@@ -982,7 +2275,7 @@ const App: React.FC = () => {
     } catch (error) {
       showNotification(`Error: ${error instanceof Error ? error.message : 'Unknown'}`, 'error', 3000);
     }
-  }, [aplProposals, showNotification]);
+  }, [aplProposals, executionService, showNotification]);
 
   // NOTE: APL proposals are now loaded in handleFileUpload using real spectral analysis
   // Mock proposal fallback is still used if analysis fails
@@ -1038,16 +2331,54 @@ const App: React.FC = () => {
 
   // File upload handler
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []) as File[];
+    if (files.length === 0) return;
+
+    const sessionJsonFile = files.find((candidate) => /\.(esl-(?:session|recovery)\.json|json)$/i.test(candidate.name));
+    if (sessionJsonFile) {
+      const envelope = await sessionManager.importSessionEnvelope(sessionJsonFile);
+      if (envelope) {
+        setPendingSession(envelope.session);
+        setLastImportedSessionSummary(buildImportedSessionSummary(envelope.session));
+        setLastImportedStemBundleSummary(null);
+        setGeneratedStems(null);
+        setShowRestoreDialog(true);
+        setAppState(AppState.IDLE);
+        showNotification('Session package imported. Restore it to rehydrate the workspace.', 'success', 3500);
+      } else {
+        showNotification('That JSON file was not a recognized ESL session package.', 'error', 3500);
+      }
+      e.target.value = '';
+      return;
+    }
+
+    if (files.length > 1) {
+      const audioFiles = files.filter((file) => file.type.startsWith('audio/') || /\.(wav|wave|mp3|m4a|aac|flac|aiff|aif|ogg|caf|alac)$/i.test(file.name));
+      if (audioFiles.length > 1) {
+        const importedBundle = classifySessionFiles(audioFiles);
+        if (isLikelyStemBundle(audioFiles, importedBundle)) {
+          await importStemBundleFromFiles(files);
+        } else {
+          setAlbumFiles(audioFiles);
+        }
+        e.target.value = '';
+        return;
+      }
+    }
+
+    const file = files[0];
 
     if (snapshotABActive) {
       handleClearSnapshotAB();
     }
     stopAplSession();
+    setGeneratedStems(null);
+    setLastImportedStemBundleSummary(null);
 
     // Clear previous proposals before analyzing new file
     setAplProposals([]);
+    setAplDataSource('real');
+    setAplDataSourceReason(null);
 
     // Check file size upfront - CRITICAL for Google AI Studio
     const fileSizeMB = file.size / (1024 * 1024);
@@ -1059,6 +2390,7 @@ const App: React.FC = () => {
     }
 
     setAppState(AppState.LOADING);
+    setIsBooting(true);
     setCurrentFileName(file.name);
 
     // Show loading immediately
@@ -1142,6 +2474,11 @@ const App: React.FC = () => {
       const metrics = mixAnalysisService.analyzeStaticMetrics(buffer);
       console.log(`[3] Metrics calculated in ${Date.now() - metricsStart}ms`);
 
+      const signatureStart = Date.now();
+      const signature = await mixAnalysisService.extractMixSignature(buffer);
+      setCurrentSignature(signature);
+      console.log(`[3b] Mix signature extracted in ${Date.now() - signatureStart}ms`);
+
       // Quick LUFS estimation (RMS now in dB, add offset for LUFS)
       const estimatedLUFS = metrics.rms + 3;
       metrics.lufs = {
@@ -1155,10 +2492,18 @@ const App: React.FC = () => {
       setOriginalMetrics(metrics);
       setProcessedMetrics(null); // Don't set processed until actual processing happens
       setOriginalBuffer(buffer); // Store pristine original for A/B and reprocessing
+      setIsTimelinePlaying(false);
+      try {
+        await initializeTimelineBranchRegistry(createTimelineStateFromAudioBuffer(buffer as AudioBufferLike));
+      } catch (timelineInitError) {
+        console.error('[Timeline] Failed to rebuild timeline from uploaded audio:', timelineInitError);
+        setTimelineDispatchError(`Failed to initialize timeline for ${file.name}`);
+      }
       setHasAppliedChanges(false); // Reset on new file
       setShadowTelemetry(null);
       setLatestEngineVerdict(null);
       setLatestEngineVerdictReason(null);
+      setCurrentSignature(signature);
       setCurrentConfig({});
       hasUserInitiatedProcessingRef.current = false;
       setEqSettings(defaultEqSettings);
@@ -1204,23 +2549,72 @@ const App: React.FC = () => {
         if (aplResult.success && aplResult.proposals.length > 0) {
           console.log(`[APL] Analysis complete in ${Date.now() - aplStart}ms. Generated ${aplResult.proposals.length} proposal(s).`);
           setAplProposals(aplResult.proposals);
+          setAplDataSource('real');
+          setAplDataSourceReason(null);
           console.log('[APL] Proposals:', aplResult.proposals);
         } else {
           console.log(`[APL] No proposals generated (or analysis failed). Using mock proposals for demonstration.`);
           const mockProposals = generateMockProposals();
           setAplProposals(mockProposals);
+          setAplDataSource('demo');
+          setAplDataSourceReason('The spectral analysis pipeline returned no actionable proposals, so the feed switched to mock proposal cards for preview only.');
         }
       } catch (aplError) {
         console.error('[APL] Analysis failed, falling back to mock proposals:', aplError);
         const mockProposals = generateMockProposals();
         setAplProposals(mockProposals);
+        setAplDataSource('demo');
+        setAplDataSourceReason('Real spectral analysis failed during upload. The feed is showing demo proposals and should not be treated as live engine output.');
       }
 
       setAppState(AppState.READY);
 
+      // Non-blocking: auto genre detection + vocal analysis pipeline
+      // Genre runs first (fast), then full 6-service vocal analysis
+      setVocalAnalysisResult(null);
+      setVocalAnalysisApplied(false);
+      setDetectedGenre(null);
+      void (async () => {
+        try {
+          // Step 1: auto-detect genre from audio features (~50ms)
+          const { GenreDetector } = await import('./services/genreDetector');
+          const genreResult = GenreDetector.detect(buffer);
+          setDetectedGenre(genreResult.genre);
+          console.log(`[GenreDetector] ${genreResult.genre} (${Math.round(genreResult.confidence * 100)}% conf, ${genreResult.bpm.toFixed(0)} BPM)`);
+
+          // Step 2: full vocal analysis with detected genre (~200-500ms)
+          const { runVocalAnalysisPipeline } = await import('./services/vocal/vocalAnalysisPipeline');
+          const analysis = await runVocalAnalysisPipeline(buffer, genreResult.genre);
+          setVocalAnalysisResult(analysis);
+
+          // Step 3: auto-apply the DSP config
+          if (analysis.config && Object.keys(analysis.config).length > 0) {
+            setCurrentConfig(analysis.config);
+            audioEngine.applyProcessingConfig(analysis.config);
+            setVocalAnalysisApplied(true);
+            console.log('[VocalPipeline] DSP auto-configured:', analysis.summary);
+          }
+        } catch (_err) {
+          // Non-fatal
+        }
+      })();
+
       // DON'T auto-load AI recommendations - let user request them manually
       // This prevents timeout in Google AI Studio environment
       setAddNextUploadToAlbum(false);
+      return true;
+    });
+
+    // Prevent infinite "Analyzing Audio" hang if runSafeAsync swallows an error
+    loadPromise.then((result) => {
+      if (!result) {
+        setAppState(AppState.IDLE);
+        setTimelineDispatchError("Audio analysis encountered an error and could not complete. Please check the file format or try another file.");
+      }
+    }).catch((err) => {
+      console.error("Fatal error in loadPromise chain:", err);
+      setAppState(AppState.IDLE);
+      setTimelineDispatchError("A critical error occurred during analysis.");
     });
   };
 
@@ -2075,6 +3469,7 @@ const App: React.FC = () => {
 
   // Handle config changes from processing panel
   const configChangeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const historyDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   const isCompressionActive = (compression?: ProcessingConfig['compression']) => {
     if (!compression) return false;
@@ -2142,6 +3537,14 @@ const App: React.FC = () => {
     setCurrentConfig(config);
     audioEngine.applyProcessingConfig(config);
 
+    // Debounced history entry (300ms) for undo/redo support
+    if (historyDebounceRef.current) clearTimeout(historyDebounceRef.current);
+    historyDebounceRef.current = setTimeout(() => {
+      if (originalMetrics) {
+        historyManager.addEntry('eq_change', 'EQ adjusted', config, originalMetrics);
+      }
+    }, 300);
+
     if (isNoOpProcessingConfig(config)) {
       if (configChangeTimeoutRef.current) {
         clearTimeout(configChangeTimeoutRef.current);
@@ -2177,6 +3580,82 @@ const App: React.FC = () => {
     hasUserInitiatedProcessingRef.current = true;
     audioEngine.refreshExternalPluginChain();
   }, []);
+
+  // ── Engineer Style Matching ──────────────────────────────────────────────
+  const handleApplyEngineerStyle = useCallback(
+    (config: ProcessingConfig, engineerName: string) => {
+      hasUserInitiatedProcessingRef.current = true;
+      setHasAppliedChanges(true);
+      setCurrentConfig(config);
+      audioEngine.applyProcessingConfig(config);
+      showNotification(`${engineerName} style applied`, 'success', 3000);
+    },
+    [audioEngine, showNotification]
+  );
+
+  // Sprint 4A: MIDI Export from current audio buffer
+  const handleExportMIDI = useCallback(async () => {
+    const buffer = audioEngine.getProcessedBuffer() || audioEngine.getOriginalBuffer();
+    if (!buffer) {
+      showNotification('No audio loaded for MIDI export', 'warning', 3000);
+      return;
+    }
+    try {
+      const notes = NoteTranscriptionService.transcribeAudioBufferToNotes(buffer);
+      if (notes.length === 0) {
+        showNotification('No pitched notes detected in this audio — MIDI export requires tonal content', 'warning', 4000);
+        return;
+      }
+      // Convert to MidiData format
+      const midiDataArray = notes.map(n => ({
+        noteNumber: n.pitch,
+        note: NoteTranscriptionService.midiNumberToNoteName(n.pitch),
+        frequency: 440 * Math.pow(2, (n.pitch - 69) / 12),
+        velocity: n.velocity,
+        startTime: n.startTime * 1000, // seconds to ms
+        duration: (n.endTime - n.startTime) * 1000,
+        channel: 0,
+      }));
+      const trackName = currentFileName?.replace(/\.[^.]+$/, '') ?? 'Echo Track';
+      const midiBytes = NoteTranscriptionService.buildMidiFile(midiDataArray, 120, trackName);
+      const blob = new Blob([midiBytes], { type: 'audio/midi' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${trackName}.mid`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showNotification(`MIDI exported: ${notes.length} notes`, 'success', 3000);
+    } catch (err: any) {
+      showNotification('MIDI export failed: ' + (err.message ?? 'Unknown error'), 'error', 4000);
+    }
+  }, [currentFileName]);
+
+  // Sprint 4B: Generate share URL
+  const handleShareSession = useCallback(async () => {
+    if (!originalMetrics) {
+      showNotification('No session to share — load and process a track first', 'warning', 3000);
+      return;
+    }
+    try {
+      const url = await generateShareURL(
+        currentFileName ?? 'Untitled',
+        currentConfig,
+        originalMetrics,
+        echoReport?.summary ?? null
+      );
+      const copied = await copyToClipboard(url);
+      if (copied) {
+        setShareToastVisible(true);
+        setTimeout(() => setShareToastVisible(false), 2500);
+        showNotification('Share link copied to clipboard', 'success', 2500);
+      } else {
+        showNotification('Share URL: ' + url, 'info', 8000);
+      }
+    } catch (err: any) {
+      showNotification('Failed to generate share link: ' + (err.message ?? ''), 'error', 4000);
+    }
+  }, [currentFileName, currentConfig, originalMetrics, echoReport]);
 
   // Handle config apply from Enhanced Control Panel
   const handleEnhancedConfigApply = async (config: ProcessingConfig) => {
@@ -2218,17 +3697,144 @@ const App: React.FC = () => {
   };
 
   // Playback controls
-  const handleTogglePlayback = () => {
-    setIsPlaying(!isPlaying);
-    if (isPlaying) {
+  const requestStartPlayback = useCallback(async () => {
+    setPlayIntent(true);
+    try {
+      await audioEngine.play();
+      setIsPlaying(true);
+      setPlayIntent(false);
+      startAplSession();
+    } catch (error) {
+      setIsPlaying(false);
+      // Keep intent true: user asked to play, but iOS/Safari may require a tap to resume.
+      console.warn('[App] Playback start blocked or failed', error);
+    }
+  }, [startAplSession]);
+
+  const requestStopPlayback = useCallback(() => {
+    setPlayIntent(false);
+    setIsPlaying(false);
+    audioEngine.pause();
+    pauseAplSession();
+  }, [pauseAplSession]);
+
+  const handleTogglePlayback = useCallback(() => {
+    if (isPlaying || playIntent) {
+      requestStopPlayback();
+      return;
+    }
+    void requestStartPlayback();
+  }, [isPlaying, playIntent, requestStartPlayback, requestStopPlayback]);
+
+  // iOS/mobile hardening: avoid "UI says playing but audio is dead" after backgrounding or tab switches.
+  const wasPlayingBeforeHideRef = useRef(false);
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (typeof document === 'undefined') return;
+      if (document.hidden) {
+        wasPlayingBeforeHideRef.current = isPlaying;
+        if (isPlaying || playIntent) {
+          requestStopPlayback();
+        }
+        return;
+      }
+
+      // On return: only prompt for resume if user was actually playing and the context isn't running.
+      if (wasPlayingBeforeHideRef.current) {
+        wasPlayingBeforeHideRef.current = false;
+        const state = String(audioEngine.getAudioContext().state);
+        if (state !== 'running') {
+          setPlayIntent(true);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [isPlaying, playIntent, requestStopPlayback]);
+
+  useEffect(() => {
+    const running = String(audioContextState) === 'running';
+    if (isPlaying && !running) {
+      console.warn('[App] AudioContext suspended while playing; stopping transport to keep UI truthful.');
       audioEngine.pause();
       pauseAplSession();
-    } else {
-      void audioEngine.play().then(() => {
-        startAplSession();
-      });
+      setIsPlaying(false);
+      setPlayIntent(true);
     }
-  };
+  }, [audioContextState, isPlaying, pauseAplSession]);
+
+  useEffect(() => {
+    // Persist last known AudioContext state for debug copying.
+    debugTelemetryService.setAudioContextInfo('single', {
+      state: String(audioContextState),
+      sampleRate: audioEngine.getAudioContext().sampleRate,
+    });
+  }, [audioContextState]);
+
+  const copyDebugInfo = useCallback(async () => {
+    const snapshot = {
+      ts: new Date().toISOString(),
+      appVersion,
+      href: typeof window !== 'undefined' ? window.location.href : 'n/a',
+      ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'n/a',
+      viewport: typeof window !== 'undefined'
+        ? {
+            w: window.innerWidth,
+            h: window.innerHeight,
+            dpr: window.devicePixelRatio,
+          }
+        : null,
+      state: {
+        appState,
+        activeMode,
+        engineMode,
+        currentFileName,
+        hasAppliedChanges,
+        isAbComparing,
+        isPlaying,
+        playIntent,
+      },
+      audioContexts: debugTelemetryService.getAudioContextInfo(),
+      recentErrors: debugTelemetryService.getRecentErrors(),
+    };
+
+    const text = JSON.stringify(snapshot, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      showNotification('Debug info copied to clipboard', 'success', 2500);
+      return;
+    } catch (err) {
+      // Fallback for older browsers / insecure contexts.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showNotification('Debug info copied to clipboard', 'success', 2500);
+      } catch (fallbackErr) {
+        console.warn('[App] Failed to copy debug info', err, fallbackErr);
+        showNotification('Unable to copy debug info on this device. Try a different browser.', 'warning', 3500);
+      }
+    }
+  }, [
+    activeMode,
+    appState,
+    appVersion,
+    currentFileName,
+    engineMode,
+    hasAppliedChanges,
+    isAbComparing,
+    isPlaying,
+    playIntent,
+    showNotification,
+  ]);
 
   // A/B bypass toggle - only works if changes have been applied
   const handleToggleAB = () => {
@@ -2250,16 +3856,11 @@ const App: React.FC = () => {
     if (snapshotABActive) {
       handleClearSnapshotAB();
     }
-    audioEngine.setBuffer(originalBuffer);
+    audioEngine.resetToOriginal();
     setIsPlaying(false);
+    setPlayIntent(false);
     setIsAbComparing(false);
-    // Small delay to ensure buffer is set
-    setTimeout(() => {
-      void audioEngine.play().then(() => {
-        startAplSession();
-      });
-      setIsPlaying(true);
-    }, 50);
+    void requestStartPlayback();
   };
 
   // Track Delete + Reset - returns to upload state
@@ -2361,6 +3962,7 @@ const App: React.FC = () => {
     const savedSession = sessionManager.getSession();
     if (savedSession) {
       setPendingSession(savedSession);
+      setLastImportedSessionSummary(buildImportedSessionSummary(savedSession));
       setShowRestoreDialog(true);
     }
 
@@ -2522,8 +4124,11 @@ const App: React.FC = () => {
       }
       stopAplSession();
       setAplProposals([]);
+      setAplDataSource('real');
+      setAplDataSourceReason(null);
 
       setAppState(AppState.LOADING);
+    setIsBooting(true);
       setActiveMode('SINGLE');
 
       audioEngine.setProcessedBuffer(null);
@@ -2608,6 +4213,159 @@ const App: React.FC = () => {
         )
       : null
   );
+  const currentTrackReport = useMemo(() => {
+    if (!originalMetrics || !currentFileName) return null;
+    return deriveCohesionTrackReportFromMetrics(
+      currentFileName.replace(/\.[^/.]+$/, '') || currentFileName,
+      currentFileName.replace(/\.[^/.]+$/, '') || 'Current Track',
+      originalMetrics,
+      displayTelemetry?.humanIntentIndex
+    );
+  }, [currentFileName, originalMetrics, displayTelemetry?.humanIntentIndex]);
+
+  const albumAuthorityAnalysis = useMemo(() => {
+    if (!batchState.profile || cohesionTracks.length === 0) return null;
+    return analyzeAlbumAuthority({
+      profile: batchState.profile,
+      tracks: cohesionTracks,
+      currentTrack: currentTrackReport,
+      preservationMode,
+    });
+  }, [batchState.profile, cohesionTracks, currentTrackReport, preservationMode]);
+
+  const referenceDeltaAnalysis = useMemo(() => {
+    if (!referenceTrack || !originalMetrics || !currentSignature) return null;
+    return analyzeReferenceDelta({
+      currentMetrics: originalMetrics,
+      referenceMetrics: referenceTrack.metrics,
+      currentSignature,
+      referenceSignature: referenceSignature ?? undefined,
+      lowEnd: analysisResult?.lowEndAnalysis,
+      phaseCMastering: analysisResult?.phaseCMasteringAnalysis,
+    });
+  }, [analysisResult?.lowEndAnalysis, analysisResult?.phaseCMasteringAnalysis, currentSignature, originalMetrics, referenceSignature, referenceTrack]);
+
+  const sessionFinishAuthorityAnalysis = useMemo(() => {
+    if (!analysisResult) return null;
+    return analyzeSessionFinishAuthority({
+      narrative: analysisResult.sessionNarrativeAnalysis,
+      consequence: analysisResult.perceptualConsequenceAnalysis,
+      album: albumAuthorityAnalysis,
+      referenceDelta: referenceDeltaAnalysis,
+      phaseCMastering: analysisResult.phaseCMasteringAnalysis,
+      lowEnd: analysisResult.lowEndAnalysis,
+      vocalIntent: analysisResult.vocalIntentAnalysis,
+    });
+  }, [analysisResult, albumAuthorityAnalysis, referenceDeltaAnalysis]);
+
+  const finishLoopAnalysis = useMemo(() => {
+    if (!analysisResult) return null;
+    return analyzeFinishLoop({
+      sessionNarrative: analysisResult.sessionNarrativeAnalysis,
+      consequence: analysisResult.perceptualConsequenceAnalysis,
+      album: albumAuthorityAnalysis,
+      referenceDelta: referenceDeltaAnalysis,
+      phaseCMastering: analysisResult.phaseCMasteringAnalysis,
+      lowEnd: analysisResult.lowEndAnalysis,
+      vocalIntent: analysisResult.vocalIntentAnalysis,
+      sessionFinish: sessionFinishAuthorityAnalysis,
+    });
+  }, [analysisResult, albumAuthorityAnalysis, referenceDeltaAnalysis, sessionFinishAuthorityAnalysis]);
+
+  const albumBatchPlan = useMemo(() => {
+    if (!batchState.profile || cohesionTracks.length === 0) return null;
+    return batchMasterService.buildHarmonizePlan(cohesionTracks, batchState.profile, preservationMode);
+  }, [batchState.profile, cohesionTracks, preservationMode]);
+
+  const currentExportBuffer = useMemo(() => {
+    return audioEngine.getProcessedBuffer() ?? originalBuffer ?? audioEngine.getBuffer();
+  }, [originalBuffer, processedMetrics]);
+
+  const downloadJsonFile = useCallback((fileName: string, payload: unknown) => {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const handleExportCurrentMaster = useCallback(async (format: 'wav' | 'mp3') => {
+    const buffer = currentExportBuffer;
+    if (!buffer) {
+      showNotification('Load a track first before exporting masters.', 'info', 2400);
+      return;
+    }
+
+    try {
+      const blob = format === 'mp3'
+        ? await encoderService.exportAsMp3(buffer, 320)
+        : await encoderService.exportAsWav(buffer);
+      const fileName = `${(currentFileName || 'echo-master').replace(/\.[^.]+$/, '')}-master.${format}`;
+      const result = await downloadAudioWithManifest({
+        audioBlob: blob,
+        audioFileName: fileName,
+        creatorId: 'human:master-export',
+      });
+      setLatestExportVerification({
+        fileName: result.audioFileName,
+        manifestHash: result.signedManifest.manifestHash,
+        signature: result.signedManifest.signature,
+        signedAt: result.signedManifest.signedAt,
+      });
+      showNotification(`Exported ${fileName} with signed provenance.`, 'success', 3000);
+    } catch (error) {
+      showNotification(`Master export failed: ${(error as Error).message}`, 'error', 3600);
+    }
+  }, [currentExportBuffer, currentFileName, showNotification]);
+
+  const handleExportAltLoudnessVariants = useCallback(async () => {
+    const buffer = currentExportBuffer;
+    if (!buffer) {
+      showNotification('Load a track first before exporting variants.', 'info', 2400);
+      return;
+    }
+
+    try {
+      const baseName = (currentFileName || 'echo-master').replace(/\.[^.]+$/, '');
+      for (const variant of LOUDNESS_VARIANT_SPECS) {
+        const variantBuffer = cloneBufferWithGain(buffer, variant.gainDb);
+        const blob = await encoderService.exportAsWav(variantBuffer);
+        const fileName = resolveVariantFilename(baseName, variant);
+        await downloadAudioWithManifest({
+          audioBlob: blob,
+          audioFileName: fileName,
+          creatorId: 'human:delivery-pack',
+        });
+      }
+      showNotification('Exported loudness variants with signed manifests.', 'success', 3200);
+    } catch (error) {
+      showNotification(`Variant export failed: ${(error as Error).message}`, 'error', 3600);
+    }
+  }, [currentExportBuffer, currentFileName, showNotification]);
+
+  const handleExportComplianceReport = useCallback(() => {
+    const report = {
+      exportedAt: new Date().toISOString(),
+      trackName: currentFileName || 'Current Track',
+      finishLoop: finishLoopAnalysis,
+      albumAuthority: albumAuthorityAnalysis,
+      referenceDelta: referenceDeltaAnalysis,
+      sessionFinish: sessionFinishAuthorityAnalysis,
+      phaseCMastering: analysisResult?.phaseCMasteringAnalysis,
+      narrative: analysisResult?.sessionNarrativeAnalysis,
+      consequence: analysisResult?.perceptualConsequenceAnalysis,
+      batch: {
+        profile: batchState.profile,
+        tracks: cohesionTracks,
+        plan: albumBatchPlan,
+        progress: batchState.progress,
+      },
+    };
+    downloadJsonFile(`${(currentFileName || 'echo-release').replace(/\.[^.]+$/, '')}-compliance.json`, report);
+    showNotification('Exported compliance report.', 'success', 2200);
+  }, [analysisResult, albumAuthorityAnalysis, albumBatchPlan, batchState.profile, batchState.progress, cohesionTracks, currentFileName, downloadJsonFile, finishLoopAnalysis, referenceDeltaAnalysis, sessionFinishAuthorityAnalysis, showNotification]);
 
   useEffect(() => {
     if (!normalizedCurrentTrackName || typeof displayTelemetry?.humanIntentIndex !== 'number') return;
@@ -2632,6 +4390,25 @@ const App: React.FC = () => {
       processIdentity={processIdentity}
     >
       <div className="min-h-screen bg-[#0a0c12] text-slate-300 font-sans flex flex-col pb-24 relative overflow-hidden">
+
+      {/* Sprint 4B: Viewer Mode Banner */}
+      {viewerMode && viewerSessionName && (
+        <div className="fixed top-0 left-0 right-0 z-[200] bg-cyan-900/90 border-b border-cyan-500/40 px-4 py-2 flex items-center justify-between backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <svg className="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span className="text-xs font-semibold text-cyan-200">View Only — Shared Session: "{viewerSessionName}"</span>
+          </div>
+          <button
+            onClick={() => setViewerMode(false)}
+            className="text-xs text-cyan-400 hover:text-cyan-200 underline"
+          >
+            Exit viewer mode
+          </button>
+        </div>
+      )}
 
       {/* ===== PHASE 5: LOCKDOWN BANNER ===== */}
       {isInLockdown && (
@@ -2703,7 +4480,9 @@ const App: React.FC = () => {
       {/* ===== PHASE 3: HYBRID BRIDGE TEST (debug only) ===== */}
       {showLabDebugPanels && (
         <div className="fixed bottom-4 right-4 z-40 max-w-sm">
-          <BridgeTest />
+          <Suspense fallback={null}>
+            <BridgeTest />
+          </Suspense>
         </div>
       )}
 
@@ -2716,9 +4495,10 @@ const App: React.FC = () => {
 
       {/* System Bar - Second Light OS Style */}
       <header className="sticky top-0 z-50 bg-gradient-to-r from-black/90 via-slate-900/90 to-black/90 backdrop-blur-xl border-b border-white/5 shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          {/* Logo - Echo Sound Lab */}
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+          <div className="flex items-center justify-between gap-3">
+            {/* Logo - Echo Sound Lab */}
+            <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={handleLogoClick}
               className="group relative w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 hover:rotate-[-1.5deg] active:scale-95 active:translate-y-[1px]"
@@ -2729,12 +4509,7 @@ const App: React.FC = () => {
               <span className="absolute inset-[3px] rounded-xl bg-[linear-gradient(145deg,#a9642f_0%,#b7723b_45%,#8d4e25_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
               <span className="absolute inset-[3px] rounded-xl bg-[repeating-linear-gradient(35deg,rgba(18,14,10,0.16)_0,rgba(18,14,10,0.16)_1px,rgba(255,255,255,0.015)_1px,rgba(255,255,255,0.015)_3px)] opacity-30" />
               <span className="absolute inset-[3px] rounded-xl bg-[radial-gradient(90%_80%_at_30%_25%,rgba(255,255,255,0.18),transparent_60%)] opacity-60" />
-              <svg className="relative w-6 h-6 text-[#2b1c12] drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
-                <path d="M7 5h10" />
-                <path d="M7 12h7.5" />
-                <path d="M7 19h10" />
-                <path d="M7 5v14" />
-              </svg>
+              <img src={appLogo} alt="Echo Sound Lab Logo" className="relative w-6 h-6 object-contain drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]" />
             </button>
             <div>
               <h1 className="text-sm text-white tracking-tight flex items-center gap-2">
@@ -2747,31 +4522,14 @@ const App: React.FC = () => {
               </h1>
               <p className="text-[10px] text-orange-400 font-semibold tracking-widest uppercase mt-1">Second Light OS</p>
             </div>
-          </div>
+            </div>
 
-          {/* Mode Tabs */}
-          <div className="flex items-center gap-2 bg-slate-950/80 rounded-2xl p-1.5 border border-slate-800/50 shadow-[inset_2px_2px_4px_#000000,inset_-2px_-2px_4px_#0a0c12]">
-            {(['SINGLE', 'MULTI', 'AI_STUDIO', 'VIDEO'] as const).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setActiveMode(mode)}
-                className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
-                  activeMode === mode
-                    ? 'bg-slate-900 text-orange-400 shadow-[inset_3px_3px_6px_#050710,inset_-3px_-3px_6px_#0f1828] border border-orange-500/30'
-                    : 'bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 shadow-[3px_3px_6px_#050710,-3px_-3px_6px_#0f1828] border border-slate-800/30 hover:border-slate-700/50'
-                }`}
-              >
-                {MODE_LABELS[mode]}
-              </button>
-            ))}
-          </div>
-
-          {/* Status Indicators */}
-          <div className="flex items-center gap-4">
+            {/* Status Indicators */}
+            <div className="flex items-center gap-3 sm:gap-4 flex-wrap justify-end">
             {currentFileName && (
-              <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-1.5 border border-white/5">
+              <div className="hidden md:flex items-center gap-2 bg-white/5 rounded-lg px-3 py-1.5 border border-white/5">
                 <div className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-slate-500'}`} />
-                <span className="text-xs text-slate-400 truncate max-w-[150px]">{currentFileName}</span>
+                <span className="text-xs text-slate-400 truncate max-w-[120px] sm:max-w-[150px]">{currentFileName}</span>
                 <button
                   onClick={handleDeleteTrack}
                   className="ml-2 p-1 rounded hover:bg-red-500/20 transition-colors group"
@@ -2783,6 +4541,13 @@ const App: React.FC = () => {
                 </button>
               </div>
             )}
+            <div
+              className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 border text-[10px] uppercase tracking-[0.14em] ${studioOperatingModeBadgeClass}`}
+              title={studioOperatingModeSubtitle}
+            >
+              <span className="font-semibold">Mode:</span>
+              <span className="normal-case tracking-normal">{studioOperatingModeLabel}</span>
+            </div>
             {appState === AppState.READY && (
               <button
                 onClick={() => setShowHistoryTimeline(true)}
@@ -2816,13 +4581,14 @@ const App: React.FC = () => {
             </button>
             {/* Ghost Demo Mode Button */}
             <button
+              data-testid="demo-launch-button"
               onClick={() => setShowDemoMode(true)}
               className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 hover:from-purple-500/30 hover:to-pink-500/30 border border-purple-400/50 hover:border-purple-400 transition-all"
-              title="Launch autonomous demo (Ghost System)"
+              title="Watch a 90-second demo"
             >
               <span className="flex items-center gap-1.5 text-sm font-bold text-purple-300 hover:text-purple-200">
                 <span>🎬</span>
-                <span className="hidden sm:inline text-xs">Demo</span>
+                <span className="hidden sm:inline text-xs">Watch demo</span>
               </span>
             </button>
             <div className="hidden lg:flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/60 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
@@ -2831,6 +4597,34 @@ const App: React.FC = () => {
               <span className="text-orange-300">Net</span>
               <span className="text-slate-400 normal-case tracking-normal">{networkSettings.ssid}</span>
               {networkSettings.proxy && <span className="text-slate-500 normal-case tracking-normal">({networkSettings.proxy})</span>}
+            </div>
+          </div>
+          </div>
+
+          {/* Mode Tabs (scrollable on mobile) */}
+          <div className="mt-3 -mx-3 px-3 sm:mx-0 sm:px-0">
+            <div className="flex items-center gap-1.5 bg-black/40 backdrop-blur-md rounded-2xl p-1.5 border border-white/5 shadow-inner overflow-x-auto no-scrollbar">
+              {(['CREATOR', 'SINGLE', 'MULTI', 'AI_STUDIO', 'VIDEO'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => setActiveMode(mode)}
+                  data-testid={`mode-tab-${mode.toLowerCase()}`}
+                  className={`relative shrink-0 px-5 py-2 min-h-[40px] rounded-xl text-sm font-semibold transition-all duration-300 ${
+                    activeMode === mode
+                      ? 'text-white'
+                      : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.03]'
+                  }`}
+                >
+                  {activeMode === mode && (
+                    <motion.div
+                      layoutId="activeTabIndicator"
+                      className="absolute inset-0 bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-500/30 rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_10px_rgba(245,158,11,0.1)]"
+                      transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                    />
+                  )}
+                  <span className="relative z-10">{MODE_LABELS[mode]}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -2847,6 +4641,55 @@ const App: React.FC = () => {
         onClose={handleCloseSSC}
         onRefresh={handleRefreshSSC}
       />
+
+      {lastImportedSessionSummary && !showRestoreDialog && (
+        <div className="mx-auto mt-4 max-w-7xl px-3 sm:px-6">
+          <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[0.04] px-4 py-3 text-xs text-cyan-100 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-cyan-50">
+                Imported session cached: {lastImportedSessionSummary.fileName}
+              </p>
+              <p className="text-cyan-100/80">
+                {lastImportedSessionSummary.sourceLabel}
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-3 text-cyan-100/75">
+              <span>{lastImportedSessionSummary.canRestoreAudioLess ? 'Audio-less restore ready' : 'Audio re-upload required'}</span>
+              {lastImportedSessionSummary.engineSummary && (
+                <span>
+                  {lastImportedSessionSummary.engineSummary.masteringQualityMode} · {lastImportedSessionSummary.engineSummary.recommendedRenderPath} · Chain {lastImportedSessionSummary.engineSummary.chainSignature ?? 'unbuilt'} · {lastImportedSessionSummary.engineSummary.noteCount} notes
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lastImportedStemBundleSummary && (
+        <div className="mx-auto mt-4 max-w-7xl px-3 sm:px-6">
+          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.05] px-4 py-3 text-xs text-emerald-100 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-emerald-50">
+                Multi-file import ready: {lastImportedStemBundleSummary.rootName}
+              </p>
+              <p className="text-emerald-100/80">
+                {lastImportedStemBundleSummary.sourceApp}
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-3 text-emerald-100/75">
+              <span>{lastImportedStemBundleSummary.audioFileCount} audio files</span>
+              <span>{lastImportedStemBundleSummary.beatCount} beat candidate(s)</span>
+              <span>{lastImportedStemBundleSummary.vocalCount} vocal candidate(s)</span>
+              <span>{lastImportedStemBundleSummary.referenceCount} reference candidate(s)</span>
+            </div>
+            {lastImportedStemBundleSummary.warnings.length > 0 && (
+              <p className="mt-2 text-emerald-100/70">
+                {lastImportedStemBundleSummary.warnings.join(' • ')}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Session Restore Dialog */}
       {showRestoreDialog && pendingSession && (
@@ -2870,10 +4713,22 @@ const App: React.FC = () => {
               <p className="text-xs text-slate-400">
                 Mode: {pendingSession.activeMode} <span className="text-slate-600">//</span> {pendingSession.appliedSuggestionIds.length} suggestions applied
               </p>
+              {pendingSession.importContext && (
+                <p className="mt-2 text-xs text-cyan-300">
+                  Source: {pendingSession.importContext.sourceLabel}
+                </p>
+              )}
+              {pendingSession.importContext?.engineSummary && (
+                <p className="mt-2 text-xs text-slate-300">
+                  Engine: {pendingSession.importContext.engineSummary.masteringQualityMode} · {pendingSession.importContext.engineSummary.recommendedRenderPath} · Chain {pendingSession.importContext.engineSummary.chainSignature ?? 'unbuilt'} · {pendingSession.importContext.engineSummary.noteCount} notes
+                </p>
+              )}
             </div>
 
             <p className="text-xs text-slate-500 mb-6 uppercase tracking-wider">
-              Your DSP settings will be restored. You'll need to re-upload the audio file.
+              {pendingSession.importContext?.canRestoreAudioLess
+                ? 'Your session state will be restored from the imported package. Re-upload audio only if you want to continue editing the source file.'
+                : 'Your DSP settings will be restored. You\'ll need to re-upload the audio file.'}
             </p>
 
             <div className="flex gap-3">
@@ -2900,50 +4755,61 @@ const App: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 p-6 flex flex-col items-center relative z-10">
+      <main className="flex-1 p-3 sm:p-6 flex flex-col items-center relative z-10">
 
       {/* Upload Screen - Second Light OS Glass Card */}
       {appState === AppState.IDLE && activeMode === 'SINGLE' && (
-        <div className="mt-20 w-full max-w-4xl">
+        <div className="mt-10 sm:mt-20 w-full max-w-4xl">
           <section className="mb-12 text-center">
-            <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.04em] text-slate-100 leading-[0.95]">
-              Mixes that think. Masters that feel.
+            <h1 className="text-4xl sm:text-5xl md:text-7xl font-semibold tracking-[-0.04em] text-slate-100 leading-[0.95]">
+              Make your song sound finished.
             </h1>
             <p className="mt-4 text-base md:text-lg text-slate-400 font-medium">
-              Engineered with measurable human intent.
+              Add your song. We make it loud, clean and ready to release.
             </p>
-            <div className="mt-7 flex items-center justify-center gap-3 md:gap-4 text-[11px] md:text-xs uppercase tracking-[0.22em] text-slate-500">
-              <span>Analyze your track.</span>
+            <div className="mt-7 flex items-center justify-center gap-3 md:gap-4 text-sm text-slate-500">
+              <span>Add your song</span>
               <span className="text-slate-700">•</span>
-              <span>See the delta.</span>
+              <span>Pick a result</span>
               <span className="text-slate-700">•</span>
-              <span>Master with intent.</span>
+              <span>Download it</span>
             </div>
           </section>
-          <label className="relative cursor-pointer group block">
+          <label id="studio-upload-card" data-testid="studio-upload-card" className="relative cursor-pointer group block" title="Drop your song here, or tap to choose it.">
             {/* Glass card */}
-            <div className="relative bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-3xl p-16 border-[0.5px] border-orange-500/30 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] hover:border-orange-500/40 hover:shadow-[inset_4px_4px_12px_rgba(0,0,0,0.6),inset_-2px_-2px_8px_rgba(255,255,255,0.02)] hover:translate-y-[2px] active:shadow-[inset_6px_6px_16px_rgba(0,0,0,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.01)] active:translate-y-[4px] transition-all duration-200">
+            <div className="relative bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-3xl p-7 sm:p-10 md:p-16 border-[0.5px] border-orange-500/30 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] hover:border-orange-500/40 hover:shadow-[inset_4px_4px_12px_rgba(0,0,0,0.6),inset_-2px_-2px_8px_rgba(255,255,255,0.02)] active:shadow-[inset_6px_6px_16px_rgba(0,0,0,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.01)] active:translate-y-[4px] transition-all duration-200">
 
             <div className="relative z-10 text-center">
               {/* Icon */}
-              <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-slate-900 border border-orange-500/30 shadow-[inset_2px_2px_4px_#050710,inset_-2px_-2px_4px_#0f1828] flex items-center justify-center group-hover:translate-y-[2px] group-active:translate-y-[4px] transition-transform duration-200">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 mx-auto mb-6 rounded-2xl bg-slate-900 border border-orange-500/30 shadow-[inset_2px_2px_4px_#050710,inset_-2px_-2px_4px_#0f1828] flex items-center justify-center group-active:translate-y-[4px] transition-transform duration-200">
                 <svg className="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
                 </svg>
               </div>
 
-              <h2 className="text-2xl font-bold text-white mb-2">{i18nService.t('upload.title')}</h2>
-              <p className="text-sm text-slate-500">{i18nService.t('upload.description')}</p>
+              <h2 className="text-2xl font-bold text-white mb-2">
+                <span data-tour-target="studio-upload-title" className="inline-block">
+                  {t('upload.title')}
+                </span>
+              </h2>
+              <p className="text-sm text-slate-500">{t('upload.description')}</p>
 
               {/* Supported formats */}
-              <div className="mt-6 flex gap-2 justify-center">
+              <div className="mt-6 flex gap-2 justify-center flex-wrap">
                 {['WAV', 'MP3', 'FLAC', 'AIFF'].map(fmt => (
                   <span key={fmt} className="text-[10px] px-2 py-1 bg-white/5 rounded text-slate-500 border border-white/5 hover:border-orange-500/40 hover:text-orange-400 transition-all duration-300 cursor-default">{fmt}</span>
                 ))}
               </div>
             </div>
           </div>
-          <input type="file" onChange={handleFileUpload} className="hidden" accept="audio/*" />
+          <input
+            data-testid="single-upload-input"
+            type="file"
+            multiple
+            onChange={handleFileUpload}
+            className="hidden"
+            accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.flac,.aiff,.aif,.ogg,.caf,.alac,.json,.esl-session.json,.esl-recovery.json"
+          />
         </label>
 
         <div className="mt-5 flex items-center justify-center">
@@ -2957,92 +4823,92 @@ const App: React.FC = () => {
             }`}
           >
             <span className={`h-2.5 w-2.5 rounded-full ${addNextUploadToAlbum ? 'bg-emerald-300' : 'bg-slate-500'}`} />
-            Add This Upload To Album
+            This song is part of an album
           </button>
         </div>
 
-        <div className="mt-8 flex justify-center">
-          <p className="text-xs text-slate-500 tracking-wide">
-            Powered by IntentCore™
-          </p>
-        </div>
-
         <section className="mt-12 grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-slate-500">Step 01</p>
-            <h3 className="mt-2 text-lg font-semibold text-slate-100">Analyze</h3>
-            <p className="mt-2 text-sm text-slate-400">Read loudness, dynamics, spectral balance, and transient behavior in seconds.</p>
+          <article id="studio-analysis-card" className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5">
+            <p className="text-sm font-semibold text-orange-300">1</p>
+            <h3 className="mt-1 text-lg font-semibold text-slate-100">Add your song</h3>
+            <p className="mt-2 text-sm text-slate-400">Drop in a finished song. Your original file is never changed.</p>
+          </article>
+          <article id="studio-processing-card" className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5">
+            <p className="text-sm font-semibold text-orange-300">2</p>
+            <h3 className="mt-1 text-lg font-semibold text-slate-100">Pick a result</h3>
+            <p className="mt-2 text-sm text-slate-400">Choose one button. For example, "Get it ready to release" or "Make it loud and radio-ready".</p>
           </article>
           <article className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-slate-500">Step 02</p>
-            <h3 className="mt-2 text-lg font-semibold text-slate-100">Feel the AI Boost</h3>
-            <p className="mt-2 text-sm text-slate-400">See your Match Score and the extra magic the engine can safely add.</p>
+            <p className="text-sm font-semibold text-orange-300">3</p>
+            <h3 className="mt-1 text-lg font-semibold text-slate-100">Listen and download</h3>
+            <p className="mt-2 text-sm text-slate-400">Press Play to hear it. Switch A/B to compare with your original. Then press Download your song.</p>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-5">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-slate-500">Step 03</p>
-            <h3 className="mt-2 text-lg font-semibold text-slate-100">Master with Intent</h3>
-            <p className="mt-2 text-sm text-slate-400">Apply only what helps. Quality gates block harmful moves before they touch your final.</p>
-          </article>
-        </section>
-
-        <section className="mt-6 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.03] p-6 md:p-7">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-orange-400/90">Why Echo Sound Lab</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-100">Intent-Measured Mastering</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-400">
-                ESL is engineered to preserve dynamics, expose measurable change, and keep artists in control of every meaningful decision.
-              </p>
-            </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Telemetry</p>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-100 break-words">Match Score + AI Boost</p>
-              </div>
-              <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Safety</p>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-100 break-words">Punch Protection</p>
-              </div>
-              <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Control</p>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-100 break-words">Artist-Led Decisions</p>
-              </div>
-            </div>
-          </div>
         </section>
       </div>
       )}
 
       {/* Loading State - Second Light OS */}
-      {appState === AppState.LOADING && (
-        <div className="mt-20 bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl p-12 rounded-3xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
-          <div className="text-center">
-            <div className="relative w-16 h-16 mx-auto mb-6">
-              <div className="absolute inset-0 rounded-full border-2 border-amber-500/20" />
-              <div className="absolute inset-0 rounded-full border-2 border-t-amber-500 animate-spin" />
-              <div className="absolute inset-2 rounded-full bg-amber-500/10" />
-            </div>
-            <p className="text-white font-semibold">{i18nService.t('upload.analyzingAudio')}</p>
-            <p className="text-slate-500 text-sm mt-1">{i18nService.t('upload.extractingMetrics')}</p>
-          </div>
+      {isBooting && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-[#050505]">
+          <MachineBootSequence 
+            fileName={currentFileName || 'Audio Track'} 
+            onComplete={() => {
+              setIsBooting(false);
+              // Ensure we are in ready state if processing finished
+              // `audioMetrics` is not a binding in this scope; the processed
+              // metrics are what indicate processing has finished.
+              if (processedMetrics) setAppState(AppState.READY);
+            }} 
+          />
         </div>
       )}
 
       {/* Main Workspace - Second Light OS */}
-      {appState === AppState.READY && activeMode === 'SINGLE' && (
-        <div className="w-full max-w-7xl space-y-4 relative z-10">
+      {appState === AppState.READY && !isBooting && activeMode === 'SINGLE' && (
+        <SessionShell
+          friendlyMode={isFriendlyMode}
+          downloadAction={(hasAppliedChanges || timelineActionHistory.length > 0) ? { onDownload: () => { void handleTimelineExportOffline(); }, busy: isTimelineExporting } : null}
+          serviceTemplateBar={{
+            templates: serviceTemplates,
+            isBusy: isApplyingServiceTemplate || isTimelineDispatching,
+            onApplyTemplate: handleApplyServiceTemplate,
+          }}
+          workspace={
+            <>
+          
+          <div className="mb-6">
+            <div className="flex justify-center gap-2 bg-slate-950/80 p-1.5 rounded-full border border-slate-800/50 shadow-[inset_2px_2px_4px_#000000,inset_-2px_-2px_4px_#0a0c12] mx-auto max-w-fit">
+              {(['tape', 'rack', 'diagnostics'] as const).map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveRackTab(tab)}
+                  className={`px-8 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-200 ${
+                    activeRackTab === tab
+                      ? 'bg-slate-900 text-orange-400 shadow-[inset_3px_3px_6px_#050710,inset_-3px_-3px_6px_#0f1828] border border-orange-500/30'
+                      : 'bg-transparent text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  {tab === 'tape' ? 'TAPE' : tab === 'rack' ? 'HARDWARE RACK' : 'DIAGNOSTICS'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: activeRackTab === 'tape' ? 'block' : 'none' }} className="w-full">
+
           {/* Visualizer Module */}
           <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
             {/* Module Header */}
             <div className="px-5 py-3 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-amber-500" />
-                <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">{i18nService.t('waveform')}</span>
+                <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">{t('waveform')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handlePlayRawAudio}
                   disabled={!originalBuffer}
+                  title={!originalBuffer ? 'Load audio first to audition the raw file.' : 'Listen to the original unprocessed audio.'}
                   className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                     !originalBuffer
                       ? 'bg-white/5 text-slate-600 border border-white/5 cursor-not-allowed opacity-50'
@@ -3052,8 +4918,10 @@ const App: React.FC = () => {
                   RAW
                 </button>
                 <button
+                  data-tour-target="studio-ab-toggle"
                   onClick={handleToggleAB}
                   disabled={!hasAppliedChanges}
+                  title={!hasAppliedChanges ? 'Apply a change first to compare original vs processed.' : 'Toggle original vs processed audio.'}
                   className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                     !hasAppliedChanges
                       ? 'bg-white/5 text-slate-600 border border-white/5 cursor-not-allowed opacity-50'
@@ -3062,13 +4930,13 @@ const App: React.FC = () => {
                         : 'bg-white/5 text-slate-500 border border-white/5 hover:border-white/10'
                   }`}
                 >
-                  {!hasAppliedChanges ? i18nService.t('ab.noChanges') : isAbComparing ? i18nService.t('ab.original') : i18nService.t('ab.processed')}
+                  {!hasAppliedChanges ? t('ab.noChanges') : isAbComparing ? t('ab.original') : t('ab.processed')}
                 </button>
               </div>
             </div>
 
             {/* Visualizer Content */}
-            <div className="p-5">
+            <div className="p-5 relative">
               <Visualizer
                 isPlaying={isPlaying}
                 currentTime={currentPlayheadSeconds}
@@ -3076,10 +4944,25 @@ const App: React.FC = () => {
                 onSeek={(time) => audioEngine.seek(time)}
                 onPlayheadUpdate={setCurrentPlayheadSeconds}
               />
+              <AudioResumeGuard
+                contextState={audioContextState}
+                playIntent={playIntent}
+                isPlaying={isPlaying}
+                onCancel={() => requestStopPlayback()}
+                onResume={async () => {
+                  // Explicit user gesture recovery (iOS/Safari).
+                  try {
+                    await audioEngine.getAudioContext().resume();
+                  } catch (error) {
+                    console.warn('[App] AudioContext.resume() failed', error);
+                  }
+                  await requestStartPlayback();
+                }}
+              />
             </div>
 
             {/* Compact LUFS Stats Bar */}
-            <div className="px-5 pb-4 flex items-center justify-between gap-4 text-xs">
+            <div className="px-5 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div className="flex items-center gap-1">
                 <span className="text-slate-500 font-bold uppercase">LUFS:</span>
                 <span className="font-mono font-bold text-orange-400">{originalMetrics?.lufs?.integrated.toFixed(1) || '--'}</span>
@@ -3094,6 +4977,10 @@ const App: React.FC = () => {
               </div>
             </div>
           </div>
+
+          
+          </div>
+          <div style={{ display: activeRackTab === 'diagnostics' ? 'block' : 'none' }} className="w-full space-y-6">
 
           {/* Sonic Analysis - Above Advanced Tools */}
           <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden p-5">
@@ -3126,6 +5013,7 @@ const App: React.FC = () => {
             </div>
           </div>
 
+          {!isFriendlyMode && (
           <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
@@ -3183,187 +5071,506 @@ const App: React.FC = () => {
               />
             </div>
           </div>
+          )}
 
-          {/* Listening Pass Card - Phase 4 */}
-          <ListeningPassCard
-            listeningPassData={listeningPassData}
-            llmGuidance={llmGuidance}
-          />
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <ListeningPassCard
+                listeningPassData={listeningPassData}
+                llmGuidance={llmGuidance}
+              />
+            </Suspense>
+          )}
 
           {/* AI Recommendations Panel - Full Width */}
           <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
-            <AnalysisPanel
-              engineMode={engineMode}
-              analysisResult={analysisResult}
-              onReferenceUpload={handleReferenceUpload}
-              referenceMetrics={referenceTrack?.metrics || null}
-              referenceTrack={referenceTrack}
-              onClearReference={handleClearReference}
-              isLoadingReference={isLoadingReference}
-              onApplySuggestions={handleApplySuggestions}
-              onImproveMyMix={handleImproveMyMix}
-              onToggleSuggestion={handleToggleSuggestion}
-              appliedSuggestionIds={appliedSuggestionIds}
-              isProcessing={showProcessingOverlay}
-              applySuggestionsError={applySuggestionsError}
-              selectedSuggestionCount={selectedSuggestionCount}
-              mixReadiness="in_progress"
-              onRequestAIAnalysis={handleRequestAIAnalysis}
-              echoReportStatus={echoReportStatus}
-              onRemoveAppliedSuggestion={handleRemoveAppliedSuggestion}
-              onAutoMix={handleAutoMix}
-              onCancelAutoMix={handleCancelAutoMix}
-              isAutoMixing={isAutoMixing}
-              autoMixProgress={autoMixProgress}
-              autoMixError={autoMixError}
-              autoMixMode={autoMixMode}
-              onFullStudioAutoMix={handleFullStudioAutoMix}
-              fullStudioStatus={fullStudioStatus}
-              shadowDelta={displayTelemetry?.shadowDelta}
-              quantumConfidence={displayTelemetry?.quantumConfidence}
-              quantumScore={displayTelemetry?.quantumScore}
-              classicalScore={displayTelemetry?.classicalScore}
-              humanIntentIndex={displayTelemetry?.humanIntentIndex}
-              intentCoreActive={displayTelemetry?.intentCoreActive}
-              preservationMode={preservationMode}
-              onPreservationModeChange={setPreservationMode}
-              engineVerdict={latestEngineVerdict}
-              engineVerdictReason={latestEngineVerdictReason}
-              debugTelemetry={debugTelemetry}
-            />
-          </div>
-
-          {/* Echo Report Panel */}
-          <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
-            <EchoReportPanel
-              echoReport={echoReport}
-              onApplyEchoAction={handleApplyEchoAction}
-              isProcessing={showProcessingOverlay}
-              echoActionStatus={echoActionStatus}
-              echoActionError={echoActionError}
-              revisionLog={revisionLog}
-              onRevertRevision={async () => {}}
-              onShowRevisionLogModal={() => {}}
-              echoReportStatus={echoReportStatus}
-              onRetryEchoReport={handleGenerateEchoReport}
-              onShowSystemCheck={() => {}}
-              onCopyDebugLog={async () => {}}
-              referenceTrackName={referenceTrack?.name}
-              // V.E.N.U.M. props
-              beforeMetrics={originalMetrics}
-              afterMetrics={processedMetrics}
-              trackName={currentFileName}
-              processedConfig={currentConfig}
-            />
-          </div>
-
-          {/* Processing Controls - Below Echo Report */}
-          {originalMetrics && (
-            <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
-              <ProcessingPanel
+            <Suspense fallback={shellFallback}>
+              <AnalysisPanel
+                engineMode={engineMode}
+                analysisResult={analysisResult}
+                onReferenceUpload={handleReferenceUpload}
+                referenceMetrics={referenceTrack?.metrics || null}
+                referenceTrack={referenceTrack}
                 originalMetrics={originalMetrics}
                 processedMetrics={processedMetrics}
-                onCommit={handleCommit}
-                onConfigChange={handleConfigChange}
-                onUserInteraction={() => {
-                  hasUserInitiatedProcessingRef.current = true;
-                }}
-                isCommitting={isCommitting}
-                echoReport={echoReport}
-                onToggleAB={handleToggleAB}
-                isAbComparing={isAbComparing}
-                isPlaying={isPlaying}
-                onTogglePlayback={handleTogglePlayback}
-                onExportComplete={() => setShowExportSharePrompt(true)}
-                hasAppliedChanges={hasAppliedChanges}
-                abLabel={abPanelLabel}
-                abDisabled={abDisabled}
-                eqSettings={eqSettings}
-                setEqSettings={setEqSettings}
-                dynamicEq={dynamicEq}
-                setDynamicEq={setDynamicEq}
+                currentConfig={currentConfig}
+                onClearReference={handleClearReference}
+                isLoadingReference={isLoadingReference}
+                onApplySuggestions={handleApplySuggestions}
+                onImproveMyMix={handleImproveMyMix}
+                onToggleSuggestion={handleToggleSuggestion}
+                appliedSuggestionIds={appliedSuggestionIds}
+                isProcessing={showProcessingOverlay}
+                applySuggestionsError={applySuggestionsError}
+                selectedSuggestionCount={selectedSuggestionCount}
+                mixReadiness="in_progress"
+                onRequestAIAnalysis={handleRequestAIAnalysis}
+                echoReportStatus={echoReportStatus}
+                onRemoveAppliedSuggestion={handleRemoveAppliedSuggestion}
+                onAutoMix={handleAutoMix}
+                onCancelAutoMix={handleCancelAutoMix}
+                isAutoMixing={isAutoMixing}
+                autoMixProgress={autoMixProgress}
+                autoMixError={autoMixError}
+                autoMixMode={autoMixMode}
+                onFullStudioAutoMix={handleFullStudioAutoMix}
+                fullStudioStatus={fullStudioStatus}
+                shadowDelta={displayTelemetry?.shadowDelta}
+                quantumConfidence={displayTelemetry?.quantumConfidence}
+                quantumScore={displayTelemetry?.quantumScore}
+                classicalScore={displayTelemetry?.classicalScore}
+                humanIntentIndex={displayTelemetry?.humanIntentIndex}
+                intentCoreActive={displayTelemetry?.intentCoreActive}
+                preservationMode={preservationMode}
+                onPreservationModeChange={setPreservationMode}
+                engineVerdict={latestEngineVerdict}
+                engineVerdictReason={latestEngineVerdictReason}
+                debugTelemetry={debugTelemetry}
+                albumAuthorityAnalysis={albumAuthorityAnalysis}
+                referenceDeltaAnalysis={referenceDeltaAnalysis}
+                sessionFinishAuthorityAnalysis={sessionFinishAuthorityAnalysis}
+                finishLoopAnalysis={finishLoopAnalysis}
+                batchState={batchState}
+                cohesionTracks={cohesionTracks}
+                albumBatchPlan={albumBatchPlan}
+                albumCohesionProfile={batchState.profile}
+                snapshotABActive={snapshotABActive}
+                onQueueAlbumFinish={handleHarmonizeAlbum}
+                onExportCurrentMasterWav={() => void handleExportCurrentMaster('wav')}
+                onExportCurrentMasterMp3={() => void handleExportCurrentMaster('mp3')}
+                onExportAltLoudnessVariants={() => void handleExportAltLoudnessVariants()}
+                onExportComplianceReport={handleExportComplianceReport}
               />
+            </Suspense>
+          </div>
+
+          {/* Collaboration — invite team members, share projects */}
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <CollaborationPanel
+                projectId="current-session"
+                userId="user-current"
+                isOwner={true}
+              />
+            </Suspense>
+          )}
+
+          
+          </div>
+          <div style={{ display: activeRackTab === 'rack' ? 'block' : 'none' }} className="w-full space-y-6">
+
+          {/* Beat Creation Studio — build backing tracks from loop library */}
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <BeatCreationPanel
+                vocalBpm={beatBpm || 95}
+                onBeatCreated={(beatFile) => {
+                  // User created a beat, offer to mix with vocal
+                  showNotification('Beat created! Drop it into Mix Combiner with your vocal to bounce the full mix.', 'success', 5000);
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Drum Machine — 16-step sequencer */}
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <DrumMachinePanel
+                vocalBpm={beatBpm || 95}
+                onBeatCreated={(beatFile) => {
+                  showNotification('Drums created! Combine with your beat and vocal in Mix Combiner.', 'success', 5000);
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Mix Combiner — vocal + beat → mastered stereo bounce */}
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <MixCombinerPanel
+                onMixComplete={(buffer) => {
+                  // Load the mix result as the main working buffer for platform export
+                  setMasteredBuffer(buffer);
+                  showNotification('Mix complete — now use Platform Export Suite below to deliver to all platforms', 'success', 4000);
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Vocal Chain Controls — process raw vocals with artist-style presets */}
+          {!isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <VocalChainControlsPanel />
+            </Suspense>
+          )}
+
+          {!isFriendlyMode && (
+            <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden p-1">
+              <Suspense fallback={shellFallback}>
+                <EngineerStylePanel
+                  audioBuffer={originalBuffer}
+                  onApplyStyle={handleApplyEngineerStyle}
+                  isProcessing={showProcessingOverlay}
+                />
+              </Suspense>
             </div>
           )}
 
-        </div>
+          {!isFriendlyMode && (
+            <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
+              <Suspense fallback={shellFallback}>
+                <EchoReportPanel
+                  echoReport={echoReport}
+                  onApplyEchoAction={handleApplyEchoAction}
+                  isProcessing={showProcessingOverlay}
+                  echoActionStatus={echoActionStatus}
+                  echoActionError={echoActionError}
+                  revisionLog={revisionLog}
+                  onRevertRevision={async () => {}}
+                  onShowRevisionLogModal={() => {}}
+                  echoReportStatus={echoReportStatus}
+                  onRetryEchoReport={handleGenerateEchoReport}
+                  onShowSystemCheck={() => {}}
+                  onCopyDebugLog={async () => {}}
+                  referenceTrackName={referenceTrack?.name}
+                  beforeMetrics={originalMetrics}
+                  afterMetrics={processedMetrics}
+                  trackName={currentFileName}
+                  processedConfig={currentConfig}
+                />
+              </Suspense>
+            </div>
+          )}
+
+          {/* Industry Benchmark Panel — how does this mix stack up against famous releases? */}
+          {originalMetrics && !isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <IndustryBenchmarkPanel
+                metrics={processedMetrics ?? originalMetrics}
+                lufs={(processedMetrics ?? originalMetrics).lufs?.integrated ?? null}
+                genre={detectedGenre}
+                stereoWidth={((processedMetrics ?? originalMetrics).advancedMetrics?.stereoWidth ?? 55) / 100}
+              />
+            </Suspense>
+          )}
+
+          {/* Voice Intel Card — vocal analysis results + auto-applied DSP config */}
+          {vocalAnalysisResult && !isFriendlyMode && (
+            <React.Suspense fallback={null}>
+              {React.createElement(
+                React.lazy(() => import('./components/VoiceIntelCard').then(m => ({ default: m.VoiceIntelCard }))),
+                {
+                  analysis: vocalAnalysisResult,
+                  isApplied: vocalAnalysisApplied,
+                  onApply: () => {
+                    if (vocalAnalysisResult?.config) {
+                      setCurrentConfig(vocalAnalysisResult.config);
+                      audioEngine.applyProcessingConfig(vocalAnalysisResult.config);
+                      setVocalAnalysisApplied(true);
+                    }
+                  },
+                  onDismiss: () => setVocalAnalysisResult(null),
+                }
+              )}
+            </React.Suspense>
+          )}
+
+          {/* Reference Compare Panel — load a reference track to see spectral + FX delta */}
+          {originalMetrics && !isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <ReferenceComparePanel
+                userBuffer={audioEngine.getProcessedBuffer() ?? originalBuffer}
+                onApplyConfig={(config, explanations) => {
+                  setCurrentConfig(prev => ({ ...prev, ...config }));
+                  audioEngine.applyProcessingConfig(config);
+                  showNotification(
+                    `Reference FX applied — ${explanations[0] ?? 'config updated'}`,
+                    'success',
+                    3000,
+                  );
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Grammy Master Panel — below Echo Report, full mastering chain */}
+          {originalMetrics && !isFriendlyMode && (
+            <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,191,36,0.12)] transition-shadow duration-300 overflow-hidden">
+              <Suspense fallback={shellFallback}>
+                <GrammyMasterPanel
+                  audioBuffer={audioEngine.getProcessedBuffer() ?? originalBuffer}
+                  originalMetrics={originalMetrics}
+                  isProcessing={showProcessingOverlay}
+                  detectedGenre={detectedGenre}
+                  onMasterComplete={(masteredArrayBuffer, grammyResult) => {
+                    void (async () => {
+                      try {
+                        const ctx = new AudioContext();
+                        const decoded = await ctx.decodeAudioData(masteredArrayBuffer.slice(0));
+                        setMasteredBuffer(decoded);
+                        // Build Mix Intelligence data from all pipeline results
+                        const { lufsMeteringService } = await import('./services/lufsMetering');
+                        const mastLufs = await lufsMeteringService.calculateIntegratedLUFS(decoded);
+                        setMixIntelData({
+                          fileName: currentFileName ?? undefined,
+                          genre: detectedGenre,
+                          vocalAnalysis: vocalAnalysisResult,
+                          grammyResult,
+                          masteredLufs: mastLufs,
+                          originalLufs: originalMetrics?.integratedLufs ?? null,
+                          processedAt: new Date(),
+                        });
+                        setShowMixIntel(true);
+                        // Build mastering certificate
+                        const gradeStr = grammyResult?.gradeLabel ?? '';
+                        const GRADE_EMOJIS: Record<string, string> = {
+                          Platinum: '💿', Gold: '🥇', 'A+': '⭐', A: '🎖',
+                          'B+': '🎵', B: '🎤', C: '🎙',
+                        };
+                        const emoji = Object.entries(GRADE_EMOJIS).find(([k]) => gradeStr.includes(k))?.[1] ?? '🎛';
+                        setCertificateData({
+                          trackName: currentFileName ?? 'Untitled',
+                          gradeLabel: gradeStr || 'Mastered',
+                          gradeEmoji: emoji,
+                          lufs: mastLufs,
+                          truePeak: grammyResult?.metrics?.truePeakDbfs,
+                          genre: detectedGenre ?? undefined,
+                          engine: (grammyResult as unknown as { __engine?: 'python' | 'browser' }).__engine ?? 'browser',
+                          date: new Date(),
+                          dynamicRange: grammyResult?.metrics?.lra,
+                        });
+                        setShowCertificate(true);
+                      } catch {
+                        setMasteredBuffer(audioEngine.getProcessedBuffer() ?? originalBuffer);
+                      }
+                    })();
+                  }}
+                />
+              </Suspense>
+            </div>
+          )}
+
+          {/* Mastering Certificate — shareable visual grade card */}
+          {showCertificate && certificateData && !isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <MasteringCertificate
+                data={certificateData}
+                onClose={() => setShowCertificate(false)}
+              />
+            </Suspense>
+          )}
+
+          {/* Mix Intelligence Report — synthesizes all analysis + Grammy result */}
+          {showMixIntel && mixIntelData && !isFriendlyMode && (
+            <Suspense fallback={shellFallback}>
+              <MixIntelligenceReport
+                data={mixIntelData}
+                onClose={() => setShowMixIntel(false)}
+                onExport={() => {
+                  document.querySelector('[data-platform-export]')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Platform Export Suite — appears after Grammy mastering completes */}
+          {masteredBuffer && !isFriendlyMode && (
+            <div data-platform-export>
+              <Suspense fallback={shellFallback}>
+                <PlatformExportPanel
+                  masterBuffer={masteredBuffer}
+                  fileName={currentFileName ?? 'master.wav'}
+                />
+              </Suspense>
+            </div>
+          )}
+
+          {/* Processing Controls - Below Grammy Master */}
+          {originalMetrics && !isFriendlyMode && (
+            <div className="bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_50px_rgba(251,146,60,0.08)] transition-shadow duration-300 overflow-hidden">
+              <Suspense fallback={shellFallback}>
+                <ProcessingPanel
+                  originalMetrics={originalMetrics}
+                  processedMetrics={processedMetrics}
+                  onCommit={handleCommit}
+                  onConfigChange={handleConfigChange}
+                  onUserInteraction={() => {
+                    hasUserInitiatedProcessingRef.current = true;
+                  }}
+                  isCommitting={isCommitting}
+                  echoReport={echoReport}
+                  onToggleAB={handleToggleAB}
+                  isAbComparing={isAbComparing}
+                  isPlaying={isPlaying}
+                  onTogglePlayback={handleTogglePlayback}
+                  onExportComplete={() => setShowExportSharePrompt(true)}
+                  hasAppliedChanges={hasAppliedChanges}
+                  abLabel={abPanelLabel}
+                  abDisabled={abDisabled}
+                  eqSettings={eqSettings}
+                  setEqSettings={setEqSettings}
+                  dynamicEq={dynamicEq}
+                  setDynamicEq={setDynamicEq}
+                />
+              </Suspense>
+            </div>
+          )}
+
+            </div>
+            </>
+          }
+          timelineShell={
+            appState === AppState.READY ? (
+              !studioEngine.isReady ? studioEngineFallback : (
+              <Suspense fallback={shellFallback}>
+                <TimelineShell
+                  branchSelectorProps={{
+                    branches: timelineBranches,
+                    activeBranchId: activeTimelineBranchId,
+                    isBusy: isTimelineDispatching,
+                    onCheckout: handleTimelineCheckoutBranch,
+                    onOpenMerge: () => {
+                      setMergeError(null);
+                      setShowMergeModal(true);
+                    },
+                  }}
+                  branchComparePanelProps={{
+                    branches: timelineBranches,
+                    activeBranchId: activeTimelineBranchId,
+                    compareBranchId: null, // Hardcoded for now unless you have state for it
+                    activeState: timelineState,
+                    compareState: null,
+                    activeHash: timelineOutputHash,
+                    compareHash: null,
+                    onSelectCompareBranch: () => {}, // Provide real handler if available
+                  }}
+                  transportBarProps={{
+                    isPlaying: isTimelinePlaying,
+                    currentTimeSec: timelinePlayheadDisplaySec,
+                    durationSec: audioPlaybackEngine?.getDuration() ?? 0,
+                    isBusy: isTimelineDispatching,
+                    isExporting: isTimelineExporting,
+                    onPlay: () => {
+                      void handleTimelinePlay();
+                    },
+                    onPause: handleTimelinePause,
+                    onStop: handleTimelineStop,
+                    onSeek: handleTimelineSeek,
+                    onExportWav: () => {
+                      void handleTimelineExportOffline();
+                    },
+                  }}
+                  historyScrubberProps={{
+                    totalSteps: timelineActionHistory.length,
+                    currentIndex: timelineScrubIndex,
+                    currentHash: timelineHashHistory[timelineScrubIndex] || timelineOutputHash,
+                    isPreviewMode: isTimelinePreviewMode,
+                    canBranchFromState: isTimelinePreviewMode,
+                    isBusy: isTimelineDispatching,
+                    hydrationDurationMs: timelineHydrationMetrics?.durationMs,
+                    replayedActionCount: timelineHydrationMetrics?.replayedActionCount,
+                    fromSnapshotIndex: timelineHydrationMetrics?.fromSnapshotIndex,
+                    events: timelineProvenanceEvents,
+                    onChangeIndex: handleTimelineScrubChange,
+                    onJumpLatest: handleTimelineJumpLatest,
+                    onRestoreToIndex: handleTimelineRestoreToIndex,
+                    onBranchFromState: handleTimelineBranchFromState,
+                  }}
+                  timelineWorkspaceProps={{
+                    timelineState,
+                    outputStateHash: timelineOutputHash,
+                    isDispatching: isTimelineDispatching,
+                    isReadOnly: isTimelinePreviewMode || isTimelineDispatching,
+                    dispatchError: timelineDispatchError,
+                    onDispatchAction: handleTimelineDispatchAction,
+                    isGeneratingIntent: isTimelineIntentGenerating,
+                    onGenerateIntent: handleTimelineGenerateIntent,
+                    isTransportPlaying: isTimelinePlaying,
+                    getTransportPlayheadSeconds: getTimelinePlayheadSeconds,
+                    transportTick: timelineTransportTick,
+                  }}
+                />
+              </Suspense>
+              )
+            ) : null
+          }
+        />
       )}
 
       {/* Multi-Stem Mode */}
       {activeMode === 'MULTI' && (
         <div className="w-full max-w-6xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden">
-          <MultiStemWorkspace initialStems={generatedStems || undefined} />
+          <ErrorBoundary
+            title="Stems workspace hit an error."
+            onReset={() => setWorkspaceNonce((p) => ({ ...p, MULTI: p.MULTI + 1 }))}
+          >
+            <React.Suspense fallback={<div className="p-6 text-slate-400 text-sm">Loading Stems…</div>}>
+              <MultiStemWorkspace key={`multi-${workspaceNonce.MULTI}`} initialStems={generatedStems || undefined} />
+            </React.Suspense>
+          </ErrorBoundary>
         </div>
       )}
 
       {/* AI Studio Mode */}
       {activeMode === 'AI_STUDIO' && (
         <div className="w-full max-w-6xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden">
-          <AIStudio
-            onSongGenerated={handleSongGenerated}
-            onSongOpenSingleTrack={handleSongOpenSingleTrack}
-          />
+          <ErrorBoundary
+            title="AI Studio hit an error."
+            onReset={() => setWorkspaceNonce((p) => ({ ...p, AI_STUDIO: p.AI_STUDIO + 1 }))}
+          >
+            <React.Suspense fallback={<div className="p-6 text-slate-400 text-sm">Loading AI Studio…</div>}>
+              <AIStudio
+                key={`ai-${workspaceNonce.AI_STUDIO}`}
+                onSongGenerated={handleSongGenerated}
+                onSongOpenSingleTrack={handleSongOpenSingleTrack}
+                audioPlaybackEngine={audioPlaybackEngine}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         </div>
       )}
 
       {/* Video Engine Mode */}
+      {activeMode === 'CREATOR' && (
+        <React.Suspense fallback={<div className="flex items-center justify-center h-64 text-slate-500 text-sm">Loading Creator Mode...</div>}>
+          <CreatorMode />
+        </React.Suspense>
+      )}
+
       {activeMode === 'VIDEO' && (
         <div className="w-full max-w-6xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] backdrop-blur-xl rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden">
-          <VideoEngine />
+          <ErrorBoundary
+            title="Making the video hit a problem."
+            onReset={() => setWorkspaceNonce((p) => ({ ...p, VIDEO: p.VIDEO + 1 }))}
+          >
+            <React.Suspense fallback={<div className="p-6 text-slate-400 text-sm">Loading…</div>}>
+              <MakeVideo key={`video-${workspaceNonce.VIDEO}`} />
+            </React.Suspense>
+          </ErrorBoundary>
         </div>
       )}
 
       </main>
 
-      {showFriendlyTour && (
-        <div className="fixed right-6 top-24 z-[90] w-[340px] max-w-[90vw]">
-          <div className="bg-slate-900/95 backdrop-blur-xl border border-orange-500/20 rounded-2xl p-5 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-xs text-orange-300 uppercase tracking-wider font-bold">
-                Start Here · {friendlyTourStep + 1}/{friendlyTourSteps.length}
-              </div>
-              <button
-                onClick={dismissFriendlyTour}
-                className="text-slate-500 hover:text-slate-300 text-xs uppercase tracking-wider font-semibold"
-              >
-                Skip
-              </button>
-            </div>
-            <h4 className="text-lg font-bold text-white mb-2">
-              {friendlyTourSteps[friendlyTourStep]?.title}
-            </h4>
-            <p className="text-sm text-slate-400 mb-4">
-              {friendlyTourSteps[friendlyTourStep]?.body}
-            </p>
-            <div className="flex items-center justify-between">
-              <button
-                onClick={handleFriendlyTourBack}
-                disabled={friendlyTourStep === 0}
-                className={`text-xs uppercase tracking-wider font-semibold px-3 py-2 rounded-lg border ${
-                  friendlyTourStep === 0
-                    ? 'border-slate-800 text-slate-600 cursor-not-allowed'
-                    : 'border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'
-                }`}
-              >
-                Back
-              </button>
-              <button
-                onClick={handleFriendlyTourNext}
-                className="text-xs uppercase tracking-wider font-semibold px-4 py-2 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-[0_6px_16px_rgba(249,115,22,0.3)]"
-              >
-                {friendlyTourStep >= friendlyTourSteps.length - 1 ? 'Done' : 'Next'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <StudioCoachmarkTour
+        isVisible={showFriendlyTour}
+        stepIndex={friendlyTourStep}
+        steps={friendlyTourSteps}
+        onBack={handleFriendlyTourBack}
+        onNext={handleFriendlyTourNext}
+        onSkip={dismissFriendlyTour}
+      />
 
       <FeedbackButton onClick={() => {}} />
 
       {/* Mode Switcher - Always Visible */}
-      <div className="fixed bottom-6 left-6 z-50 flex gap-2 items-center">
+      <div
+        className="esl-floating-chrome fixed left-6 z-50 flex gap-2 items-center"
+        style={{ bottom: `calc(24px + var(--esl-safe-bottom, 0px) + ${cornerUiOffsetPx}px)` }}
+      >
         <div className="flex gap-3 items-center group/mode-switcher">
           <button
+            data-testid="engine-mode-toggle"
             onClick={() => {
               const newMode = engineMode === 'FRIENDLY' ? 'ADVANCED' : 'FRIENDLY';
               setEngineMode(newMode);
@@ -3387,15 +5594,15 @@ const App: React.FC = () => {
               <p className="text-xs text-slate-200 font-medium leading-relaxed">
                 {engineMode === 'FRIENDLY' ? (
                   <>
-                    <span className="font-bold text-blue-400">Friendly</span>
+                    <span className="font-bold text-blue-400">Simple</span>
                     <br />
-                    <span className="text-slate-400">Fix problems</span>
+                    <span className="text-slate-400">Fixes problems for you. Tap to switch to Pro.</span>
                   </>
                 ) : (
                   <>
-                    <span className="font-bold text-green-400">Advanced</span>
+                    <span className="font-bold text-green-400">Pro</span>
                     <br />
-                    <span className="text-slate-400">Fix + Add effects</span>
+                    <span className="text-slate-400">Fixes problems and adds effects. Tap to switch to Simple.</span>
                   </>
                 )}
               </p>
@@ -3403,14 +5610,15 @@ const App: React.FC = () => {
               <div className="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-slate-900/95 border-l border-t border-slate-700/50 rotate-45" />
             </div>
           </button>
-          <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
-            {engineMode === 'FRIENDLY' ? 'Friendly' : 'Advanced'} Mode
+          <div className="text-xs font-semibold text-slate-400">
+            {engineMode === 'FRIENDLY' ? 'Simple' : 'Pro'} mode
           </div>
         </div>
 
         {/* Advanced Tools Button (next to mode switcher on left) */}
         {appState !== AppState.IDLE && (
           <button
+            data-testid="advanced-tools-toggle"
             onClick={() => engineMode === 'ADVANCED' && setShowAdvancedTools(!showAdvancedTools)}
             disabled={engineMode === 'FRIENDLY'}
             className={`w-14 h-14 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03)] transition-all flex items-center justify-center group ${
@@ -3434,7 +5642,8 @@ const App: React.FC = () => {
       {appState !== AppState.IDLE && (
         <button
           onClick={() => setShowEchoChat(true)}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-slate-900 text-orange-400 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03),_0_0_20px_rgba(251,146,60,0.03)] hover:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.8),inset_-1px_-1px_3px_rgba(255,255,255,0.02),_0_0_25px_rgba(251,146,60,0.05)] hover:text-orange-300 active:shadow-[inset_3px_3px_8px_rgba(0,0,0,0.9)] active:translate-y-[1px] transition-all flex items-center justify-center group"
+          style={{ bottom: `calc(24px + var(--esl-safe-bottom, 0px) + ${cornerUiOffsetPx}px)` }}
+          className="esl-floating-chrome fixed right-6 z-50 w-14 h-14 bg-slate-900 text-orange-400 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03),_0_0_20px_rgba(251,146,60,0.03)] hover:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.8),inset_-1px_-1px_3px_rgba(255,255,255,0.02),_0_0_25px_rgba(251,146,60,0.05)] hover:text-orange-300 active:shadow-[inset_3px_3px_8px_rgba(0,0,0,0.9)] active:translate-y-[1px] transition-all flex items-center justify-center group"
           title="Open Echo Chat"
         >
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -3445,7 +5654,7 @@ const App: React.FC = () => {
 
       {/* Advanced Tools Modal */}
       {showAdvancedTools && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div data-testid="advanced-tools-modal" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-slate-900 rounded-3xl border border-slate-700/50 shadow-[8px_8px_24px_#000000,-4px_-4px_12px_#0f1828] w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
               <div className="flex items-center gap-3">
@@ -3460,6 +5669,7 @@ const App: React.FC = () => {
                 </div>
               </div>
               <button
+                data-testid="advanced-tools-close"
                 onClick={() => setShowAdvancedTools(false)}
                 className="w-8 h-8 rounded-lg bg-slate-800/50 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-all flex items-center justify-center"
               >
@@ -3468,16 +5678,45 @@ const App: React.FC = () => {
                 </svg>
               </button>
             </div>
-            <div className="flex-1 overflow-auto p-6">
-              <EnhancedControlPanel
-                onConfigApply={handleEnhancedConfigApply}
-                onPluginChange={handlePluginChange}
-                currentConfig={currentConfig}
-                eqSettings={eqSettings}
-                setEqSettings={setEqSettings}
-                dynamicEq={dynamicEq}
-                setDynamicEq={setDynamicEq}
-              />
+            <div className="flex-1 overflow-auto p-6 space-y-4">
+              <Suspense fallback={shellFallback}>
+                <EnhancedControlPanel
+                  onConfigApply={handleEnhancedConfigApply}
+                  onPluginChange={handlePluginChange}
+                  currentConfig={currentConfig}
+                  eqSettings={eqSettings}
+                  setEqSettings={setEqSettings}
+                  dynamicEq={dynamicEq}
+                  setDynamicEq={setDynamicEq}
+                />
+              </Suspense>
+
+              {/* Sprint 4A: MIDI Export */}
+              {appState === AppState.READY && (
+                <div className="pt-4 border-t border-white/10">
+                  <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Export</p>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={handleExportMIDI}
+                      className="px-4 py-2.5 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-300 font-semibold text-sm hover:bg-purple-500/25 transition-colors flex items-center gap-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                      </svg>
+                      Export MIDI
+                    </button>
+                    <button
+                      onClick={handleShareSession}
+                      className="px-4 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold text-sm hover:bg-cyan-500/25 transition-colors flex items-center gap-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                      </svg>
+                      Share Session
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -3512,14 +5751,42 @@ const App: React.FC = () => {
 
             {/* Chat Content */}
             <div className="flex-1 overflow-hidden">
-              <ChatInterface />
+              <Suspense fallback={shellFallback}>
+                <ChatInterface
+                  currentLufs={processedMetrics?.lufs?.integrated ?? null}
+                  currentTruePeak={processedMetrics?.lufs?.truePeak ?? null}
+                  currentTrackTitle={currentFileName ? currentFileName.replace(/\.[^/.]+$/, '') : null}
+                  currentPhase={appState}
+                  hasReference={!!referenceTrack}
+                  albumTrackCount={albumFiles?.length ?? null}
+                  eliteProfile={currentConfig?.eliteProfile ?? null}
+                  onRunAutoMix={handleAutoMix}
+                  onRunFullStudioAutoMix={handleFullStudioAutoMix}
+                  onUndo={() => {
+                    const entry = historyManager.undo();
+                    if (!entry) {
+                      showNotification('There is no earlier processing change to undo.', 'info', 2400);
+                      return false;
+                    }
+                    setCurrentConfig(entry.config);
+                    audioEngine.applyProcessingConfig(entry.config);
+                    showNotification('Restored the previous processing configuration.', 'success', 2400);
+                    return true;
+                  }}
+                  onExportMaster={handleExportCurrentMaster}
+                  onOpenAdvancedControls={() => {
+                    setShowEchoChat(false);
+                    setShowAdvancedTools(true);
+                  }}
+                />
+              </Suspense>
             </div>
           </div>
         </div>
       )}
 
       {/* Floating Controls (Play/Pause/AB) */}
-      {appState === AppState.READY && activeMode === 'SINGLE' && (
+      {appState === AppState.READY && !isBooting && activeMode === 'SINGLE' && (
         <FloatingControls
           isPlaying={isPlaying}
           onTogglePlayback={handleTogglePlayback}
@@ -3535,100 +5802,168 @@ const App: React.FC = () => {
       )}
 
       {/* Floating version badge - Second Light OS */}
-      <div className="fixed bottom-4 right-4 flex items-center gap-2 backdrop-blur-xl bg-black/60 px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-white/5">
+      <div className="esl-floating-chrome fixed bottom-4 right-4 flex items-center gap-2 backdrop-blur-xl bg-black/60 px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-white/5">
         <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
         Second Light OS
       </div>
 
-      {/* V.E.N.U.M. Export Share Prompt */}
-      {showExportSharePrompt && (
-        <div className="fixed bottom-20 right-4 z-50 max-w-sm animate-in slide-in-from-right">
-          <NudgeBanner
-            text="Master exported! Create a share card to flex your work?"
-            actionLabel="Create Card"
-            onAction={async () => {
-              setShowExportSharePrompt(false);
-              if (processedMetrics) {
-                try {
-                  const options: GenerateEchoReportCardOptions = {
-                    trackName: currentFileName || 'Mastered Track',
-                    report: echoReport || undefined,
-                    beforeMetrics: originalMetrics || undefined,
-                    afterMetrics: processedMetrics,
-                    lufs: processedMetrics.lufs?.integrated,
-                    dynamicRange: processedMetrics.crestFactor,
-                    verdict: echoReport?.verdict,
-                    improvementPercent: originalMetrics && processedMetrics
-                      ? Math.round(Math.abs((processedMetrics.lufs?.integrated || -14) - (originalMetrics.lufs?.integrated || -20)) * 10)
-                      : undefined,
-                    processedConfig: currentConfig, // Pass currentConfig here
-                  };
-                  const card = await generateEchoReportCard(options);
-                  setExportShareCard(card);
-                  setShowExportShareModal(true);
-                } catch (err) {
-                  console.error('Failed to generate share card:', err);
-                }
-              }
-            }}
-            onDismiss={() => setShowExportSharePrompt(false)}
-          />
+      {latestExportVerification && (
+        <div className="fixed right-4 bottom-16 z-[70] w-[360px] max-w-[92vw] rounded-2xl border border-emerald-400/30 bg-slate-950/95 p-4 shadow-[0_12px_28px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-emerald-300">Cryptographic Provenance Verified</p>
+              <h4 className="mt-1 text-sm font-semibold text-white">Signed by Echo Sound Lab</h4>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLatestExportVerification(null)}
+              className="text-[10px] uppercase tracking-wider text-slate-400 hover:text-white"
+            >
+              Close
+            </button>
+          </div>
+          <div className="mt-3 space-y-1.5 rounded-xl border border-white/10 bg-white/5 p-3 text-[11px]">
+            <p className="text-slate-300">
+              <span className="text-slate-500 uppercase tracking-[0.12em] mr-2">File</span>
+              {latestExportVerification.fileName}
+            </p>
+            <p className="text-slate-300 font-mono break-all">
+              <span className="text-slate-500 uppercase tracking-[0.12em] mr-2 font-sans">Hash</span>
+              {latestExportVerification.manifestHash.slice(0, 16)}…{latestExportVerification.manifestHash.slice(-8)}
+            </p>
+            <p className="text-slate-300 font-mono break-all">
+              <span className="text-slate-500 uppercase tracking-[0.12em] mr-2 font-sans">Seal</span>
+              {latestExportVerification.signature.slice(0, 16)}…
+            </p>
+            <p className="text-slate-500">
+              Signed {new Date(latestExportVerification.signedAt).toLocaleTimeString()}
+            </p>
+          </div>
         </div>
       )}
 
-      {/* V.E.N.U.M. Export Share Modal */}
-      {showExportShareModal && exportShareCard && (
-        <ShareableCardModal
-          card={exportShareCard}
-          onClose={() => {
-            setShowExportShareModal(false); // Corrected: was setShowShareModal
+      <ExportShell
+        nudgeBannerProps={showExportSharePrompt ? {
+          text: 'Master exported! Create a share card to flex your work?',
+          actionLabel: 'Create Card',
+          onAction: async () => {
+            setShowExportSharePrompt(false);
+            if (processedMetrics) {
+              try {
+                const options: GenerateEchoReportCardOptions = {
+                  trackName: currentFileName || 'Mastered Track',
+                  report: echoReport || undefined,
+                  beforeMetrics: originalMetrics || undefined,
+                  afterMetrics: processedMetrics,
+                  lufs: processedMetrics.lufs?.integrated,
+                  dynamicRange: processedMetrics.crestFactor,
+                  verdict: echoReport?.verdict,
+                  improvementPercent: originalMetrics && processedMetrics
+                    ? Math.round(Math.abs((processedMetrics.lufs?.integrated || -14) - (originalMetrics.lufs?.integrated || -20)) * 10)
+                    : undefined,
+                  processedConfig: currentConfig,
+                };
+                const card = await generateEchoReportCard(options);
+                setExportShareCard(card);
+                setShowExportShareModal(true);
+              } catch (err) {
+                console.error('Failed to generate share card:', err);
+              }
+            }
+          },
+          onDismiss: () => setShowExportSharePrompt(false),
+        } : null}
+        shareableCardModalProps={showExportShareModal && exportShareCard ? {
+          card: exportShareCard,
+          onClose: () => {
+            setShowExportShareModal(false);
             setExportShareCard(null);
-          }}
-          nudgeText="Show off those stats!"
-        />
+          },
+          nudgeText: 'Show off those stats!',
+        } : null}
+      />
+
+      {/* Evidence Lab */}
+      {showEvidenceLab && (
+        <div className="fixed inset-0 z-[100] bg-black overflow-y-auto">
+          <EvidenceDashboard onClose={() => setShowEvidenceLab(false)} />
+        </div>
       )}
 
       {/* Settings Panel */}
       {showSettings && (
-        <SettingsPanel
-          onClose={() => setShowSettings(false)}
-          engineMode={engineMode}
-          setEngineMode={setEngineMode}
-          onResetToOriginal={handleResetToOriginal}
-          appVersion={appVersion}
-          themeMode={themeMode}
-          setThemeMode={setThemeMode}
-          networkSettings={networkSettings}
-          setNetworkSettings={setNetworkSettings}
-        />
+        <Suspense fallback={null}>
+          <SettingsPanel
+            onClose={() => setShowSettings(false)}
+            engineMode={engineMode}
+            setEngineMode={setEngineMode}
+            onReplayFriendlyTour={handleReplayFriendlyTour}
+            accPolicyTemplate={accPolicyTemplate}
+            setAccPolicyTemplate={setAccPolicyTemplate}
+            onResetToOriginal={handleResetToOriginal}
+            appVersion={appVersion}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
+            networkSettings={networkSettings}
+            setNetworkSettings={setNetworkSettings}
+            onCopyDebugInfo={copyDebugInfo}
+            onShowEvidenceLab={() => {
+              setShowSettings(false);
+              setShowEvidenceLab(true);
+            }}
+            onClearDebugInfo={() => {
+              debugTelemetryService.clearErrors();
+              showNotification('Debug log cleared', 'success', 2000);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* History Timeline */}
       {showHistoryTimeline && (
-        <HistoryTimeline
-          isOpen={showHistoryTimeline}
-          onClose={() => setShowHistoryTimeline(false)}
-          onJumpToEntry={handleJumpToHistoryEntry}
-          onSetSnapshotA={handleSetSnapshotA}
-          onSetSnapshotB={handleSetSnapshotB}
-          snapshotAId={snapshotAId}
-          snapshotBId={snapshotBId}
-          snapshotALabel={snapshotALabel}
-          snapshotBLabel={snapshotBLabel}
-          snapshotABActive={snapshotABActive}
-          onClearSnapshotAB={handleClearSnapshotAB}
-        />
+        <Suspense fallback={null}>
+          <HistoryTimeline
+            isOpen={showHistoryTimeline}
+            onClose={() => setShowHistoryTimeline(false)}
+            onJumpToEntry={handleJumpToHistoryEntry}
+            onSetSnapshotA={handleSetSnapshotA}
+            onSetSnapshotB={handleSetSnapshotB}
+            snapshotAId={snapshotAId}
+            snapshotBId={snapshotBId}
+            snapshotALabel={snapshotALabel}
+            snapshotBLabel={snapshotBLabel}
+            snapshotABActive={snapshotABActive}
+            onClearSnapshotAB={handleClearSnapshotAB}
+          />
+        </Suspense>
       )}
 
-      {/* Capability ACC Modal (Phase 2.2.4) */}
-      <CapabilityACCModal
-        isOpen={showAccModal}
-        token={accToken}
-        reason={accReason}
-        onConfirm={handleAccConfirm}
-        onDismiss={handleAccDismiss}
-        isLoading={accIsLoading}
-      />
+      <Suspense fallback={null}>
+        <OrchestrationShell
+          mergeModalProps={{
+            isOpen: showMergeModal,
+            branches: timelineBranches,
+            defaultTargetBranchId: activeTimelineBranchId,
+            isMerging: isTimelineDispatching,
+            error: mergeError,
+            onClose: () => {
+              if (isTimelineDispatching) return;
+              setShowMergeModal(false);
+              setMergeError(null);
+            },
+            onMerge: handleTimelineMergeBranches,
+          }}
+          accModalProps={{
+            isOpen: showAccModal,
+            token: accToken,
+            reason: accReason,
+            onConfirm: handleAccConfirm,
+            onDismiss: handleAccDismiss,
+            isLoading: accIsLoading,
+          }}
+          proposalPanelProps={null /* Disabled per user request */}
+        />
+      </Suspense>
 
       {/* Notification System */}
       <NotificationManager
@@ -3636,23 +5971,24 @@ const App: React.FC = () => {
         onDismiss={dismissNotification}
       />
 
-      {/* Phase 2: APL ProposalPanel - Intelligence Feed Sidebar */}
-      {appState === AppState.READY && aplProposals.length > 0 && (
-        <APLProposalPanel
-          proposals={aplProposals}
-          isScanning={isAplScanning}
-          onApplyDirect={handleAplApplyDirect}
-          onAuthorizeGated={handleAplAuthorizeGated}
-        />
-      )}
-
       {/* Demo Dashboard (Ghost System Modal) */}
       {showDemoMode && (
-        <DemoDashboard
-          onClose={() => setShowDemoMode(false)}
-          demoDirector={demoDirector}
-        />
+        <Suspense fallback={null}>
+          <DemoDashboard onClose={() => setShowDemoMode(false)} />
+        </Suspense>
       )}
+
+      {/* Album Mode Phase 3 Wrapper */}
+      <AnimatePresence>
+        {albumFiles && (
+          <Suspense fallback={null}>
+            <AlbumModeRoute
+              initialFiles={albumFiles}
+              onExit={() => setAlbumFiles(null)}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
 
       </div>
     </CapabilityProvider>

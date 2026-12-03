@@ -90,6 +90,13 @@ export interface AAWorkOrder {
   // Governance (v1.1.0 - Collaborative Authority)
   riskLevel: RiskLevel;                          // LOW (1 sig) or HIGH (2 sigs) - determines quorum requirement
 
+  /**
+   * Optional provenance for the intelligence that produced this order (e.g. the
+   * APL proposal id, confidence and evidence). Carried for the audit trail;
+   * never consulted for authorization.
+   */
+  metadata?: Record<string, unknown>;
+
   // Audit Binding (REQUIRED - proof of authorization)
   audit: {
     auditId: string;                             // From Action Authority audit log
@@ -170,6 +177,18 @@ export function createWorkOrder(params: {
   contextId: string;
   sourceHash: string;
   forensic?: WorkOrderForensicMetadata;
+  /**
+   * Governance risk. Defaults to 'HIGH' when the caller does not state one.
+   *
+   * This was not settable and never set, so every work order carried
+   * `riskLevel: undefined`. QuorumGate reads `riskLevel === 'LOW' ? 1 : 2` and so
+   * failed closed, but LeasesGate reads `riskLevel === 'HIGH'` to reject
+   * risk-disallowed leases and therefore failed OPEN — that check was skipped
+   * for every order. Defaulting to 'HIGH' makes both gates strict unless a
+   * caller deliberately declares an action low risk.
+   */
+  riskLevel?: RiskLevel;
+  metadata?: Record<string, unknown>;
 }): AAWorkOrder {
   const workOrder: AAWorkOrder = {
     actionId: params.actionId,
@@ -177,6 +196,8 @@ export function createWorkOrder(params: {
     domain: params.domain,
     bridgeType: params.bridgeType,
     payload: params.payload,
+    riskLevel: params.riskLevel ?? 'HIGH',
+    metadata: params.metadata,
     audit: {
       auditId: params.auditId,
       contextHash: params.contextHash,

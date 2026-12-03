@@ -1,10 +1,10 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
     return {
+      base: './',
       server: {
         port: 3005,
         host: '0.0.0.0',
@@ -21,29 +21,21 @@ export default defineConfig(({ mode }) => {
         sourcemap: false,
         rollupOptions: {
           output: {
-            manualChunks: {
-              'vendor-react': ['react', 'react-dom'],
-              'vendor-motion': ['framer-motion'],
-              'vendor-ai': ['@google/genai'],
-              'vendor-audio': ['@webaudiomodules/api', '@webaudiomodules/sdk', '@breezystack/lamejs'],
-            },
+            // Let Vite handle chunking automatically to prevent load order issues
           },
         },
-      },
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.VITE_SUNO_API_KEY': JSON.stringify(env.VITE_SUNO_API_KEY),
-        'process.env.VITE_SUNO_API_URL': JSON.stringify(env.VITE_SUNO_API_URL),
-        'process.env.VITE_RATE_LIMIT_PER_DAY': JSON.stringify(env.VITE_RATE_LIMIT_PER_DAY)
       },
       resolve: {
         alias: {
           '@': path.resolve('.', './src'),
+          // Mirrors the tsconfig path mapping. Without it these bare specifiers
+          // resolve nowhere: they are not a package, and the tree lives outside
+          // src/. Kept in sync with tsconfig "paths".
+          'action-authority': path.resolve('.', './action-authority/src/action-authority'),
         }
       },
       optimizeDeps: {
-        exclude: ['@breezystack/lamejs', '@google/genai']
+        exclude: ['@breezystack/lamejs']
       }
     };
 });

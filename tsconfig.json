@@ -11,7 +11,9 @@
     ],
     "skipLibCheck": true,
     "types": [
-      "node"
+      "node",
+      "vite/client",
+      "vitest/globals"
     ],
     "moduleResolution": "bundler",
     "isolatedModules": true,
@@ -21,9 +23,31 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "action-authority/*": [
+        "./action-authority/src/action-authority/*"
       ]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "include": [
+    "src",
+    "electron",
+    "api",
+    "tests"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-electron",
+    "build",
+    "artifacts",
+    "public/artifacts",
+    "_ARCHIVE",
+    "archive",
+    "native/node_modules",
+    "**/*.test.js",
+    "**/__pycache__"
+  ]
 }

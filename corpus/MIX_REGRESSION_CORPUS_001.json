@@ -1,0 +1,163 @@
+{
+  "corpusId": "MIX_REGRESSION_CORPUS_001",
+  "frozenAt": "2026-09-10",
+  "frozenAtCommit": "607c424b",
+  "purpose": "Three real songs with known, documented source pairings. Every future mixing-architecture change reruns all three. A change that improves one song by regressing another is not an improvement.",
+  "rules": [
+    "Source pairs and duplicate exclusions are frozen. Changing them invalidates comparison against the baseline.",
+    "Originals are read-only. Working copies live in artifacts/real-session-gauntlet/workspace/<song>/source and are checksummed.",
+    "Session audio is never committed or transmitted. Only evidence is tracked.",
+    "Blind sets are never overwritten. A new decision engine produces a NEW set.",
+    "Human references are for evaluation only. Their parameter values are never copied into decisions."
+  ],
+  "songs": [
+    {
+      "id": "sunshine",
+      "title": "\"Sunshine.\" prod. puh-GEEZ",
+      "character": "clean rap vocal + beat built from stems",
+      "sessionPath": "/Users/DRA/Music/SESSIONS/\"Sunshine.\" prod. puh-GEEZ (with beat stems)",
+      "stemFolder": "Full Length Stems",
+      "alignment": "identical full-length export; mono stems 171.687687 s, stereo stems 171.688005 s",
+      "sampleRate": 44100,
+      "vocalStems": [
+        "\"itsjustdra\" (verse).wav",
+        "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+        "\"itsjustdra\" (Hook) - Double - L_1.wav",
+        "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+        "\"itsjustdra\" (Intro) - L_1.wav",
+        "\"itsjustdra\" (adlibs).wav"
+      ],
+      "beatStems": [
+        "sunshine grover washington jr.-you are the sunshine of my life_1.wav",
+        "sunshine 6-howdoyousay2-24b.1_1.wav",
+        "sunshine 4-RKU_LTIII_75_drum_loop_hats_lunardive-24b_1.wav",
+        "sunshine 3-RKU_LTIII_80_drum_loop_full_carryaway-24b_1.wav",
+        "sunshine 5-Boom Butter Kit-24b.wav",
+        "sunshine 2-RKU_LTIII_75_drum_loop_full_lunardive-24b_1.wav"
+      ],
+      "exclusions": [
+        {
+          "file": "\"itsjustdra\" (verse) - L_1.wav / - R_1.wav",
+          "reason": "near-identical export of the same verse performance as (verse).wav",
+          "evidence": "null residual only ~18.6 dB below source peak; levels -33.3 vs -33.4 dB mean, both max -9.2 dB",
+          "class": "NEAR_IDENTICAL_EXPORT"
+        },
+        {
+          "file": "\"itsjustdra\" (adlibs)_3.wav",
+          "reason": "near-identical export of the same adlib performance as (adlibs).wav",
+          "evidence": "null residual only ~9.5 dB below source peak",
+          "class": "NEAR_IDENTICAL_EXPORT"
+        },
+        {
+          "file": "L/R pairs collapsed to one file each",
+          "reason": "Hook Double, Hook High Tone and Intro exported as separate L and R files with byte-identical audio",
+          "evidence": "identical decoded-audio MD5 per pair",
+          "class": "EXACT_DUPLICATE"
+        },
+        {
+          "file": "sunshine 5-Boom Butter Kit-24b_1.wav / _3.wav",
+          "reason": "identical decoded audio to sunshine 5-Boom Butter Kit-24b.wav",
+          "evidence": "identical decoded-audio MD5",
+          "class": "EXACT_DUPLICATE"
+        }
+      ],
+      "humanReference": {
+        "file": "Bounces/\"Sunshine.\" (rough #2) prod. puh-GEEZ.wav",
+        "caveat": "different edit — 169.02 s against the stems' 171.69 s; a tonal/balance reference, NOT sample-aligned",
+        "status": "LEGITIMATE"
+      },
+      "baseline": {
+        "blindSetId": "sunshine-real-01",
+        "vocalLufs": -28.5, "beatLufs": -15.9, "relativeLu": -12.6,
+        "balanceNeededDb": 15.6, "balanceAppliedDb": 12.0, "balanceUnresolvedDb": 3.6,
+        "masterLufs": -14.06, "masterLra": 9.04, "truePeakDbtp": -1.0,
+        "crestChangeDb": -4.28, "beatClippingRuns": 439, "beatPeakDbfs": 3.99
+      }
+    },
+    {
+      "id": "latenite",
+      "title": "LateNite. feat. Kota Savia prod. Oliver Zhang",
+      "character": "melodic / R&B vocal + licensed mastered beat",
+      "sessionPath": "/Users/DRA/Music/SESSIONS/LateNite. feat. Kota Savia prod. Oliver Zhang",
+      "stemFolder": "Audio Files",
+      "alignment": "common zero origin; DRA vocals all exactly 133.000 s, beat 128.005215 s",
+      "sampleRate": 44100,
+      "vocalStems": [
+        "Verse_01.wav", "Hook_01.wav", "Sing_01.wav", "Sing Stack_01.wav",
+        "Sing Stack 2_01.wav", "Hook Stack_01.wav", "Hook Stack 2_01.wav"
+      ],
+      "beatStems": ["LateNite. - lucky - Oliver Zhang (wav license).wav"],
+      "exclusions": [
+        {
+          "file": "Kota Savia Vocal Stems+Reference/LD VOX_01.wav, Harm 1_01.wav, BG1_01.wav",
+          "reason": "feature vocalist stems export at 127.874558 s against DRA's 133.000 s; the offset between the two export groups is not recoverable without the .logicx",
+          "evidence": "duration group mismatch",
+          "class": "ALIGNMENT_UNRECOVERABLE"
+        }
+      ],
+      "humanReference": {
+        "file": null,
+        "status": "NO_HUMAN_REFERENCE",
+        "caveat": "Bounces/ is empty. Do not manufacture one. A/B only."
+      },
+      "baseline": {
+        "blindSetId": "latenite-real-02",
+        "vocalLufs": -23.2, "beatLufs": -14.0, "relativeLu": -9.2,
+        "balanceNeededDb": 12.2, "balanceAppliedDb": 12.0, "balanceUnresolvedDb": 0.2,
+        "masterLufs": -14.03, "masterLra": 11.55, "truePeakDbtp": -1.0,
+        "crestChangeDb": 0.44, "beatClippingRuns": 0, "beatPeakDbfs": -0.29
+      }
+    },
+    {
+      "id": "dontholdback",
+      "title": "\"dontHoldback.\" prod. Kenneth English",
+      "character": "HARD CASE — quiet wet vocal stems over a loud mastered stereo type beat",
+      "sessionPath": "/Users/DRA/Music/SESSIONS/\"dontHoldback.\" prod. Kenneth English ",
+      "stemFolder": "Audio Files",
+      "alignment": "identical full-length export; every file exactly 154.500 s",
+      "sampleRate": 44100,
+      "vocalStems": [
+        "Hook Dub_1.wav", "Intro_1.wav", "Hook echo_1.wav", "Verse Take 2_1.wav",
+        "Hook_1.wav", "Hook Full Tone_1.wav", "Intro+Outro (Echo)_1.wav"
+      ],
+      "beatStems": ["Kanye West late registration type beat - Plant roots_1.wav"],
+      "exclusions": [],
+      "humanReference": {
+        "file": "Bounces/dontHoldback. prod. Kenneth English (Final Mix).wav",
+        "status": "LEGITIMATE",
+        "caveat": "a real Final Mix — the strongest reference in the corpus"
+      },
+      "baseline": {
+        "blindSetId": "dontholdback-real-03",
+        "vocalLufs": -30.1, "beatLufs": -9.9, "relativeLu": -20.2,
+        "balanceNeededDb": 23.2, "balanceAppliedDb": 12.0, "balanceUnresolvedDb": 11.2,
+        "masterLufs": -14.06, "masterLra": 8.55, "truePeakDbtp": -1.0,
+        "crestChangeDb": 3.75, "beatClippingRuns": 44, "beatPeakDbfs": -0.0
+      },
+      "whyThisMatters": "A 20.2 LU starting difference between quiet wet vocal stems and a loud mastered beat is where simplistic gain-based mixing fails. More gain is not the answer; perceptual space is."
+    }
+  ],
+  "rejectedSessions": [
+    {
+      "session": "“OVERTIME.” (INTERLUDE) prod. CODE441",
+      "reason": "vocals are fragments of 13-107 s against 173 s and 192 s beats; their timeline positions exist only in the .logicx, which Echo cannot read",
+      "class": "ALIGNMENT_UNRECOVERABLE",
+      "note": "Refusing to invent alignment is correct behaviour and is recorded as such."
+    },
+    {
+      "session": "\"MasterPeace.\" prod. KeyZz Y",
+      "reason": "same fragment problem, plus one file reporting a 48315-second (13.4 hour) duration, i.e. a corrupt or mis-written WAV header",
+      "class": "ALIGNMENT_UNRECOVERABLE + CORRUPT_HEADER"
+    },
+    {
+      "session": "“SaveMyself.” (SMS) feat. Amar Miller prod. Raspy",
+      "reason": "only a 64 s vocal fragment against a 160 s beat",
+      "class": "ALIGNMENT_UNRECOVERABLE"
+    },
+    {
+      "session": "“GLDNSIDE.” w: WizzleDaWzRd prod. B.Young",
+      "reason": "vocals exist only pre-mixed ('Just my vocals premixed'); mixing them would test Echo against someone else's mix decisions rather than raw material",
+      "class": "PREMIXED_SOURCE"
+    }
+  ]
+}

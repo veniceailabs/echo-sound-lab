@@ -144,6 +144,22 @@ export abstract class DeadMansSwitchImpl implements IDeadMansSwitch {
   protected heartbeatMap = new Map<string, HeartbeatStatus>();
   protected heartbeatIntervals = new Map<string, NodeJS.Timeout>();
 
+  /**
+   * Revocation hooks.
+   *
+   * `IDeadMansSwitch` declares these as optional methods, but an optional
+   * interface method is not inherited as a class member — so the class had no
+   * such properties and `this.onHeartbeatMissed?.(...)` was always undefined.
+   * Because the calls are optional-chained they failed silently, which meant
+   * Amendment E ("one missed heartbeat = revoke") never fired and disengagement
+   * was never propagated.
+   *
+   * Declared here so a subclass or owner can assign them and the switch can
+   * actually revoke.
+   */
+  onHeartbeatMissed?: (leaseId: string, missedCount: number) => void;
+  onDisengagement?: (leaseId: string) => void;
+
   abstract startHeartbeat(
     leaseId: string,
     heartbeatIntervalMs: number

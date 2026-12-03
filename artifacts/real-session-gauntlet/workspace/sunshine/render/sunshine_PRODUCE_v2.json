@@ -1,0 +1,1210 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-10T07:52:11.930Z",
+  "ingest": {
+    "vocal": {
+      "summary": {
+        "supplied": 6,
+        "retained": 6,
+        "excludedAsRedundant": 0,
+        "relatedButRetained": 0
+      },
+      "excluded": [],
+      "warnings": [],
+      "pairwise": [
+        {
+          "a": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+          "b": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -10.05,
+            "invertedNullBelowSourceDb": -7.66,
+            "bestCancellingGainDb": -52.44,
+            "gainMatchedNullBelowSourceDb": -0.01,
+            "bestLagSamples": 1279,
+            "correlationAtBestLag": 0.0155
+          },
+          "reason": "correlates 0.016 and nulls only -10.05 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+          "b": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -5.55,
+            "invertedNullBelowSourceDb": -3.73,
+            "bestCancellingGainDb": -37.32,
+            "gainMatchedNullBelowSourceDb": 0.08,
+            "bestLagSamples": 2558,
+            "correlationAtBestLag": 0.0472
+          },
+          "reason": "correlates 0.047 and nulls only -5.55 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+          "b": "\"itsjustdra\" (Intro) - L_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -2630,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+          "b": "\"itsjustdra\" (adlibs).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -1.28,
+            "invertedNullBelowSourceDb": -1.56,
+            "bestCancellingGainDb": -82.93,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 1596,
+            "correlationAtBestLag": 0.0039
+          },
+          "reason": "correlates 0.004 and nulls only -1.28 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+          "b": "\"itsjustdra\" (verse).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.93,
+            "invertedNullBelowSourceDb": -4.93,
+            "bestCancellingGainDb": -72.84,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3136,
+            "correlationAtBestLag": 0.0009
+          },
+          "reason": "correlates 0.001 and nulls only -4.93 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "b": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 1.14,
+            "invertedNullBelowSourceDb": -1.36,
+            "bestCancellingGainDb": -31.39,
+            "gainMatchedNullBelowSourceDb": 0.03,
+            "bestLagSamples": 454,
+            "correlationAtBestLag": 0.0336
+          },
+          "reason": "correlates 0.034 and nulls only 1.14 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "b": "\"itsjustdra\" (Intro) - L_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4160,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "b": "\"itsjustdra\" (adlibs).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -0.22,
+            "invertedNullBelowSourceDb": -0.49,
+            "bestCancellingGainDb": -55.54,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -2367,
+            "correlationAtBestLag": 0.0064
+          },
+          "reason": "correlates 0.006 and nulls only -0.22 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "b": "\"itsjustdra\" (verse).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -0.17,
+            "invertedNullBelowSourceDb": -0.76,
+            "bestCancellingGainDb": -95,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 3642,
+            "correlationAtBestLag": 0.0029
+          },
+          "reason": "correlates 0.003 and nulls only -0.17 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "b": "\"itsjustdra\" (Intro) - L_1.wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": 0,
+            "invertedNullBelowSourceDb": 0,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3950,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only 0 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "b": "\"itsjustdra\" (adlibs).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -0.19,
+            "invertedNullBelowSourceDb": -0.64,
+            "bestCancellingGainDb": -46.33,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -3457,
+            "correlationAtBestLag": 0.0055
+          },
+          "reason": "correlates 0.005 and nulls only -0.19 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "b": "\"itsjustdra\" (verse).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -2.17,
+            "invertedNullBelowSourceDb": -2.17,
+            "bestCancellingGainDb": -101.26,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 4037,
+            "correlationAtBestLag": 0.0011
+          },
+          "reason": "correlates 0.001 and nulls only -2.17 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Intro) - L_1.wav",
+          "b": "\"itsjustdra\" (adlibs).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -15.73,
+            "invertedNullBelowSourceDb": -15.73,
+            "bestCancellingGainDb": -106.22,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 2771,
+            "correlationAtBestLag": 0.0002
+          },
+          "reason": "correlates 0 and nulls only -15.73 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (Intro) - L_1.wav",
+          "b": "\"itsjustdra\" (verse).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -20.73,
+            "invertedNullBelowSourceDb": -20.73,
+            "bestCancellingGainDb": null,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": -4096,
+            "correlationAtBestLag": 0
+          },
+          "reason": "correlates 0 and nulls only -20.73 dB down — independent material"
+        },
+        {
+          "a": "\"itsjustdra\" (adlibs).wav",
+          "b": "\"itsjustdra\" (verse).wav",
+          "relationship": "DISTINCT",
+          "confidence": 0.9,
+          "evidence": {
+            "nullResidualBelowSourceDb": -4.78,
+            "invertedNullBelowSourceDb": -5.22,
+            "bestCancellingGainDb": -63.56,
+            "gainMatchedNullBelowSourceDb": 0,
+            "bestLagSamples": 1858,
+            "correlationAtBestLag": 0.011
+          },
+          "reason": "correlates 0.011 and nulls only -4.78 dB down — independent material"
+        }
+      ]
+    },
+    "beat": {
+      "summary": {
+        "supplied": 1,
+        "retained": 1,
+        "excludedAsRedundant": 0,
+        "relatedButRetained": 0
+      },
+      "excluded": []
+    }
+  },
+  "roles": {
+    "lead": "\"itsjustdra\" (verse).wav",
+    "leadConfidence": 0.55,
+    "leadMargin": 0.43,
+    "roles": [
+      {
+        "name": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+        "role": "LEAD_DOUBLE",
+        "confidence": 0.7,
+        "evidence": {
+          "activeRatio": 0.382,
+          "activeRmsDbfs": -38.18,
+          "peakDbfs": -14.15,
+          "wetnessDropDb": null,
+          "wetnessTails": 2,
+          "meanRunSec": 32.78,
+          "longestRunSec": 33.14,
+          "activeRuns": 2,
+          "nameHint": "LEAD_DOUBLE",
+          "leadScore": 15.07,
+          "comparedAgainst": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+          "envelopeCorrelationWithReference": 0.999,
+          "overlapWithReference": 0.996,
+          "spectralSimilarityToReference": 0.948,
+          "levelVsReferenceDb": -5.17
+        },
+        "reason": "tracks \"itsjustdra\" (Hook) - High Tone - L_1.wav closely (envelope correlation 0.999, 99.57% overlap, spectral similarity 0.948) — a double of that part",
+        "nameConflict": null,
+        "relativeToLead": -5.17
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.38,
+          "activeRmsDbfs": -33.01,
+          "peakDbfs": -5.22,
+          "wetnessDropDb": null,
+          "wetnessTails": 2,
+          "meanRunSec": 32.64,
+          "longestRunSec": 32.96,
+          "activeRuns": 2,
+          "nameHint": "LEAD",
+          "leadScore": 19.12,
+          "overlapWithLead": 0.017,
+          "levelVsLeadDb": -3.88
+        },
+        "reason": "sings in long runs (mean 32.64 s, longest 32.96 s) where the lead is absent (1.75% overlap), at -3.88 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "\"itsjustdra\" (verse).wav",
+        "relativeToLead": -3.88
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.65,
+        "evidence": {
+          "activeRatio": 0.38,
+          "activeRmsDbfs": -33.09,
+          "peakDbfs": -11.39,
+          "wetnessDropDb": null,
+          "wetnessTails": 2,
+          "meanRunSec": 32.59,
+          "longestRunSec": 32.82,
+          "activeRuns": 2,
+          "nameHint": "LEAD",
+          "leadScore": 19.08,
+          "overlapWithLead": 0.018,
+          "levelVsLeadDb": -3.97
+        },
+        "reason": "sings in long runs (mean 32.59 s, longest 32.82 s) where the lead is absent (1.81% overlap), at -3.97 dB relative to the lead — lead material for another section, such as a hook",
+        "supports": "\"itsjustdra\" (verse).wav",
+        "relativeToLead": -3.97
+      },
+      {
+        "name": "\"itsjustdra\" (Intro) - L_1.wav",
+        "role": "AMBIGUOUS",
+        "confidence": 0.25,
+        "evidence": {
+          "activeRatio": 0.087,
+          "activeRmsDbfs": -54.73,
+          "peakDbfs": -29.96,
+          "wetnessDropDb": null,
+          "wetnessTails": 0,
+          "meanRunSec": 15,
+          "longestRunSec": 15,
+          "activeRuns": 1,
+          "nameHint": "LEAD",
+          "leadScore": 6.33,
+          "comparedAgainst": "\"itsjustdra\" (verse).wav",
+          "envelopeCorrelationWithReference": 0.888,
+          "overlapWithReference": 0,
+          "spectralSimilarityToReference": 0.5,
+          "levelVsReferenceDb": -25.6
+        },
+        "reason": "evidence does not clearly separate this from neighbouring roles; filename suggests LEAD, audio suggests AMBIGUOUS",
+        "proposedRole": "AMBIGUOUS",
+        "supports": "\"itsjustdra\" (verse).wav",
+        "relativeToLead": -25.6
+      },
+      {
+        "name": "\"itsjustdra\" (adlibs).wav",
+        "role": "LEAD_SECTION",
+        "confidence": 0.5,
+        "evidence": {
+          "activeRatio": 0.832,
+          "activeRmsDbfs": -41.08,
+          "peakDbfs": -14.22,
+          "wetnessDropDb": 8.81,
+          "wetnessTails": 6,
+          "meanRunSec": 20.4,
+          "longestRunSec": 91.98,
+          "activeRuns": 7,
+          "nameHint": "ADLIB",
+          "leadScore": 20.21,
+          "comparedAgainst": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+          "envelopeCorrelationWithReference": 0.909,
+          "overlapWithReference": 0.456,
+          "spectralSimilarityToReference": 0.596,
+          "levelVsReferenceDb": -7.99
+        },
+        "reason": "sings in long runs (mean 20.4 s, longest 91.98 s) where the lead is absent (45.62% overlap), at -7.99 dB relative to the lead — lead material for another section, such as a hook",
+        "nameConflict": "filename suggests ADLIB, audio suggests LEAD_SECTION",
+        "relativeToLead": -7.99
+      },
+      {
+        "name": "\"itsjustdra\" (verse).wav",
+        "role": "LEAD",
+        "confidence": 0.55,
+        "evidence": {
+          "activeRatio": 0.378,
+          "activeRmsDbfs": -29.12,
+          "peakDbfs": -9.22,
+          "wetnessDropDb": null,
+          "wetnessTails": 1,
+          "meanRunSec": 64.82,
+          "longestRunSec": 64.82,
+          "activeRuns": 1,
+          "nameHint": "LEAD",
+          "leadScore": 20.64,
+          "leadMargin": 0.43
+        },
+        "reason": "nominally the lead, but only 0.43 points clear of the next stem — the choice is weakly supported",
+        "relativeToLead": null
+      }
+    ],
+    "features": [
+      {
+        "name": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+        "activeRatio": 0.382,
+        "activeRmsDbfs": -38.18
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+        "activeRatio": 0.38,
+        "activeRmsDbfs": -33.01
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+        "activeRatio": 0.38,
+        "activeRmsDbfs": -33.09
+      },
+      {
+        "name": "\"itsjustdra\" (Intro) - L_1.wav",
+        "activeRatio": 0.087,
+        "activeRmsDbfs": -54.73
+      },
+      {
+        "name": "\"itsjustdra\" (adlibs).wav",
+        "activeRatio": 0.832,
+        "activeRmsDbfs": -41.08
+      },
+      {
+        "name": "\"itsjustdra\" (verse).wav",
+        "activeRatio": 0.378,
+        "activeRmsDbfs": -29.12
+      }
+    ],
+    "notMeasured": {
+      "pitchRelationship": "no pitch tracker exists; harmony intervals are inferred from spectral shape, not from detected pitch",
+      "stereoPosition": "stems arrive mono or as separate L/R files; no pan position is recoverable",
+      "lyricContent": "no speech recognition; phrase identity is inferred from envelope timing only"
+    }
+  },
+  "hierarchy": {
+    "plan": [
+      {
+        "name": "\"itsjustdra\" (Hook) - Double - L_1.wav",
+        "role": "LEAD_DOUBLE",
+        "gainDb": -0.68,
+        "confidence": 0.7,
+        "measuredRelativeDb": -5.17,
+        "intendedRelativeDb": -6,
+        "reason": "sits -5.17 dB against its reference; a LEAD_DOUBLE is intended at -6 dB, so -0.68 dB is applied (scaled down from -0.83 dB because the role is only 0.7 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": null
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - High Tone - L_1.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 2.97,
+        "confidence": 0.65,
+        "measuredRelativeDb": -3.88,
+        "intendedRelativeDb": 0,
+        "reason": "sits -3.88 dB against \"itsjustdra\" (verse).wav; a LEAD_SECTION is intended at 0 dB, so 2.97 dB is applied (scaled down from 3.88 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "\"itsjustdra\" (verse).wav"
+      },
+      {
+        "name": "\"itsjustdra\" (Hook) - Regular Tone_1.wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 3.04,
+        "confidence": 0.65,
+        "measuredRelativeDb": -3.97,
+        "intendedRelativeDb": 0,
+        "reason": "sits -3.97 dB against \"itsjustdra\" (verse).wav; a LEAD_SECTION is intended at 0 dB, so 3.04 dB is applied (scaled down from 3.97 dB because the role is only 0.65 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": "\"itsjustdra\" (verse).wav"
+      },
+      {
+        "name": "\"itsjustdra\" (Intro) - L_1.wav",
+        "role": "AMBIGUOUS",
+        "gainDb": 0,
+        "confidence": 0.25,
+        "reason": "role is AMBIGUOUS; no level intent is defined for it, so the stem is left exactly as supplied",
+        "outcome": "NO_CHANGE_ROLE_UNDEFINED"
+      },
+      {
+        "name": "\"itsjustdra\" (adlibs).wav",
+        "role": "LEAD_SECTION",
+        "gainDb": 4.7,
+        "confidence": 0.5,
+        "measuredRelativeDb": -7.99,
+        "intendedRelativeDb": 0,
+        "reason": "sits -7.99 dB against its reference; a LEAD_SECTION is intended at 0 dB, so 4.7 dB is applied (scaled down from 7.99 dB because the role is only 0.5 confident)",
+        "outcome": "ROLE_TRIM_APPLIED",
+        "supports": null
+      },
+      {
+        "name": "\"itsjustdra\" (verse).wav",
+        "role": "LEAD",
+        "gainDb": 0,
+        "confidence": 0.55,
+        "reason": "the lead defines the vocal level; everything else is placed relative to it",
+        "outcome": "REFERENCE"
+      }
+    ],
+    "notes": [
+      {
+        "code": "ROLE_WITHOUT_INTENT",
+        "file": "\"itsjustdra\" (Intro) - L_1.wav",
+        "role": "AMBIGUOUS",
+        "detail": "the role could not be determined confidently enough to place this stem"
+      }
+    ],
+    "summary": {
+      "stems": 6,
+      "moved": 4,
+      "leftAtUnity": 2,
+      "flatSum": false
+    },
+    "policy": {
+      "intents": {
+        "LEAD": 0,
+        "LEAD_SECTION": 0,
+        "LEAD_DOUBLE": -6,
+        "HARMONY": -7,
+        "BACKGROUND": -9,
+        "STACK": -8,
+        "ADLIB": -4,
+        "EFFECTS_PRINT": -6,
+        "ALTERNATE_TAKE": null,
+        "AMBIGUOUS": null,
+        "UNKNOWN": null
+      },
+      "minConfidenceToAct": 0.5,
+      "maxRoleTrimDb": 9,
+      "note": "Intents are starting points adjusted by measurement and scaled by confidence, not a fixed table of offsets applied blindly."
+    }
+  },
+  "conditions": [
+    {
+      "code": "VOCAL_ROLE_AMBIGUOUS",
+      "domain": "ARRANGEMENT_INTERPRETATION",
+      "severity": "WARNING",
+      "requested": null,
+      "achieved": null,
+      "remainingErrorDb": null,
+      "limitingConstraint": null,
+      "affected": "\"itsjustdra\" (Intro) - L_1.wav",
+      "confidence": 0.9,
+      "probableCauses": [],
+      "recommendedAction": "left at unity rather than placed on a guess; a human can assign these",
+      "automaticContinuationSafe": true,
+      "detail": "1 of 6 vocal stems could not be assigned a role from the available evidence"
+    },
+    {
+      "code": "LEAD_VOCAL_WEAKLY_IDENTIFIED",
+      "domain": "ARRANGEMENT_INTERPRETATION",
+      "severity": "WARNING",
+      "requested": null,
+      "achieved": null,
+      "remainingErrorDb": null,
+      "limitingConstraint": null,
+      "affected": "\"itsjustdra\" (verse).wav",
+      "confidence": 0.55,
+      "probableCauses": [],
+      "recommendedAction": "confirm the lead before trusting the vocal balance",
+      "automaticContinuationSafe": true,
+      "detail": "the lead was elected only 0.43 points clear of the next stem"
+    },
+    {
+      "code": "ROLE_WITHOUT_INTENT",
+      "domain": "ARRANGEMENT_INTERPRETATION",
+      "severity": "INFO",
+      "requested": null,
+      "achieved": null,
+      "remainingErrorDb": null,
+      "limitingConstraint": null,
+      "affected": "\"itsjustdra\" (Intro) - L_1.wav",
+      "confidence": null,
+      "probableCauses": [],
+      "recommendedAction": "review if the vocal balance sounds wrong",
+      "automaticContinuationSafe": true,
+      "detail": "the role could not be determined confidently enough to place this stem"
+    },
+    {
+      "code": "BALANCE_TARGET_UNREACHABLE",
+      "domain": "MIX_BALANCE",
+      "severity": "WARNING",
+      "requested": "vocal 3 LU above the instrumental (a 13.8 dB move)",
+      "achieved": "12 dB applied; vocal sits 1.2 LU against the instrumental",
+      "remainingErrorDb": 1.8,
+      "limitingConstraint": "LIMITS.vocalGainDbMax = 12 dB",
+      "affected": "vocal group",
+      "confidence": 0.95,
+      "probableCauses": [
+        {
+          "cause": "EXCESSIVE_DYNAMIC_RANGE",
+          "confidence": 0.6,
+          "evidence": "vocal block loudness spans 13.24 dB",
+          "implication": "one static gain cannot serve both the quietest and loudest phrases; this argues for time-varying level rather than more static gain"
+        },
+        {
+          "cause": "ARRANGEMENT_AMBIGUITY",
+          "confidence": 0.5,
+          "evidence": "the lead vocal was elected with low confidence (margin 0.43)",
+          "implication": "if the wrong stem is treated as the lead, the balance target is being computed for the wrong thing"
+        }
+      ],
+      "recommendedAction": "confirm the supplied stems are the intended pairing before adding gain",
+      "automaticContinuationSafe": true,
+      "detail": "The render can still be technically clean. The MIX is not resolved: the vocal is 1.8 dB from where Echo itself decided it should sit."
+    }
+  ],
+  "results": {
+    "domains": {
+      "TECHNICAL_DELIVERY": {
+        "status": "PASS",
+        "evidence": "loudness on target, true peak verified independently on the delivered file, no clipping runs"
+      },
+      "MIX_BALANCE": {
+        "status": "LIMITED",
+        "outcome": "TARGET_LIMITED_BY_SAFETY_CONSTRAINT",
+        "requestedDb": 13.8,
+        "appliedDb": 12,
+        "unresolvedDb": 1.8,
+        "evidence": "the intended vocal balance was NOT reached; 1.8 dB unresolved"
+      },
+      "ARRANGEMENT_INTERPRETATION": {
+        "status": "LIMITED",
+        "evidence": "lead \"itsjustdra\" (verse).wav at 0.55 confidence; 1 ambiguous stem(s)"
+      },
+      "TONAL_QUALITY": {
+        "status": "NOT_ASSESSED",
+        "evidence": "no objective criterion for tonal quality exists; this is a listening judgement"
+      },
+      "DYNAMICS": {
+        "status": "NOT_ASSESSED",
+        "evidence": "crest and LRA are measured and reported, but whether they are RIGHT is a listening judgement"
+      },
+      "TRANSLATION": {
+        "status": "NOT_ASSESSED",
+        "evidence": "no playback-system simulation exists"
+      },
+      "ARTISTIC_CONFIDENCE": {
+        "status": "NOT_ASSESSED",
+        "evidence": "not a machine judgement"
+      },
+      "REFERENCE_SIMILARITY": {
+        "status": "NOT_APPLICABLE",
+        "evidence": "compared by the gauntlet when a legitimate human reference exists, after Echo has decided independently"
+      }
+    },
+    "failingDomains": [],
+    "limitedDomains": [
+      "MIX_BALANCE",
+      "ARRANGEMENT_INTERPRETATION"
+    ],
+    "deliverable": true,
+    "mixResolved": false,
+    "note": "There is no single overall verdict by design. Technical delivery and mix resolution are separate truths; a file can pass one and fail the other."
+  },
+  "mixReport": {
+    "schemaVersion": 1,
+    "generatedAt": "2026-09-10T07:52:11.900Z",
+    "inputs": {
+      "vocal": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-produce-PJNanb/vocal_group.wav",
+      "beat": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-produce-PJNanb/beat_group.wav",
+      "sampleRate": 44100,
+      "note": "independent sources; no source separation was performed and none is required"
+    },
+    "vocalAnalysis": {
+      "role": "vocal",
+      "sampleRate": 44100,
+      "channels": 1,
+      "frames": 7571427,
+      "durationSec": 171.68768707482994,
+      "loudness": {
+        "integratedLufs": -26.7,
+        "loudnessRangeLu": 6.9,
+        "truePeakDbfs": -0.9
+      },
+      "samplePeakDbfs": -0.8851058840080945,
+      "rmsDbfs": -28.33729169895953,
+      "crestFactorDb": 27.452185814951434,
+      "headroomDb": 0.8851058840080945,
+      "dcOffsetPerChannel": [
+        -2.324836979868607e-7
+      ],
+      "clipping": {
+        "runs": 0,
+        "longestRun": 0
+      },
+      "stereoCorrelation": "UNAVAILABLE",
+      "spectralBalance": {
+        "subBass": 0.007049973437911434,
+        "bass": 0.003242099895908513,
+        "lowMid": 0.4055328170075759,
+        "mid": 0.4078475582661916,
+        "upperMid": 0.1539656090560872,
+        "presence": 0.007730526375460764,
+        "brilliance": 0.014631415960864605
+      },
+      "regionBalanceDb": {
+        "rumble": -21.128119818755728,
+        "lowBody": -17.536181989072624,
+        "mud": -4.084042526451183,
+        "bodyMid": -3.895021334173637,
+        "intelligibility": -8.125762756903669,
+        "sibilance": -19.0408678711561,
+        "air": -20.04777377071026
+      },
+      "dynamics": {
+        "spreadDb": 13.24421260657683,
+        "stdDevDb": 8.084831530314844,
+        "blocks": 354
+      },
+      "macroDynamicsDb": 25.129217906785243,
+      "transientDensityPerSec": 9.074616977750694,
+      "sibilance": {
+        "peakRatioDb": 10.685118947849245,
+        "meanRatioDb": -8.291221333738875,
+        "windows": 2964
+      },
+      "noiseFloor": {
+        "dbfs": null,
+        "caveat": "percentile floor estimate; a continuous performance may contain no true silence"
+      },
+      "lowFrequencyContaminationDb": -21.128119818755728,
+      "mudDb": -4.084042526451183,
+      "intelligibilityDb": -8.125762756903669,
+      "brightnessDb": -20.04777377071026,
+      "notMeasured": {
+        "pitchStability": "no pitch tracker exists; tuning is not assessed",
+        "plosives": "no plosive detector exists",
+        "roomTone": "no reverb/room estimator exists",
+        "breathPlacement": "no breath detector exists"
+      }
+    },
+    "beatAnalysis": {
+      "role": "beat",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 7571441,
+      "durationSec": 171.6880045351474,
+      "loudness": {
+        "integratedLufs": -15.9,
+        "loudnessRangeLu": 8.5,
+        "truePeakDbfs": 4
+      },
+      "samplePeakDbfs": 3.988771548354647,
+      "rmsDbfs": -16.589890288007016,
+      "crestFactorDb": 20.57866183636166,
+      "headroomDb": -3.988771548354647,
+      "dcOffsetPerChannel": [
+        0.00016230399109305851,
+        0.00018844621517135455
+      ],
+      "clipping": {
+        "runs": 439,
+        "longestRun": 152
+      },
+      "stereoCorrelation": 0.9703938723484665,
+      "spectralBalance": {
+        "subBass": 0.5120886960231519,
+        "bass": 0.24704170254465502,
+        "lowMid": 0.18282022064999526,
+        "mid": 0.054884811745137846,
+        "upperMid": 0.002836161074684981,
+        "presence": 0.0002994036597599889,
+        "brilliance": 0.000029004302614968598
+      },
+      "regionBalanceDb": {
+        "rumble": -2.2355213529412956,
+        "lowBody": -7.369500706754691,
+        "mud": -7.930478583247101,
+        "bodyMid": -12.605478210848965,
+        "intelligibility": -25.472691078118302,
+        "sibilance": -35.06680128405239,
+        "air": -47.69370845213676
+      },
+      "macroDynamicsDb": 18.07365392116033,
+      "transientDensityPerSec": 9.715297259795063,
+      "lowEndDominanceDb": -1.074024617672099,
+      "midDensityDb": -6.656837423679188,
+      "presenceEnergyDb": -25.036842286880166,
+      "notMeasured": {
+        "tempo": "no tempo estimator is wired into this path",
+        "key": "no key detection exists",
+        "instrumentIdentity": "no source separation; individual instruments are not addressable"
+      }
+    },
+    "relationshipAnalysis": {
+      "spectralMasking": {
+        "bands": [
+          {
+            "band": "200-400",
+            "loHz": 200,
+            "hiHz": 400,
+            "vocalShareDb": -8.15757647672321,
+            "beatShareDb": -14.773769866312307,
+            "competitionDb": -6.616193389589096
+          },
+          {
+            "band": "400-800",
+            "loHz": 400,
+            "hiHz": 800,
+            "vocalShareDb": -3.099693933964323,
+            "beatShareDb": -7.901585789070476,
+            "competitionDb": -4.801891855106153
+          },
+          {
+            "band": "800-1600",
+            "loHz": 800,
+            "hiHz": 1600,
+            "vocalShareDb": -8.787856827414993,
+            "beatShareDb": -17.128427781390595,
+            "competitionDb": -8.340570953975602
+          },
+          {
+            "band": "1600-3200",
+            "loHz": 1600,
+            "hiHz": 3200,
+            "vocalShareDb": -8.409411356736205,
+            "beatShareDb": -24.724407911130513,
+            "competitionDb": -16.314996554394305
+          },
+          {
+            "band": "3200-6400",
+            "loHz": 3200,
+            "hiHz": 6400,
+            "vocalShareDb": -14.38728603145448,
+            "beatShareDb": -30.78455244816706,
+            "competitionDb": -16.39726641671258
+          },
+          {
+            "band": "6400-12000",
+            "loHz": 6400,
+            "hiHz": 12000,
+            "vocalShareDb": -17.747648064003585,
+            "beatShareDb": -40.86396106276028,
+            "competitionDb": -23.116312998756698
+          }
+        ],
+        "worst": {
+          "band": "400-800",
+          "loHz": 400,
+          "hiHz": 800,
+          "vocalShareDb": -3.099693933964323,
+          "beatShareDb": -7.901585789070476,
+          "competitionDb": -4.801891855106153
+        },
+        "vocalContentThresholdDb": -25
+      },
+      "relativeLoudness": {
+        "vocalMinusBeatLu": -10.799999999999999,
+        "vocalLufs": -26.7,
+        "beatLufs": -15.9
+      },
+      "presenceCompetition": {
+        "region": "2000-5000 Hz",
+        "vocalShareDb": -8.125762756903669,
+        "beatShareDb": -25.472691078118302,
+        "vocalMinusBeatDb": 17.346928321214634
+      },
+      "lowMidOverlap": {
+        "region": "200-500 Hz",
+        "vocalShareDb": -4.084042526451183,
+        "beatShareDb": -7.930478583247101,
+        "bothHeavy": true
+      },
+      "headroomAtUnityGain": {
+        "atVocalGainDb": 0,
+        "atBeatGainDb": 0,
+        "sumPeakDbfs": 4.2755243916786565,
+        "sumRmsDbfs": -16.310865652836014,
+        "headroomDb": -4.2755243916786565,
+        "wouldClip": true
+      },
+      "stereo": {
+        "vocalChannels": 1,
+        "beatChannels": 2,
+        "vocalCorrelation": "UNAVAILABLE",
+        "beatCorrelation": 0.9703938723484665,
+        "beatMonoCompatible": true,
+        "note": "no stereo processing is applied at this milestone; reported for the decision report only"
+      },
+      "durationRelationship": {
+        "vocalSec": 171.68768707482994,
+        "beatSec": 171.6880045351474,
+        "differenceSec": -0.00031746031746138215,
+        "note": "sources are not time-stretched or trimmed; the mix runs for the longer of the two"
+      },
+      "notMeasured": {
+        "arrangementSections": "no section detection; decisions are whole-programme, not per-verse",
+        "timingAlignment": "the vocal is assumed to be already in time with the beat, as supplied"
+      }
+    },
+    "mixDecisions": [
+      {
+        "stage": "mix",
+        "id": "vocal.highpass",
+        "target": "vocal",
+        "parameter": "highpassHz",
+        "originalValue": 20,
+        "evidence": "vocal carries -21.1 dB of its energy below 80 Hz (threshold -30 dB)",
+        "measurements": {
+          "rumbleDb": -21.128119818755728
+        },
+        "rationale": "energy below the vocal fundamental is noise that only consumes mix headroom",
+        "action": "apply",
+        "requestedValue": 80,
+        "resultingValue": 80,
+        "allowedRange": [
+          60,
+          120
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.deesser",
+        "target": "vocal",
+        "parameter": "deessRangeDb",
+        "originalValue": 0,
+        "evidence": "loudest windows put sibilant energy 10.7 dB against the 2-5 kHz region (threshold -6 dB)",
+        "measurements": {
+          "peakRatioDb": 10.685118947849245,
+          "meanRatioDb": -8.291221333738875,
+          "windows": 2964
+        },
+        "rationale": "reduction is scaled to the measured excess, not set to a preset value",
+        "action": "apply",
+        "requestedValue": 18.685118947849247,
+        "resultingValue": 8,
+        "allowedRange": [
+          2,
+          8
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for 18.69; the conservative-mode limit is 8.00"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression",
+        "target": "vocal",
+        "parameter": "comp1Enabled",
+        "action": "apply",
+        "evidence": "400 ms block loudness spans 13.2 dB (threshold 8 dB)",
+        "measurements": {
+          "spreadDb": 13.24421260657683,
+          "stdDevDb": 8.084831530314844,
+          "blocks": 354
+        },
+        "originalValue": false,
+        "resultingValue": true,
+        "allowedRange": [
+          false,
+          true
+        ],
+        "rationale": "an uneven performance disappears under the beat in its quiet phrases"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression.ratio",
+        "target": "vocal",
+        "parameter": "comp1Ratio",
+        "originalValue": 1,
+        "evidence": "400 ms block loudness spans 13.2 dB (threshold 8 dB)",
+        "measurements": {
+          "spreadDb": 13.24421260657683,
+          "stdDevDb": 8.084831530314844,
+          "blocks": 354
+        },
+        "rationale": "an uneven performance disappears under the beat in its quiet phrases",
+        "action": "apply",
+        "requestedValue": 2.3740354344294716,
+        "resultingValue": 2.3740354344294716,
+        "allowedRange": [
+          1.5,
+          4
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.compression.threshold",
+        "target": "vocal",
+        "parameter": "comp1ThresholdDb",
+        "originalValue": 0,
+        "evidence": "peak is -0.9 dBFS with a 13.2 dB spread",
+        "measurements": {
+          "samplePeakDbfs": -0.8851058840080945,
+          "spreadDb": 13.24421260657683
+        },
+        "rationale": "threshold is placed relative to the measured peak, not at a fixed dBFS",
+        "action": "apply",
+        "requestedValue": -10.885105884008095,
+        "resultingValue": -10.885105884008095,
+        "allowedRange": [
+          -40,
+          -6
+        ],
+        "clamped": false
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.presence",
+        "target": "vocal",
+        "parameter": "presenceGainDb",
+        "action": "no-change",
+        "evidence": "vocal already holds 17.3 dB more of 2000-5000 Hz than the beat",
+        "measurements": {
+          "deltaDb": 17.346928321214634
+        },
+        "rationale": "adding presence to a vocal that already leads this region produces harshness"
+      },
+      {
+        "stage": "mix",
+        "id": "vocal.saturation",
+        "target": "vocal",
+        "parameter": "saturationAmount",
+        "action": "no-change",
+        "evidence": "no measurement distinguishes a vocal that needs harmonic density from one that does not",
+        "measurements": {},
+        "rationale": "saturation is a taste decision, not a corrective one. Conservative mode does not apply it automatically, because there is no measurement that would justify the amount."
+      },
+      {
+        "stage": "mix",
+        "id": "beat.lowEnd",
+        "target": "beat",
+        "parameter": "eq.<200Hz",
+        "action": "no-change",
+        "evidence": "beat low-end dominance measured at -1.1 dB",
+        "measurements": {
+          "lowEndDominanceDb": -1.074024617672099
+        },
+        "rationale": "a lead vocal has almost no content below 200 Hz, so it cannot be masked there. Masking analysis therefore starts at 200 Hz and the low end is never a candidate for cutting."
+      },
+      {
+        "stage": "mix",
+        "id": "beat.masking",
+        "target": "beat",
+        "parameter": "eq",
+        "action": "no-change",
+        "evidence": "worst band 400-800 competes by only -4.8 dB (threshold 3 dB)",
+        "measurements": {
+          "worst": {
+            "band": "400-800",
+            "loHz": 400,
+            "hiHz": 800,
+            "vocalShareDb": -3.099693933964323,
+            "beatShareDb": -7.901585789070476,
+            "competitionDb": -4.801891855106153
+          }
+        },
+        "rationale": "the beat is not covering the vocal; carving it would damage the arrangement for nothing"
+      },
+      {
+        "stage": "mix",
+        "id": "balance.vocalGain",
+        "target": "mixBus",
+        "parameter": "vocalGainDb",
+        "originalValue": 0,
+        "evidence": "vocal sits -10.8 LU against the beat; target lead is 3 LU",
+        "measurements": {
+          "vocalLufs": -26.7,
+          "beatLufs": -15.9,
+          "vocalMinusBeatLu": -10.799999999999999,
+          "targetLu": 3
+        },
+        "rationale": "the single most audible mix parameter, set from two independent loudness measurements",
+        "action": "apply",
+        "requestedValue": 13.799999999999999,
+        "resultingValue": 12,
+        "allowedRange": [
+          -12,
+          12
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for 13.80; the conservative-mode limit is 12.00"
+      },
+      {
+        "stage": "mix",
+        "id": "balance.headroom",
+        "target": "mixBus",
+        "parameter": "busTrimDb",
+        "originalValue": 0,
+        "evidence": "summed at the chosen balance the mix peaks at 11.01 dBFS, above the -3 dBFS bus ceiling",
+        "measurements": {
+          "sumPeakDbfs": 11.005383010019347,
+          "ceilingDbfs": -3,
+          "wouldClip": true
+        },
+        "rationale": "the mastering engine needs headroom to work in; both sources move together so the balance is unchanged",
+        "action": "apply",
+        "requestedValue": -14.005383010019347,
+        "resultingValue": -12,
+        "allowedRange": [
+          -12,
+          0
+        ],
+        "clamped": true,
+        "clampNote": "rule asked for -14.01; the conservative-mode limit is -12.00"
+      }
+    ],
+    "masterDecisions": [
+      {
+        "stage": "master",
+        "id": "master.loudnessTarget",
+        "target": "master",
+        "parameter": "lufsTarget",
+        "action": "apply",
+        "evidence": "mix bus peaks at -2.70 dBFS before mastering",
+        "measurements": {
+          "mixPeakDbfs": -2.6989392860739447
+        },
+        "originalValue": null,
+        "resultingValue": -14,
+        "rationale": "streaming-normalisation target; the mastering engine solves the programme gain to reach it"
+      },
+      {
+        "stage": "master",
+        "id": "master.ceiling",
+        "target": "master",
+        "parameter": "limiterThresholdDbfs",
+        "action": "apply",
+        "evidence": "ceiling for the limiter stage",
+        "measurements": {},
+        "originalValue": null,
+        "resultingValue": -1,
+        "rationale": "TruePeakLimiter holds the RECONSTRUCTED peak to this threshold: BS.1770-4 4x detection with a 16x/32-tap refinement, and lookahead gain that cannot overshoot by construction. The verification pass below still measures the rendered file independently rather than trusting that, because the delivery contract is judged by an external meter."
+      },
+      {
+        "stage": "master",
+        "id": "master.truePeakCorrection",
+        "target": "master",
+        "parameter": "limiterThresholdDbfs",
+        "action": "no-change",
+        "evidence": "independent meter reads -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+        "measurements": {
+          "measuredDbtp": -1,
+          "requestedCeilingDb": -1
+        },
+        "rationale": "the limiter already satisfies the judge; no correction needed"
+      }
+    ],
+    "appliedProcessing": {
+      "vocalChainSettings": {
+        "highpassHz": 80,
+        "deesserEnabled": true,
+        "comp1Enabled": true,
+        "comp2Enabled": false,
+        "saturationAmount": 0,
+        "presenceGainDb": 0,
+        "airGainDb": 0,
+        "parallelBlend": 0,
+        "outputGainDb": 0,
+        "deessRangeDb": 8,
+        "deessRatio": 4,
+        "deessThresholdDb": -28,
+        "comp1AttackMs": 5,
+        "comp1ReleaseMs": 80,
+        "comp1Ratio": 2.3740354344294716,
+        "comp1ThresholdDb": -10.885105884008095
+      },
+      "beatEqBands": [],
+      "vocalGainDb": 0,
+      "beatGainDb": -12,
+      "masteringLatencySamples": 284
+    },
+    "technicalValidation": {
+      "mixBusPeakDbfs": -2.6989392860739447,
+      "mixBusWithinCeiling": false,
+      "masterSamplePeakDbfs": -1.0017861316170626,
+      "masterIntegratedLufs": -14.063570022583008,
+      "masterLoudnessRangeLu": 9.472999572753906,
+      "masterTruePeakDbtp": -1,
+      "requestedCeilingDb": -1,
+      "truePeakMeasurementSource": "independent_final_render",
+      "truePeakMeasuredAtBitDepth": 24,
+      "truePeakUnavailableReason": null,
+      "truePeakWithinCeiling": true,
+      "echoInternalTruePeakDbfs": -0.5629041194915771,
+      "echoInternalTruePeakNote": "diagnostic only. Agreement or disagreement with the independent measurement is not a pass condition; the independent measurement is authoritative either way.",
+      "limiterNote": "DSP::TruePeakLimiter is a true-peak limiter: BS.1770-4 4x detection with an 8x/32-tap refinement, lookahead gain that cannot overshoot by construction, and linked stereo. It previously detected SAMPLE peak only and shipped masters up to 2.5 dB over the ceiling. MasteringEngine.getMetrics().true_peak_dbfs is a separate, older metering path and is still only a diagnostic here; the delivered figure above comes from the independent meter.",
+      "nonFiniteInputCount": 0,
+      "clipping": {
+        "runs": 0,
+        "longestRun": 0
+      },
+      "latencyCompensated": true,
+      "conservativeModeLimits": {
+        "eqBoostDbMax": 3,
+        "eqCutDbMax": 4,
+        "eqBandsMax": 4,
+        "vocalGainDbMax": 12,
+        "vocalGainDbMin": -12,
+        "beatGainDbMax": 6,
+        "beatGainDbMin": -12,
+        "compRatioMax": 4,
+        "compReductionDbMax": 6,
+        "deessRangeDbMax": 8,
+        "saturationMax": 0.25,
+        "mixBusPeakCeilingDbfs": -3
+      },
+      "truePeakValidation": {
+        "pass": true,
+        "reason": "independently measured at -1.00 dBTP on the 24-bit deliverable, inside the -1 dB ceiling",
+        "source": "independent_final_render"
+      }
+    },
+    "qualityClaim": {
+      "commerciallyCertified": false,
+      "note": "This report describes what was measured and what was done. It says nothing about whether the result sounds good. Quality requires a level-matched blind listening test on real music via the gauntlet; no such evidence exists."
+    }
+  }
+}

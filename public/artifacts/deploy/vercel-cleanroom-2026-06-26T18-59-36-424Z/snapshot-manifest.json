@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-06-26T18:59:36.732Z",
+  "sourceRoot": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5",
+  "outputDir": "/Users/DRA/apps/Echo Sound Lab/Echo Sound Lab v2.5/artifacts/deploy/vercel-cleanroom-2026-06-26T18-59-36-424Z",
+  "includePaths": [
+    ".vercel/project.json",
+    ".env.example",
+    "api",
+    "action-authority",
+    "config",
+    "index.css",
+    "index.html",
+    "index.tsx",
+    "package-lock.json",
+    "package.json",
+    "paper_perfector_demo_hybrid.json",
+    "master_lease_demo_hybrid.json",
+    "data_blaster_demo_hybrid.json",
+    "echo_sound_lab_demo_hybrid.json",
+    "postcss.config.cjs",
+    "public",
+    "scripts/qa",
+    "src",
+    "tailwind.config.cjs",
+    "tsconfig.json",
+    "vercel.json",
+    "vite.config.ts"
+  ],
+  "excludedPatterns": [
+    "/(^|\\/)\\.DS_Store$/",
+    "/(^|\\/)node_modules(\\/|$)/",
+    "/(^|\\/)dist(\\/|$)/",
+    "/(^|\\/)artifacts(\\/|$)/",
+    "/(^|\\/)test-results(\\/|$)/",
+    "/(^|\\/)__pycache__(\\/|$)/",
+    "/(^|\\/)\\.vercel\\/output(\\/|$)/",
+    "/(^|\\/)\\.vercel\\/\\.env\\.production\\.local$/",
+    "/(^|\\/)\\.env\\.local$/"
+  ],
+  "notes": [
+    "Snapshot is intentionally narrower than the dirty workspace.",
+    "Local-only secrets such as .env.local and .vercel/.env.production.local are excluded.",
+    "Use the project-linked .vercel/project.json so vercel deploy can target the existing project safely."
+  ]
+}

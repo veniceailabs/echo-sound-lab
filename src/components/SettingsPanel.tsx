@@ -1,38 +1,73 @@
 import React, { useState, useEffect } from 'react';
-import { i18nService, SupportedLanguage } from '../services/i18nService';
+import i18n from '../i18n';
 import { EngineMode } from '../types';
+import { useViewport } from '../context/ViewportContext';
+import SystemHealthDiagnostic from './SystemHealthDiagnostic';
+import { FlavorsPanel } from './FlavorsPanel';
+import {
+  AccPolicyTemplateName,
+  CapabilityPolicyDecision,
+  listCapabilitiesForTemplate,
+} from '../services/capabilities';
 
 interface SettingsPanelProps {
   onClose: () => void;
   engineMode: EngineMode;
   setEngineMode: (mode: EngineMode) => void;
+  onReplayFriendlyTour?: () => void;
+  accPolicyTemplate: AccPolicyTemplateName;
+  setAccPolicyTemplate: (template: AccPolicyTemplateName) => void;
   onResetToOriginal: () => void;
   appVersion: string;
   themeMode: 'light' | 'dark';
   setThemeMode: (mode: 'light' | 'dark') => void;
+  onResetVisualState?: () => void;
   networkSettings: { ssid: string; proxy: string; isLocal: boolean };
   setNetworkSettings: (settings: { ssid: string; proxy: string; isLocal: boolean }) => void;
+  onCopyDebugInfo?: () => Promise<void>;
+  onClearDebugInfo?: () => void;
 }
 
 const modeDescriptions: Record<EngineMode, { title: string; subtitle: string }> = {
   FRIENDLY: { title: 'Friendly mode', subtitle: 'Simplified sliders and guided guidance' },
   ADVANCED: { title: 'Advanced mode', subtitle: 'Full plugin rack, EQ, and meters' },
-  FULL_STUDIO: { title: 'Full Studio', subtitle: 'Auto-Mix with entire custom plug-in suite' },
 };
 
-const sections = ['mode', 'display', 'language', 'network', 'about'] as const;
+const policyTemplateDescriptions: Record<AccPolicyTemplateName, { title: string; subtitle: string }> = {
+  FULL_AUTONOMY: {
+    title: 'Full Autonomy',
+    subtitle: 'Auto-approves LOW and MEDIUM. Prompts for HIGH.',
+  },
+  CO_PILOT: {
+    title: 'Co-Pilot',
+    subtitle: 'Auto-approves LOW. Prompts for MEDIUM and HIGH.',
+  },
+  STRICT_REVIEW: {
+    title: 'Strict Review',
+    subtitle: 'Prompts for all capabilities.',
+  },
+};
+
+const sections = ['mode', 'governance', 'display', 'language', 'network', 'system', 'about'] as const;
 type SectionKey = (typeof sections)[number];
 const sectionTitles: Record<SectionKey, string> = {
   mode: 'Mode',
+  governance: 'Governance',
   display: 'Display',
   language: 'Language',
   network: 'Network',
+  system: 'System',
   about: 'About',
 };
 const sectionIcons: Record<SectionKey, React.ReactNode> = {
   mode: (
     <svg className="w-4 h-4 text-orange-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+  governance: (
+    <svg className="w-4 h-4 text-orange-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
     </svg>
   ),
   display: (
@@ -50,6 +85,11 @@ const sectionIcons: Record<SectionKey, React.ReactNode> = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M8.111 16.404a3 3 0 015.778 0M5.05 12.747a7 7 0 0113.9 0M2 9a11 11 0 0120 0" />
     </svg>
   ),
+  system: (
+    <svg className="w-4 h-4 text-orange-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5.12 14.38a2.25 2.25 0 000 3.182l1.318 1.318a2.25 2.25 0 003.182 0l3.971-3.97a2.25 2.25 0 011.591-.66h5.714m0 0H21m-.104 0a2.25 2.25 0 11-3.182-3.182 2.25 2.25 0 013.182 3.182z" />
+    </svg>
+  ),
   about: (
     <svg className="w-4 h-4 text-orange-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 20.5a8.5 8.5 0 110-17 8.5 8.5 0 010 17z" />
@@ -57,36 +97,74 @@ const sectionIcons: Record<SectionKey, React.ReactNode> = {
   ),
 };
 
-const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setEngineMode, onResetToOriginal, appVersion, themeMode, setThemeMode, networkSettings, setNetworkSettings }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>(i18nService.getLanguage());
+type SupportedUILanguage = 'en' | 'es' | 'ko';
+
+const LANGUAGE_OPTIONS: Array<{ code: SupportedUILanguage; name: string; nativeName: string }> = [
+  { code: 'en', name: 'English', nativeName: 'English' },
+  { code: 'es', name: 'Spanish', nativeName: 'Español' },
+  { code: 'ko', name: 'Korean', nativeName: '한국어' },
+];
+
+function normalizeUILanguage(value: string): SupportedUILanguage {
+  const lower = value.toLowerCase();
+  if (lower.startsWith('es')) return 'es';
+  if (lower.startsWith('ko')) return 'ko';
+  return 'en';
+}
+
+const SettingsPanel: React.FC<SettingsPanelProps> = ({
+  onClose,
+  engineMode,
+  setEngineMode,
+  onReplayFriendlyTour,
+  accPolicyTemplate,
+  setAccPolicyTemplate,
+  onResetToOriginal,
+  appVersion,
+  themeMode,
+  setThemeMode,
+  onResetVisualState,
+  networkSettings,
+  setNetworkSettings,
+  onCopyDebugInfo,
+  onClearDebugInfo,
+  onShowEvidenceLab
+}) => {
+  const { isPhone } = useViewport();
+  const [currentLanguage, setCurrentLanguage] = useState<SupportedUILanguage>(normalizeUILanguage(i18n.language));
   const [isChanging, setIsChanging] = useState(false);
   const [openSection, setOpenSection] = useState<SectionKey | null>('mode');
-  const languages = i18nService.getSupportedLanguages();
+  const [debugStatus, setDebugStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const languages = LANGUAGE_OPTIONS;
+  const governancePolicySummary = listCapabilitiesForTemplate(accPolicyTemplate);
 
   useEffect(() => {
-    const handleLanguageChange = () => setCurrentLanguage(i18nService.getLanguage());
-    window.addEventListener('languageChanged', handleLanguageChange);
-    return () => window.removeEventListener('languageChanged', handleLanguageChange);
+    const onLanguageChanged = (lang: string) => setCurrentLanguage(normalizeUILanguage(lang));
+    i18n.on('languageChanged', onLanguageChanged);
+    return () => i18n.off('languageChanged', onLanguageChanged);
   }, []);
 
-  const handleLanguageChange = async (lang: SupportedLanguage) => {
+  const handleLanguageChange = async (lang: SupportedUILanguage) => {
     setIsChanging(true);
-    await i18nService.setLanguage(lang);
+    await i18n.changeLanguage(lang);
     setCurrentLanguage(lang);
     setIsChanging(false);
-    window.dispatchEvent(new Event('languageChanged'));
   };
 
   const sectionSummary = (section: SectionKey) => {
     switch (section) {
       case 'mode':
         return engineMode === 'FULL_STUDIO' ? 'FULL STUDIO' : engineMode;
+      case 'governance':
+        return policyTemplateDescriptions[accPolicyTemplate].title;
       case 'display':
         return themeMode.toUpperCase();
       case 'language':
         return currentLanguage.toUpperCase();
       case 'network':
         return networkSettings.ssid || 'Local network';
+      case 'system':
+        return 'Diagnostics';
       case 'about':
         return 'Restraint > Expansion';
       default:
@@ -94,10 +172,46 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
     }
   };
 
+  const handleCopyDebugInfo = async () => {
+    if (!onCopyDebugInfo) return;
+    setDebugStatus('idle');
+    try {
+      await onCopyDebugInfo();
+      setDebugStatus('copied');
+      window.setTimeout(() => setDebugStatus('idle'), 2500);
+    } catch (e) {
+      console.warn('[SettingsPanel] copyDebugInfo failed', e);
+      setDebugStatus('error');
+      window.setTimeout(() => setDebugStatus('idle'), 3000);
+    }
+  };
+
+  const capabilityLabel = (capability: CapabilityPolicyDecision['capability']) => capability
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+
+  const riskPillClass = (riskTier: CapabilityPolicyDecision['riskTier']) => {
+    switch (riskTier) {
+      case 'LOW':
+        return 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30';
+      case 'MEDIUM':
+        return 'bg-amber-500/10 text-amber-300 border border-amber-500/30';
+      case 'HIGH':
+      default:
+        return 'bg-rose-500/10 text-rose-300 border border-rose-500/30';
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-[28px] z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-950/70 backdrop-blur-3xl rounded-3xl border border-white/12 shadow-[0_30px_80px_rgba(0,0,0,0.55)] max-w-xl w-full max-h-[85vh] overflow-hidden">
-        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+    <div
+      className={`fixed inset-0 bg-black/70 backdrop-blur-[28px] z-50 flex ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'}`}
+    >
+      <div
+        className={`bg-slate-950/70 backdrop-blur-3xl border border-white/12 shadow-[0_30px_80px_rgba(0,0,0,0.55)] w-full overflow-hidden flex flex-col ${
+          isPhone ? 'rounded-none max-w-none h-[100dvh] max-h-none' : 'rounded-3xl max-w-xl max-h-[85vh]'
+        }`}
+      >
+        <div className={`p-5 border-b border-white/10 flex items-center justify-between ${isPhone ? 'pt-[calc(20px+var(--esl-safe-top))]' : ''}`}>
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-slate-500 mb-1">Settings</p>
             <h2 className="text-2xl font-bold text-white">Studio Controls</h2>
@@ -109,7 +223,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
           </button>
         </div>
 
-        <div className="p-4 overflow-y-auto max-h-[calc(85vh-150px)]">
+        <div className={`p-4 overflow-y-auto flex-1 min-h-0 ${isPhone ? 'pb-[calc(16px+var(--esl-safe-bottom))]' : ''}`}>
           <div className="space-y-3">
             {sections.map((section) => (
               <div key={section} className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3">
@@ -150,32 +264,100 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
                         <div className="flex gap-3">
                           <button
                             onClick={() => setEngineMode(engineMode === 'FRIENDLY' ? 'ADVANCED' : 'FRIENDLY')}
+                            title={engineMode === 'FRIENDLY' ? 'Switch the studio into Advanced mode.' : 'Switch the studio into Friendly mode.'}
                             className="flex-1 px-4 py-2 rounded-xl text-xs uppercase tracking-wider font-bold bg-slate-900/60 border border-orange-500/30 text-orange-300 hover:bg-slate-900"
                           >
                             {engineMode === 'FRIENDLY' ? 'Switch to Advanced' : 'Switch to Friendly'}
                           </button>
                           <button
                             onClick={onResetToOriginal}
+                            title="Reset the current session back to the original unprocessed audio."
                             className="flex-1 px-4 py-2 rounded-xl text-xs uppercase tracking-wider font-bold bg-slate-900/60 border border-slate-700/60 text-slate-200 hover:bg-slate-800"
                           >
                             Reset to original
                           </button>
                         </div>
+                        {onReplayFriendlyTour && (
+                          <button
+                            onClick={onReplayFriendlyTour}
+                            title="Replay the onboarding coach marks."
+                            className="w-full px-4 py-3 rounded-xl text-xs uppercase tracking-[0.2em] font-bold bg-slate-900/60 border border-slate-700/60 text-slate-200 hover:bg-slate-800"
+                          >
+                            Replay studio tour
+                          </button>
+                        )}
                       </>
                     )}
+                    {section === 'governance' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          {(Object.keys(policyTemplateDescriptions) as AccPolicyTemplateName[]).map((template) => (
+                            <button
+                              key={template}
+                              type="button"
+                              onClick={() => setAccPolicyTemplate(template)}
+                              title={policyTemplateDescriptions[template].subtitle}
+                              className={`p-3 border rounded-2xl text-left text-sm transition-all ${
+                                accPolicyTemplate === template
+                                  ? 'border-cyan-400 bg-cyan-500/10 text-white shadow-[0_10px_30px_rgba(34,211,238,0.15)]'
+                                  : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/40 hover:bg-white/10'
+                              }`}
+                            >
+                              <div className="font-semibold">{policyTemplateDescriptions[template].title}</div>
+                              <p className="text-[11px] text-slate-400">{policyTemplateDescriptions[template].subtitle}</p>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="rounded-2xl border border-white/10 bg-slate-900/40 p-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-xs uppercase tracking-wider text-slate-400">Effective Policy Summary</p>
+                            <p className="text-[11px] text-slate-500">{policyTemplateDescriptions[accPolicyTemplate].title}</p>
+                          </div>
+                          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                            {governancePolicySummary.map((entry) => (
+                              <div
+                                key={entry.capability}
+                                className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-sm text-slate-100 truncate">{capabilityLabel(entry.capability)}</p>
+                                  <div className="flex items-center gap-2 mt-1">
+                                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${riskPillClass(entry.riskTier)}`}>
+                                      {entry.riskTier}
+                                    </span>
+                                    <span className={`text-[10px] uppercase tracking-wider ${
+                                      entry.requiresACC ? 'text-rose-300' : 'text-emerald-300'
+                                    }`}>
+                                      {entry.requiresACC ? 'Needs Approval' : 'Auto-Executes'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     {section === 'display' && (
-                      <div className="flex gap-3">
-                        {['dark', 'light'].map((mode) => (
+                      <div className="space-y-5">
+                        <div className="flex gap-3">
+                          <div className="flex-1 py-3 rounded-2xl border bg-orange-500/10 border-orange-400 text-white text-sm font-semibold uppercase tracking-wide text-center">
+                            Dark theme
+                          </div>
+                        </div>
+                        <div className="border-t border-white/[0.06] pt-4">
+                          <FlavorsPanel />
+                        </div>
+                        {onResetVisualState && (
                           <button
-                            key={mode}
-                            onClick={() => setThemeMode(mode as 'light' | 'dark')}
-                            className={`flex-1 py-3 rounded-2xl border text-sm font-semibold uppercase tracking-wide ${themeMode === mode
-                              ? 'bg-orange-500/10 border-orange-400 text-white'
-                              : 'bg-white/5 border-white/10 text-slate-300 hover:border-white/40 hover:bg-white/10'}`}
+                            type="button"
+                            onClick={onResetVisualState}
+                            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-300 hover:border-orange-400/40 hover:bg-orange-500/10 hover:text-orange-200 transition-colors"
                           >
-                            {mode}
+                            Reset visual state
                           </button>
-                        ))}
+                        )}
                       </div>
                     )}
                     {section === 'language' && (
@@ -185,6 +367,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
                             key={code}
                             onClick={() => handleLanguageChange(code)}
                             disabled={isChanging}
+                            title={`Switch UI language to ${name}.`}
                             className={`p-3 rounded-2xl border transition-all text-left ${currentLanguage === code
                               ? 'border-cyan-500 bg-cyan-500/10'
                               : 'border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10'} ${isChanging ? 'opacity-50 cursor-not-allowed' : ''}`}
@@ -241,6 +424,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
                         </div>
                       </>
                     )}
+                    {section === 'system' && (
+                      <SystemHealthDiagnostic />
+                    )}
                     {section === 'about' && (
                       <div className="text-sm text-slate-300 space-y-2">
                         <p className="text-orange-200 font-semibold text-base">Restraint &gt; Expansion</p>
@@ -248,6 +434,39 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, engineMode, setE
                         <p>• No audio is altered unless you ask.</p>
                         <p>• Always let you compare your original.</p>
                         <p>• Silence is success. Restraint is power.</p>
+
+                        <div className="pt-3 mt-3 border-t border-white/10 space-y-2">
+                          <p className="text-[11px] uppercase tracking-wider text-slate-500">Beta Tools</p>
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <button
+                              type="button"
+                              onClick={handleCopyDebugInfo}
+                              disabled={!onCopyDebugInfo}
+                              className={`flex-1 px-4 py-2.5 min-h-[44px] rounded-xl text-xs uppercase tracking-wider font-bold transition-all border ${
+                                onCopyDebugInfo
+                                  ? 'bg-slate-900/60 border-orange-500/30 text-orange-300 hover:bg-slate-900'
+                                  : 'bg-white/5 border-white/10 text-slate-600 cursor-not-allowed opacity-60'
+                              }`}
+                            >
+                              {debugStatus === 'copied' ? 'Copied' : debugStatus === 'error' ? 'Copy Failed' : 'Copy Debug Info'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onClearDebugInfo?.()}
+                              disabled={!onClearDebugInfo}
+                              className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs uppercase tracking-wider font-bold transition-all border ${
+                                onClearDebugInfo
+                                  ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                                  : 'bg-white/5 border-white/10 text-slate-600 cursor-not-allowed opacity-60'
+                              }`}
+                            >
+                              Clear Log
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            If something breaks, tap Copy Debug Info and paste it into your beta reply email.
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>

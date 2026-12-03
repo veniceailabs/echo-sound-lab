@@ -123,6 +123,7 @@ describe('Ghost System - Integration Tests', () => {
       expect(script.actions).toHaveLength(1);
       expect(script.actions[0].type).toBe('holdButton');
     });
+
   });
 
   describe('Unit Tests: SELECTOR_MAP', () => {
@@ -340,7 +341,7 @@ describe('Ghost System - Integration Tests', () => {
   });
 
   describe('Demo Evidence & Proof', () => {
-    it('should prove AI respects AA constraints (400ms hold)', () => {
+    it('should prove Automation respects AA constraints (400ms hold)', () => {
       const demo = HIP_HOP_MASTER_SCENARIO;
 
       // Find the hold action
@@ -354,7 +355,7 @@ describe('Ghost System - Integration Tests', () => {
       // 3. The demo either works or it doesn't (no gray area)
     });
 
-    it('should demonstrate AI understands the UI', () => {
+    it('should demonstrate Automation understands the UI', () => {
       const demo = HIP_HOP_MASTER_SCENARIO;
 
       // Should navigate intelligently
@@ -435,8 +436,8 @@ describe('Ghost System - Integration Tests', () => {
  * ✅ Hip-Hop Master scenario is complete
  * ✅ Full demo flow can be simulated
  * ✅ AA 400ms hold constraint is enforced
- * ✅ AI demonstrates UI understanding
- * ✅ AI makes intelligent decisions
+ * ✅ Automation demonstrates UI understanding
+ * ✅ Automation makes intelligent decisions
  * ✅ Demo is performant and reliable
  *
  * These tests prove the Ghost System is ready for live recording.

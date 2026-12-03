@@ -1,0 +1,7 @@
+{
+  "name": "esl-mix",
+  "private": true,
+  "type": "commonjs",
+  "description": "Revenue MVP #1: the vocal + beat autonomous mixing engine.",
+  "scripts": { "test": "node tests/engine.test.js" }
+}

@@ -92,7 +92,7 @@ Best integration points:
 
 2. src/services/autoMastering.ts
    - Auto-mastering operations
-   - Track AI-suggested changes
+   - Track Automation-suggested changes
    - Validate recommendations
 
 3. src/components/[WaveformPlayer or similar]

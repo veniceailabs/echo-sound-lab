@@ -1,0 +1,88 @@
+{
+  "testId": "sunshine-real-01",
+  "instructions": [
+    "Audition each labelled file. Do not inspect filenames beyond the label.",
+    "All files are level-matched, so do not choose one because it sounds louder.",
+    "Score every dimension you feel able to judge; leave others null.",
+    "Answer the pay question for every file. It is required."
+  ],
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "description": "1 = poor, 3 = acceptable, 5 = excellent. Leave null if not assessed."
+  },
+  "scoreFields": [
+    "overallPreference",
+    "vocalClarity",
+    "vocalInstrumentBalance",
+    "lowEndControl",
+    "harshness",
+    "dynamics",
+    "punchTransients",
+    "stereoImage",
+    "depth",
+    "musicality",
+    "translation"
+  ],
+  "entries": [
+    {
+      "label": "A",
+      "file": "sunshine-real-01_A.wav",
+      "scores": {
+        "overallPreference": null,
+        "vocalClarity": null,
+        "vocalInstrumentBalance": null,
+        "lowEndControl": null,
+        "harshness": null,
+        "dynamics": null,
+        "punchTransients": null,
+        "stereoImage": null,
+        "depth": null,
+        "musicality": null,
+        "translation": null
+      },
+      "wouldPay": null,
+      "notes": ""
+    },
+    {
+      "label": "B",
+      "file": "sunshine-real-01_B.wav",
+      "scores": {
+        "overallPreference": null,
+        "vocalClarity": null,
+        "vocalInstrumentBalance": null,
+        "lowEndControl": null,
+        "harshness": null,
+        "dynamics": null,
+        "punchTransients": null,
+        "stereoImage": null,
+        "depth": null,
+        "musicality": null,
+        "translation": null
+      },
+      "wouldPay": null,
+      "notes": ""
+    },
+    {
+      "label": "C",
+      "file": "sunshine-real-01_C.wav",
+      "scores": {
+        "overallPreference": null,
+        "vocalClarity": null,
+        "vocalInstrumentBalance": null,
+        "lowEndControl": null,
+        "harshness": null,
+        "dynamics": null,
+        "punchTransients": null,
+        "stereoImage": null,
+        "depth": null,
+        "musicality": null,
+        "translation": null
+      },
+      "wouldPay": null,
+      "notes": ""
+    }
+  ],
+  "completedBy": null,
+  "completedAt": null
+}

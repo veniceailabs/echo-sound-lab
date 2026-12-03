@@ -1,0 +1,184 @@
+{
+  "baseUrl": "http://127.0.0.1:4277",
+  "referenceProfile": {
+    "profileName": "🪼\"JellyFish.\"🪼 (official)",
+    "sourceFolder": "/Users/DRA/Music/PROJECTS/🪼\"JellyFish.\"🪼 (official)",
+    "requireReferenceMatch": false
+  },
+  "generatedAt": "2026-03-13T20:29:05.036Z",
+  "results": [
+    {
+      "fixture": "structure_test.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "peakWithinReferenceCeiling": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true,
+        "referenceIntegratedLufs": false,
+        "referenceTruePeak": false,
+        "referenceLoudnessRange": true
+      },
+      "input": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.980010986328125,
+        "rms": 0.11465978255729267,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.8912353515625,
+        "rms": 0.10426450109664964,
+        "clippingRatio": 0
+      },
+      "outputLoudness": {
+        "integratedLUFS": -17.07,
+        "truePeakDbtp": -1,
+        "loudnessRangeLu": 6.3
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "beta_final_smoke.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "peakWithinReferenceCeiling": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true,
+        "referenceIntegratedLufs": false,
+        "referenceTruePeak": false,
+        "referenceLoudnessRange": true
+      },
+      "input": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.97998046875,
+        "rms": 0.18232575019938582,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.891204833984375,
+        "rms": 0.16580343496719538,
+        "clippingRatio": 0
+      },
+      "outputLoudness": {
+        "integratedLUFS": -9.34,
+        "truePeakDbtp": -0.94,
+        "loudnessRangeLu": 5
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "defender_verify.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "peakWithinReferenceCeiling": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true,
+        "referenceIntegratedLufs": false,
+        "referenceTruePeak": false,
+        "referenceLoudnessRange": false
+      },
+      "input": {
+        "durationSec": 21.95,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1935990,
+        "peakAbs": 0.97998046875,
+        "rms": 0.08702369973426856,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 21.95,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1935990,
+        "peakAbs": 0.891204833984375,
+        "rms": 0.07913346624021758,
+        "clippingRatio": 0
+      },
+      "outputLoudness": {
+        "integratedLUFS": -18.11,
+        "truePeakDbtp": -1,
+        "loudnessRangeLu": 11
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-real-audio-benchmark-465tSb/esl-silence-3s.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "peakWithinReferenceCeiling": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true
+      },
+      "input": {
+        "durationSec": 3,
+        "sampleRate": 48000,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 288000,
+        "peakAbs": 0,
+        "rms": 0,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 3,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 264600,
+        "peakAbs": 0,
+        "rms": 0,
+        "clippingRatio": 0
+      },
+      "outputLoudness": {
+        "integratedLUFS": null,
+        "truePeakDbtp": null,
+        "loudnessRangeLu": 0
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    }
+  ]
+}

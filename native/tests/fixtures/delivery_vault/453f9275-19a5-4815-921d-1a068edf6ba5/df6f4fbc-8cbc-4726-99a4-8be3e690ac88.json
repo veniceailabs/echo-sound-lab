@@ -1,0 +1,25 @@
+{
+  "client_uuid": "453f9275-19a5-4815-921d-1a068edf6ba5",
+  "completed_at_epoch": 1782417952.769601,
+  "created_at_epoch": 1782417951.028228,
+  "job_id": "df6f4fbc-8cbc-4726-99a4-8be3e690ac88",
+  "match_score": null,
+  "output_path": "/Users/DRA/apps/echo-sound-lab-core/tests/fixtures/workspaces/453f9275-19a5-4815-921d-1a068edf6ba5/df6f4fbc-8cbc-4726-99a4-8be3e690ac88/renders/source.mastered.wav",
+  "profile_name": null,
+  "proof_report": {
+    "dynamic_range_delta": 0.0,
+    "improvement_points": 21.4,
+    "loudness_delta_lu": 3.94,
+    "score_after": 93.4,
+    "score_before": 72.0,
+    "summary": "ESL moved the track from 72.0 to 93.4. Loudness changed by 3.94 LU with a translation confidence of 93.4%.",
+    "translation_score": 93.4,
+    "true_peak_delta_db": 5.06,
+    "vocal_clarity_score": 82.0,
+    "warnings": []
+  },
+  "status": "completed",
+  "updated_at_epoch": 1782417952.769718,
+  "workspace_archive_path": "/Users/DRA/apps/echo-sound-lab-core/tests/fixtures/delivery_vault/453f9275-19a5-4815-921d-1a068edf6ba5/df6f4fbc-8cbc-4726-99a4-8be3e690ac88.zip",
+  "workspace_path": "/Users/DRA/apps/echo-sound-lab-core/tests/fixtures/workspaces/453f9275-19a5-4815-921d-1a068edf6ba5/df6f4fbc-8cbc-4726-99a4-8be3e690ac88"
+}

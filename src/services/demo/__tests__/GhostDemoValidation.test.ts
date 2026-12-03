@@ -6,7 +6,7 @@
  * 1. HIP_HOP_MASTER_SCENARIO has all required phases
  * 2. SELECTOR_MAP has all critical UI element references
  * 3. Action Authority 400ms hold is properly integrated
- * 4. Demo flow demonstrates AI safety in real time
+ * 4. Demo flow demonstrates Automation safety in real time
  */
 
 import { describe, it, expect } from 'vitest';
@@ -78,7 +78,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
 
       // This is the unfakeable proof:
       // - If AA requirements change to 600ms, old recordings fail
-      // - If AI releases early, FSM blocks it
+      // - If Automation releases early, FSM blocks it
       // - This constraint is enforced in real time, not faked
     });
 
@@ -107,7 +107,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
 
       const proof = {
         reason1: 'Duration measured in real time',
-        reason2: 'If AI releases early, FSM blocks action',
+        reason2: 'If Automation releases early, FSM blocks action',
         reason3: 'If AA requirement changes, demo fails',
         reason4: 'No way to fake timing precision',
         reason5: 'Constraint is physically enforced'
@@ -220,7 +220,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
       expect(waitActions.length).toBeGreaterThan(0);
     });
 
-    it('should demonstrate AI respects constraints', () => {
+    it('should demonstrate Automation respects constraints', () => {
       const descriptions = HIP_HOP_MASTER_SCENARIO
         .map(a => a.description || '')
         .join('|');
@@ -259,7 +259,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
       expect(totalWaitMs).toBeLessThan(300000); // 5 minutes max
     });
 
-    it('should demonstrate all key AI capabilities', () => {
+    it('should demonstrate all key Automation capabilities', () => {
       const descriptions = HIP_HOP_MASTER_SCENARIO
         .map(a => a.description || '')
         .join('|');
@@ -307,7 +307,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
   });
 
   describe('🎯 THE PROOF: 400ms Hold is Unfakeable', () => {
-    it('demonstrates why this proves AI safety', () => {
+    it('demonstrates why this proves Automation safety', () => {
       // Verify the critical constraint is in place
       const holdAction = HIP_HOP_MASTER_SCENARIO.find(
         a => a.type === 'holdButton'
@@ -336,7 +336,7 @@ describe('Ghost Demo Validation - Architecture Proof', () => {
  * ✅ HIP_HOP_MASTER_SCENARIO is complete (40+ actions across 5 phases)
  * ✅ SELECTOR_MAP has all critical UI references
  * ✅ Action Authority 400ms hold is integrated
- * ✅ Demo demonstrates AI respects constraints
+ * ✅ Demo demonstrates Automation respects constraints
  * ✅ System is ready for live recording
  *
  * NEXT STEP: Run the demo in browser and record the flow

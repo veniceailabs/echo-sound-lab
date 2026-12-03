@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "reportVersion": "blind-listening-v0",
+    "dataMode": "local_internal",
+    "corpusVersion": "benchmark-corpus-v0",
+    "objectiveBenchmarkVersion": "objective-benchmark-v0",
+    "generatedAt": "2026-07-07T05:01:43.404Z"
+  },
+  "results": {
+    "totalVotes": 6,
+    "preferenceRates": {
+      "esl": 50,
+      "reference": 16.666666666666664,
+      "tie": 16.666666666666664,
+      "unsure": 16.666666666666664
+    },
+    "topReasons": {
+      "clearer_vocal": 1,
+      "release_ready": 2,
+      "less_harsh": 1,
+      "more_punch": 1,
+      "better_balance": 1
+    }
+  }
+}

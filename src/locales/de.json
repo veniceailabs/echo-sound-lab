@@ -57,8 +57,8 @@
   },
 
   "upload": {
-    "title": "Upload Your Track",
-    "description": "Drop your audio file to begin mastering",
+    "title": "Add your song",
+    "description": "Drop your song here, or tap to choose it",
     "analyzingAudio": "Analyzing Audio",
     "extractingMetrics": "Extracting metrics and signatures..."
   },

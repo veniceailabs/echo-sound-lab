@@ -27,11 +27,11 @@ interface ListeningPassCardProps {
 /**
  * ListeningPassCard Component
  *
- * Displays the Listening Pass analysis data and optional AI insights toggle.
+ * Displays the Listening Pass analysis data and optional Automation insights toggle.
  *
  * Phase 4: Option 3 - Silent-by-Default
  * - Listening Pass data always visible (primary)
- * - AI insights hidden by default (optional, user controls visibility)
+ * - Automation insights hidden by default (optional, user controls visibility)
  * - Read-only display
  * - No auto-surfacing or nudging
  */
@@ -167,7 +167,7 @@ export const ListeningPassCard: React.FC<ListeningPassCardProps> = ({
           </div>
         )}
 
-        {/* AI Insights Toggle */}
+        {/* Automation Insights Toggle */}
         {llmGuidance && (
           <div className="mt-4 pt-4 border-t border-white/5">
             <button
@@ -180,7 +180,7 @@ export const ListeningPassCard: React.FC<ListeningPassCardProps> = ({
             >
               <div className="flex items-center gap-2 text-left">
                 <span className="text-sm font-semibold text-slate-300">
-                  {aiInsightsExpanded ? 'AI INTERPRETATION (Optional)' : 'AI insights available'}
+                  {aiInsightsExpanded ? 'Automation INTERPRETATION (Optional)' : 'Automation insights available'}
                 </span>
               </div>
               <svg
@@ -200,7 +200,7 @@ export const ListeningPassCard: React.FC<ListeningPassCardProps> = ({
               </svg>
             </button>
 
-            {/* AI Guidance Content (Collapsed by Default) */}
+            {/* Automation Guidance Content (Collapsed by Default) */}
             {aiInsightsExpanded && (
               <div
                 id="ai-insights-content"

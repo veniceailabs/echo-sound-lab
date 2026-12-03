@@ -4,12 +4,15 @@
  */
 
 // Core types and interfaces
-export {
-  ExecutionDomain,
-  BridgeType,
+export type {
   AAWorkOrder,
   AAExecutionResult,
   IExecutionBridge,
+} from './work-order';
+
+export {
+  ExecutionDomain,
+  BridgeType,
   createWorkOrder,
   createExecutionResult,
 } from './work-order';

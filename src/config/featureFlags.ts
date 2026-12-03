@@ -3,7 +3,35 @@
  * Change these to control rollout and testing
  */
 
-export const FEATURE_FLAGS = {
+/**
+ * Runtime-toggleable feature flags.
+ *
+ * Declared with an explicit mutable type rather than `as const`. The dev-tools
+ * toggles below assign to these properties; `as const` marks them readonly at
+ * the type level, so those assignments were type errors even though they work
+ * at runtime (`as const` does not freeze the object).
+ */
+export interface FeatureFlags {
+  LISTENING_PASS_ENABLED: boolean;
+  LISTENING_PASS_LOG_ENABLED: boolean;
+  LISTENING_PASS_SHOW_REPORT_CARD: boolean;
+  LLM_REASONING_ENABLED: boolean;
+  LLM_FALLBACK_ON_ERROR: boolean;
+  APL_ENABLED: boolean;
+  APL_LOG_ENABLED: boolean;
+  /**
+   * Surface-visibility flags. These were read by LandingPage and
+   * ReferenceMatchingPanel but never declared here, so at runtime they were
+   * `undefined` — falsy — and the surfaces they guard were unconditionally
+   * hidden. Declared explicitly, defaulting to the behaviour that was already
+   * in effect, so nothing changes visually until someone opts in.
+   */
+  SHOW_INTERNAL_OPS_SURFACES: boolean;
+  SHOW_BETA_STUDIO_SURFACES: boolean;
+  SHOW_REFERENCE_MATCHING_EXPERIMENTS: boolean;
+}
+
+export const FEATURE_FLAGS: FeatureFlags = {
   /**
    * LISTENING_PASS_ENABLED
    * - When true: Listening Pass runs on every audio upload
@@ -59,7 +87,12 @@ export const FEATURE_FLAGS = {
    * - Default: true in development, false in production
    */
   APL_LOG_ENABLED: process.env.NODE_ENV === 'development',
-} as const;
+
+  // Previously undeclared and therefore always undefined/hidden; kept off.
+  SHOW_INTERNAL_OPS_SURFACES: false,
+  SHOW_BETA_STUDIO_SURFACES: false,
+  SHOW_REFERENCE_MATCHING_EXPERIMENTS: false,
+};
 
 /**
  * Runtime toggle (dev tools only)

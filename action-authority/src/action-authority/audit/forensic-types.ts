@@ -45,7 +45,12 @@ export interface AuthorityData {
 export interface ExecutionData {
   domain: string; // e.g., "LOGIC_PRO", "CHROME", "SYSTEM"
   bridge: string; // e.g., "APPLESCRIPT", "WEBSOCKET", "CLI"
-  status: 'SUCCESS' | 'FAILED';
+  /**
+   * Execution outcome. 'PENDING_ATTESTATION' is a state the dispatcher genuinely
+   * produces; omitting it from this union meant such an execution could not be
+   * recorded truthfully in the forensic chain.
+   */
+  status: 'SUCCESS' | 'FAILED' | 'PENDING_ATTESTATION';
   resultHash: string; // Hash of the result (for integrity verification)
   executedAt: number; // Timestamp of execution
   duration: number; // How long execution took (ms)

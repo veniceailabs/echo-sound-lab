@@ -7,11 +7,17 @@ import { autoMasteringService } from '../services/autoMastering';
 import { referenceMatchingService } from '../services/referenceMatching';
 import { audioEngine } from '../services/audioEngine';
 import { localPluginService } from '../services/localPluginService';
+import {
+    REFERENCE_WORLD_PROFILES,
+    resolveReferenceWorldPitchPreset,
+    type ReferenceWorldProfileId,
+} from '../services/finishing/referenceWorldEngine';
 import { FULL_STUDIO_WAM_CHAIN, FULL_STUDIO_LOCAL_CHAIN, loadFullStudioSuite, clearFullStudioSuite, getFullStudioState } from '../services/fullStudioSuite';
 import { WAMPluginRack } from './WAMPluginRack';
 import { LocalPluginRack } from './LocalPluginRack';
 import { ChannelEQPanel } from './ChannelEQPanel';
 import { ParametricEQPanel } from './ParametricEQPanel';
+import { HeavyKnob } from './studio/HeavyKnob';
 
 interface EnhancedControlPanelProps {
     onConfigApply: (config: ProcessingConfig) => void;
@@ -36,9 +42,38 @@ export const EnhancedControlPanel: React.FC<EnhancedControlPanelProps> = ({
     const [activePluginTab, setActivePluginTab] = useState<'channel-eq' | 'parametric-eq' | 'local' | 'wam'>('channel-eq');
     const [activeToolTab, setActiveToolTab] = useState<'auto-master' | 'reference' | 'batch' | 'studio'>('auto-master');
 
+    const [showAdvanced, setShowAdvanced] = useState(false);
+
+    if (!showAdvanced) {
+        return (
+            <div className="bg-[#0A0B0D] rounded-3xl p-6 border border-[#1E2024] shadow-lg">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-xl font-bold text-white tracking-tight">Advanced Engine</h2>
+                        <p className="text-sm text-slate-400 mt-1 max-w-sm">Access the full parametric EQ, local FX rack, dynamic thresholds, and batch processing queue.</p>
+                    </div>
+                    <button 
+                        onClick={() => setShowAdvanced(true)}
+                        className="px-6 py-3 rounded-xl bg-gradient-to-b from-amber-500 to-amber-600 text-amber-950 font-black uppercase tracking-[0.1em] text-xs shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all whitespace-nowrap"
+                    >
+                        Unlock Controls
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="bg-slate-900 rounded-3xl p-6 shadow-lg">
-            <h2 className="text-xl font-bold text-white mb-4">Advanced Tools</h2>
+        <div className="bg-[#0A0B0D] rounded-3xl p-6 border border-[#1E2024] shadow-lg">
+            <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-white tracking-tight">Advanced Engine</h2>
+                <button 
+                    onClick={() => setShowAdvanced(false)}
+                    className="text-[10px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-300 transition-colors px-3 py-1.5 rounded-md hover:bg-white/5"
+                >
+                    Hide Controls
+                </button>
+            </div>
 
             {/* Main Tab Navigation */}
             <div className="flex gap-2 mb-4 overflow-x-auto">
@@ -52,9 +87,9 @@ export const EnhancedControlPanel: React.FC<EnhancedControlPanelProps> = ({
                                 : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
                         }`}
                     >
-                        {tab === 'plugins' && '🎚️ Plugins'}
+                        {tab === 'plugins' && '🎚�Plugins'}
                         {tab === 'presets' && 'Presets'}
-                        {tab === 'tools' && '⚙️ Tools'}
+                        {tab === 'tools' && '⚙�Tools'}
                         {tab === 'history' && 'History'}
                     </button>
                 ))}
@@ -260,15 +295,17 @@ const AutoMasterPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => v
                         <span className="text-slate-400">Target LUFS</span>
                         <span className="text-white font-bold">{targetLoudness} LUFS</span>
                     </div>
-                    <input
-                        type="range"
-                        min="-23"
-                        max="-8"
-                        step="0.5"
+                    <div className="flex justify-center py-2">
+                      <HeavyKnob
+                        label="TARGET LUFS"
                         value={targetLoudness}
-                        onChange={(e) => setTargetLoudness(parseFloat(e.target.value))}
-                        className="w-full"
-                    />
+                        min={-23}
+                        max={-8}
+                        step={0.5}
+                        onChange={(val) => setTargetLoudness(val)}
+                        size="lg"
+                      />
+                    </div>
                     <div className="flex justify-between text-xs text-slate-500">
                         <span>Broadcast (-23)</span>
                         <span>Spotify (-14)</span>
@@ -351,7 +388,7 @@ const ReferenceMatchPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) 
                     Choose Reference File
                     <input
                         type="file"
-                        accept="audio/*"
+                        accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.flac,.aiff,.aif,.ogg,.caf,.alac"
                         onChange={handleReferenceUpload}
                         className="hidden"
                     />
@@ -390,7 +427,7 @@ const ReferenceMatchPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) 
                             <p className="text-xs font-semibold text-slate-400 mb-2">Recommendations:</p>
                             <ul className="text-xs text-slate-300 space-y-1">
                                 {result.analysis.recommendations.map((rec: string, i: number) => (
-                                    <li key={i}>• {rec}</li>
+                                    <li key={i}>�{rec}</li>
                                 ))}
                             </ul>
                         </div>
@@ -451,7 +488,7 @@ const BatchProcessPanel: React.FC<{ currentConfig: ProcessingConfig }> = ({ curr
                     Choose Files
                     <input
                         type="file"
-                        accept="audio/*"
+                        accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.flac,.aiff,.aif,.ogg,.caf,.alac"
                         multiple
                         onChange={handleFilesUpload}
                         className="hidden"
@@ -566,6 +603,12 @@ const FullStudioPanel: React.FC<{
         softness: 0.3,
     };
     const clipperConfig = { ...defaultClipperConfig, ...(currentConfig.clipper ?? {}) };
+    const applyReferenceWorldPreset = (profileId: ReferenceWorldProfileId) => {
+        onConfigApply({
+            ...currentConfig,
+            pitch: resolveReferenceWorldPitchPreset(profileId),
+        });
+    };
 
     const refreshLoaded = () => {
         const state = getFullStudioState();
@@ -704,6 +747,30 @@ const FullStudioPanel: React.FC<{
 
                 {pitchConfig.enabled && (
                     <div className="space-y-4">
+                        <div className="space-y-2">
+                            <label className="text-[10px] uppercase tracking-wider text-slate-500">Benchmark Worlds</label>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {REFERENCE_WORLD_PROFILES.map((profile) => (
+                                    <button
+                                        key={profile.id}
+                                        onClick={() => applyReferenceWorldPreset(profile.id)}
+                                        className={`rounded-xl border px-3 py-3 text-left transition-all ${
+                                            currentConfig.pitch?.key === profile.pitchPreset.key && currentConfig.pitch?.scale === profile.pitchPreset.scale
+                                                ? 'border-orange-500/60 bg-orange-500/15 text-orange-200'
+                                                : 'border-slate-700/50 bg-slate-900/50 text-slate-200 hover:border-orange-400/40'
+                                        }`}
+                                    >
+                                        <div className="text-sm font-bold">{profile.label}</div>
+                                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                                            {profile.aliases[0]}
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                                These are benchmark lanes, not artist clones. They set the tuning feel for the performance world you want.
+                            </p>
+                        </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
                                 <label className="text-[10px] uppercase tracking-wider text-slate-500">Mode</label>
@@ -888,22 +955,20 @@ const FullStudioPanel: React.FC<{
                     </div>
                     {truePeakConfig.enabled && (
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1">
+                            <div className="space-y-2 flex flex-col items-center">
                                 <label className="text-[10px] uppercase tracking-wider text-slate-500">Ceiling</label>
-                                <input
-                                    type="range"
+                                <HeavyKnob
+                                    value={truePeakConfig.ceiling}
                                     min={-3}
                                     max={0}
                                     step={0.1}
-                                    value={truePeakConfig.ceiling}
-                                    onChange={(e) => {
-                                        const nextValue = Number(e.target.value);
+                                    onChange={(val) => {
                                         onConfigApply({
                                             ...currentConfig,
-                                            truePeakLimiter: { ...truePeakConfig, ceiling: nextValue }
+                                            truePeakLimiter: { ...truePeakConfig, ceiling: val }
                                         });
                                     }}
-                                    className="w-full accent-orange-500"
+                                    size="md"
                                 />
                                 <div className="text-[10px] text-slate-400 text-center">{truePeakConfig.ceiling.toFixed(1)}dB</div>
                             </div>
@@ -950,41 +1015,37 @@ const FullStudioPanel: React.FC<{
                     </div>
                     {clipperConfig.enabled && (
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1">
+                            <div className="space-y-2 flex flex-col items-center">
                                 <label className="text-[10px] uppercase tracking-wider text-slate-500">Threshold</label>
-                                <input
-                                    type="range"
+                                <HeavyKnob
+                                    value={clipperConfig.threshold}
                                     min={-6}
                                     max={0}
                                     step={0.1}
-                                    value={clipperConfig.threshold}
-                                    onChange={(e) => {
-                                        const nextValue = Number(e.target.value);
+                                    onChange={(val) => {
                                         onConfigApply({
                                             ...currentConfig,
-                                            clipper: { ...clipperConfig, threshold: nextValue }
+                                            clipper: { ...clipperConfig, threshold: val }
                                         });
                                     }}
-                                    className="w-full accent-orange-500"
+                                    size="md"
                                 />
                                 <div className="text-[10px] text-slate-400 text-center">{clipperConfig.threshold.toFixed(1)}dB</div>
                             </div>
-                            <div className="space-y-1">
+                            <div className="space-y-2 flex flex-col items-center">
                                 <label className="text-[10px] uppercase tracking-wider text-slate-500">Softness</label>
-                                <input
-                                    type="range"
+                                <HeavyKnob
+                                    value={clipperConfig.softness}
                                     min={0}
                                     max={1}
                                     step={0.05}
-                                    value={clipperConfig.softness}
-                                    onChange={(e) => {
-                                        const nextValue = Number(e.target.value);
+                                    onChange={(val) => {
                                         onConfigApply({
                                             ...currentConfig,
-                                            clipper: { ...clipperConfig, softness: nextValue }
+                                            clipper: { ...clipperConfig, softness: val }
                                         });
                                     }}
-                                    className="w-full accent-orange-500"
+                                    size="md"
                                 />
                                 <div className="text-[10px] text-slate-400 text-center">{clipperConfig.softness.toFixed(2)}</div>
                             </div>
@@ -1065,7 +1126,7 @@ const HistoryPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => void
                     disabled={!historyManager.canUndo()}
                     className="flex-1 bg-slate-800 text-white py-2 rounded-lg hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
-                    ← Undo
+                    �Undo
                 </button>
                 <button
                     onClick={handleRedo}

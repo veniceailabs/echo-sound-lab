@@ -12,7 +12,9 @@
 
 import { CapabilityAuthority } from './CapabilityAuthority';
 import { Capability, CapabilityRequest, TextInputFieldType } from './capabilities';
-import { ProcessingAction, ProcessingConfig, SessionState } from '../types';
+import { ProcessingAction, ProcessingConfig } from '../types';
+// SessionState is declared by the session manager that owns it, not the barrel.
+import type { SessionState } from './sessionManager';
 
 export class ESLCapabilityAdapter {
   constructor(
@@ -94,8 +96,9 @@ export class ESLCapabilityAdapter {
    * Each action is reversibility-classified and checked.
    */
   async guardProcessingAction(action: ProcessingAction): Promise<CapabilityRequest> {
+    const reversibility = action.reversibility;
     // Reversible actions (EQ, compression, etc.) = PARAMETER_ADJUSTMENT
-    if (action.reversibility === 'Fully') {
+    if (reversibility === 'Fully') {
       return {
         capability: Capability.PARAMETER_ADJUSTMENT,
         scope: {
@@ -107,7 +110,7 @@ export class ESLCapabilityAdapter {
     }
 
     // Non-reversible actions (bounce, export) = RENDER_EXPORT
-    if (action.reversibility === 'Non-Reversible') {
+    if (reversibility === 'Non-Reversible') {
       return {
         capability: Capability.RENDER_EXPORT,
         scope: {

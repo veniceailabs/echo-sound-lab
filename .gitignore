@@ -22,3 +22,24 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.vercel
+.env*.local
+
+# Python
+venv/
+echo-bridge/venv/
+backend/venv/
+
+# Real-session gauntlet working audio.
+#
+# These are copies of DRA's own session material and Echo's renders of it. They
+# are deliberately NOT tracked: the rule governing this material is that session
+# audio is never uploaded, published or transmitted, and anything committed here
+# would travel to the GitHub remote on the next push. The workspace lives on disk
+# for listening; only the evidence -- checksums, decision reports, gauntlet
+# results, score sheets -- is version-controlled.
+artifacts/real-session-gauntlet/workspace/**/*.wav
+artifacts/real-session-gauntlet/workspace/**/*.aif
+artifacts/real-session-gauntlet/workspace/**/*.aiff
+artifacts/real-session-gauntlet/workspace/**/*.flac
+artifacts/real-session-gauntlet/workspace/**/*.mp3

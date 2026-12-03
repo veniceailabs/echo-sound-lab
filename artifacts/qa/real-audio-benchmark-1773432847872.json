@@ -1,0 +1,146 @@
+{
+  "baseUrl": "http://127.0.0.1:4275",
+  "generatedAt": "2026-03-13T20:14:07.872Z",
+  "results": [
+    {
+      "fixture": "structure_test.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true
+      },
+      "input": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.980010986328125,
+        "rms": 0.11465978255729267,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.980010986328125,
+        "rms": 0.1146538005521254,
+        "clippingRatio": 0
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "beta_final_smoke.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true
+      },
+      "input": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.97998046875,
+        "rms": 0.18232575019938582,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 12,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1058400,
+        "peakAbs": 0.97998046875,
+        "rms": 0.18232097709381404,
+        "clippingRatio": 0
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "defender_verify.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true
+      },
+      "input": {
+        "durationSec": 21.95,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1935990,
+        "peakAbs": 0.97998046875,
+        "rms": 0.08702369973426856,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 21.95,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 1935990,
+        "peakAbs": 0.97998046875,
+        "rms": 0.0870187925107561,
+        "clippingRatio": 0
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    },
+    {
+      "fixture": "/var/folders/cz/mdz5s_h11h5979ssv8p_4y2r0000gn/T/esl-real-audio-benchmark-jHpeIl/esl-silence-3s.wav",
+      "checks": {
+        "durationMatch": true,
+        "notSilent": true,
+        "nonTrivialPeak": true,
+        "clippingControlled": true,
+        "provenanceMarker": true,
+        "manifestHash": true,
+        "manifestSignature": true,
+        "c2paShape": true
+      },
+      "input": {
+        "durationSec": 3,
+        "sampleRate": 48000,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 288000,
+        "peakAbs": 0,
+        "rms": 0,
+        "clippingRatio": 0
+      },
+      "output": {
+        "durationSec": 3,
+        "sampleRate": 44100,
+        "channelCount": 2,
+        "bitsPerSample": 16,
+        "sampleCount": 264600,
+        "peakAbs": 0,
+        "rms": 0,
+        "clippingRatio": 0
+      },
+      "durationDeltaSec": 0,
+      "pass": true
+    }
+  ]
+}

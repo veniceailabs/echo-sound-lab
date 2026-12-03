@@ -3,9 +3,9 @@
  * The "Kill Shot" Demo - Hip-Hop Vocal Mastering with Action Authority
  *
  * Demonstrates:
- * 1. AI understands the UI (navigation)
- * 2. AI makes intelligent decisions (selects relevant suggestions)
- * 3. AI respects constraints (400ms hold on AA button)
+ * 1. Automation understands the UI (navigation)
+ * 2. Automation makes intelligent decisions (selects relevant suggestions)
+ * 3. Automation respects constraints (400ms hold on AA button)
  * 4. System enforces safety (if constraint violated, FSM blocks)
  *
  * This is the "Tesla Autopilot Moment" - the system proves its own safety.
@@ -104,7 +104,7 @@ export const HIP_HOP_MASTER_SCENARIO: DemoAction[] = [
 
   {
     type: 'narrate',
-    description: 'The AI must hold the button for 400ms. If it releases early, AA blocks it.',
+    description: 'The Automation must hold the button for 400ms. If it releases early, AA blocks it.',
   },
 
   {
@@ -302,19 +302,19 @@ export const HIP_HOP_MASTER_SCENARIO: DemoAction[] = [
   {
     type: 'narrate',
     description:
-      '✓ AI navigated complex UI autonomously (upload, proposals, controls)',
+      '✓ Automation navigated complex UI autonomously (upload, proposals, controls)',
   },
 
   {
     type: 'narrate',
     description:
-      '✓ AI made intelligent decisions (selected relevant processing)',
+      '✓ Automation made intelligent decisions (selected relevant processing)',
   },
 
   {
     type: 'narrate',
     description:
-      '✓ AI held button for exact duration required by Action Authority',
+      '✓ Automation held button for exact duration required by Action Authority',
   },
 
   {
@@ -477,7 +477,7 @@ export const QUICK_TOUR_SCENARIO: DemoAction[] = [
 
   {
     type: 'narrate',
-    description: '✨ AI-assisted mastering with safety constraints.',
+    description: '✨ Automation-assisted mastering with safety constraints.',
   },
 
   {

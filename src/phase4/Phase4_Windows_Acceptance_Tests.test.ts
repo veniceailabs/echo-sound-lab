@@ -12,7 +12,7 @@
  * - PHASE_4_WINDOWS_ENFORCEMENT_SPEC.md
  */
 
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { getAuditLogger } from '../services/AuditLogger';
 import { CapabilityAuthority } from '../services/CapabilityAuthority';
 import { Capability } from '../services/capabilities';

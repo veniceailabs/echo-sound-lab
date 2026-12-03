@@ -9,21 +9,59 @@
  * - Calls Logic Pro (via AppleScriptActuator)
  */
 
-import { ExecutionPayload, ExecutionResult } from '../types/execution-contract';
+import { ExecutionPayload, ExecutionResult, requiresAccGrantForAction } from '../types/execution-contract';
 import { AppleScriptActuator } from './AppleScriptActuator';
 import { ProposalMapper } from './logic/LogicTemplates';
 import { policyEngine } from './policy/PolicyEngine';
 import { forensicLogger } from './ForensicLogger';
 import { MerkleAuditLog } from '../action-authority/audit/MerkleAuditLog';
+import { executionSessionService } from './executionSessionService';
+import { verifyExecutionPayloadSignature } from './executionSigning';
+import { provenanceLedger } from './ProvenanceLedger';
+import { AccessBlockReasonCode, securityLedger } from './SecurityLedger';
+
+export class ExecutionTamperError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ExecutionTamperError';
+  }
+}
+
+export class ExecutionReplayError extends ExecutionTamperError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ExecutionReplayError';
+  }
+}
+
+export class ExecutionAccessDeniedError extends ExecutionTamperError {
+  constructor(
+    public readonly reasonCode: AccessBlockReasonCode,
+    message: string
+  ) {
+    super(message);
+    this.name = 'ExecutionAccessDeniedError';
+  }
+}
 
 class ExecutionService {
   private static instance: ExecutionService;
   private isProcessing: boolean = false;
   private merkleAuditLog: MerkleAuditLog;
+  private readonly maxSealAgeMs = 60_000;
+  private consumedNonceKeys = new Set<string>();
+  private accGrantUseCountByKey = new Map<string, number>();
 
-  // Toggle this to FALSE to run real commands against Logic Pro
-  // Keep TRUE for development/testing
-  private SIMULATION_MODE: boolean = true;
+  // Default to simulation in development, but allow production to execute the real Logic Pro path.
+  private SIMULATION_MODE: boolean = (() => {
+    if (typeof process !== 'undefined' && process.env.ESL_EXECUTION_SIMULATION != null) {
+      return process.env.ESL_EXECUTION_SIMULATION !== '0';
+    }
+    if (typeof process !== 'undefined' && process.env.NODE_ENV) {
+      return process.env.NODE_ENV !== 'production';
+    }
+    return true;
+  })();
 
   private constructor() {
     // Initialize Merkle Audit Log for cryptographic proof of execution
@@ -88,7 +126,7 @@ class ExecutionService {
 
     try {
       // 2. Security Check (FSM Seal Validation)
-      this.validateSeal(payload.aaContext);
+      await this.validateSeal(payload);
 
       // 2.5. POLICY ENGINE CHECK (The Conscience)
       // This is the final gatekeeper that prevents unsafe actions
@@ -129,6 +167,9 @@ class ExecutionService {
         throw new Error(`UNKNOWN_ACTION_TYPE: ${payload.actionType}`);
       }
       const script = scriptGenerator(payload.parameters);
+      if (!AppleScriptActuator.validateScript(script)) {
+        throw new Error('UNSAFE_SCRIPT_REJECTED');
+      }
 
       // 4. EXECUTE (The Crossing)
       let resultData = '';
@@ -155,6 +196,9 @@ class ExecutionService {
       // 5. State Drift Mitigation
       // TODO: Call invalidateContextAfterAPLExecution() here
       // This prevents stale context exploitation
+
+      // 5.5 Provenance ledger append (append-only, signed actions only)
+      provenanceLedger.appendFromExecutionPayload(payload, Date.now());
 
       const workOrderId = `WO-${Date.now()}`;
 
@@ -212,11 +256,160 @@ class ExecutionService {
   /**
    * Validate FSM Seal (Security Context)
    */
-  private validateSeal(context: any): void {
+  private async validateSeal(payload: ExecutionPayload): Promise<void> {
+    const context = payload.aaContext;
     if (!context.sourceHash) throw new Error('INVALID_SEAL: Missing Source Hash');
     if (!context.contextId) throw new Error('INVALID_SEAL: Missing Context ID');
     if (!context.timestamp) throw new Error('INVALID_SEAL: Missing Timestamp');
-    // TODO: Cryptographic signature verification
+    if (!context.sessionId) throw new ExecutionTamperError('INVALID_SEAL: Missing Session ID');
+    if (!context.nonce) throw new ExecutionTamperError('INVALID_SEAL: Missing Nonce');
+    if (context.signatureVersion !== 'hmac-sha256-v1') {
+      throw new ExecutionTamperError('INVALID_SEAL: Unsupported signature version');
+    }
+    if (!context.signature) throw new ExecutionTamperError('INVALID_SEAL: Missing Signature');
+
+    const ageMs = Math.abs(Date.now() - context.timestamp);
+    if (ageMs > this.maxSealAgeMs) {
+      throw new ExecutionTamperError(`INVALID_SEAL: Stale Signature (${ageMs}ms old)`);
+    }
+
+    const session = executionSessionService.getSessionById(context.sessionId);
+    if (!session) {
+      throw new ExecutionTamperError('INVALID_SEAL: Session not found or expired');
+    }
+
+    const isValid = await verifyExecutionPayloadSignature(payload, session.sessionSecret);
+
+    if (!isValid) {
+      throw new ExecutionTamperError('INVALID_SEAL: Signature verification failed');
+    }
+
+    this.validateAccGate(payload);
+
+    const nonceKey = `${context.sessionId}:${context.nonce}`;
+    if (this.consumedNonceKeys.has(nonceKey)) {
+      throw new ExecutionReplayError('INVALID_SEAL: Replay detected (local nonce cache)');
+    }
+
+    const consumed = await executionSessionService.consumeNonce(context.sessionId, context.nonce);
+    if (!consumed) {
+      throw new ExecutionReplayError('INVALID_SEAL: Replay detected (nonce already consumed)');
+    }
+
+    this.consumedNonceKeys.add(nonceKey);
+  }
+
+  private validateAccGate(payload: ExecutionPayload): void {
+    if (!requiresAccGrantForAction(payload.actionType)) {
+      return;
+    }
+
+    const context = payload.aaContext;
+    const capability = this.mapActionTypeToCapability(payload.actionType);
+    const deny = (reasonCode: AccessBlockReasonCode, reason: string): never => {
+      this.recordAccessBlock(payload, reasonCode, reason, capability, context.accGrant?.grantId);
+      throw new ExecutionAccessDeniedError(reasonCode, `ACC_BLOCK[${reasonCode}] ${reason}`);
+    };
+
+    try {
+      const grant = context.accGrant;
+      if (!grant) {
+        deny('MISSING_GRANT', 'ACC grant is required for high-risk action execution');
+      }
+
+      if (grant.capability !== capability || grant.scopeActionType !== payload.actionType) {
+        deny('SCOPE_MISMATCH', 'ACC grant scope does not match requested execution action');
+      }
+
+      if (grant.expiresAt <= Date.now()) {
+        deny('TTL_EXPIRED', 'ACC grant has expired');
+      }
+
+      const activeWorkspaceId = context.workspaceId || context.contextId;
+      if (grant.workspaceId && grant.workspaceId !== activeWorkspaceId) {
+        deny(
+          'WORKSPACE_MISMATCH',
+          `ACC grant is scoped to workspace ${grant.workspaceId}, but request was submitted from ${activeWorkspaceId}`
+        );
+      }
+
+      const grantKey = `${context.sessionId}:${grant.grantId}`;
+      const useCount = this.accGrantUseCountByKey.get(grantKey) || 0;
+      const maxUses = grant.singleUse
+        ? 1
+        : (typeof grant.maxUses === 'number' && grant.maxUses > 0 ? grant.maxUses : Number.MAX_SAFE_INTEGER);
+
+      if (useCount >= maxUses) {
+        if (maxUses === 1) {
+          deny('REPLAY_DETECTED', 'ACC grant replay detected (single-use grant already consumed)');
+        }
+        deny('MAX_USES_EXCEEDED', `ACC grant max uses exceeded (${maxUses})`);
+      }
+
+      this.accGrantUseCountByKey.set(grantKey, useCount + 1);
+    } catch (error) {
+      if (error instanceof ExecutionAccessDeniedError) {
+        throw error;
+      }
+      const reason = error instanceof Error ? error.message : 'Unknown ACC evaluation error';
+      this.recordAccessBlock(payload, 'ACC_EVALUATION_ERROR', reason, capability, context.accGrant?.grantId);
+      throw new ExecutionAccessDeniedError('ACC_EVALUATION_ERROR', `ACC_BLOCK[ACC_EVALUATION_ERROR] ${reason}`);
+    }
+  }
+
+  private mapActionTypeToCapability(actionType: string): string {
+    const upper = String(actionType || '').toUpperCase();
+    if (upper.includes('EXPORT') || upper.includes('RENDER')) {
+      return 'RENDER_EXPORT';
+    }
+    if (upper.includes('WRITE') || upper.includes('SAVE')) {
+      return 'FILE_WRITE';
+    }
+    return 'PARAMETER_ADJUSTMENT';
+  }
+
+  private recordAccessBlock(
+    payload: ExecutionPayload,
+    reasonCode: AccessBlockReasonCode,
+    reason: string,
+    capability: string,
+    grantId?: string
+  ): void {
+    const sessionId = payload.aaContext.sessionId;
+    securityLedger.appendBlock({
+      proposalId: payload.proposalId,
+      actionType: payload.actionType,
+      sessionId,
+      reasonCode,
+      reason,
+      capability,
+      grantId,
+    });
+
+    forensicLogger.logAccessBlock(payload.proposalId, payload.actionType, reason, reasonCode, {
+      capability,
+      sessionId,
+      grantId,
+    });
+
+    this.merkleAuditLog.append('ACCESS_BLOCKED', {
+      proposalId: payload.proposalId,
+      actionType: payload.actionType,
+      reasonCode,
+      reason,
+      capability,
+      sessionId,
+      grantId,
+      timestamp: Date.now(),
+    });
+  }
+
+  /**
+   * Public strict validation hook for security tests and preflight checks.
+   * Throws typed errors on tamper/replay failures.
+   */
+  public async validatePayloadOrThrow(payload: ExecutionPayload): Promise<void> {
+    await this.validateSeal(payload);
   }
 
   /**
@@ -239,6 +432,12 @@ class ExecutionService {
    */
   public getSimulationMode(): boolean {
     return this.SIMULATION_MODE;
+  }
+
+  // Test helper: clear replay cache between isolated test cases.
+  public resetSecurityStateForTest(): void {
+    this.consumedNonceKeys.clear();
+    this.accGrantUseCountByKey.clear();
   }
 }
 

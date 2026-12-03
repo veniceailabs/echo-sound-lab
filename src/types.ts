@@ -1,4 +1,29 @@
 import { GenreProfile } from './services/genreProfiles';
+import type { PhaseCMasteringAnalysis } from './services/master/phaseCMastering';
+import type { SessionNarrativeAnalysis } from './services/finishing/sessionNarrativeEngine';
+import type { PerceptualConsequenceAnalysis } from './services/finishing/perceptualConsequenceEngine';
+import type { ReferenceWorldAnalysis } from './services/finishing/referenceWorldEngine';
+
+// Re-export feature type modules.
+//
+// `src/types/index.ts` already re-exported all nine of these, but a file beats a
+// directory in module resolution, so every `from '../types'` import resolved
+// here — where only two were re-exported. Types that existed and were correctly
+// declared (HardwareProfile, ESLStudio, AcousticProfile, VisionProviderConfig,
+// and the agent/memory/plugin-host types) were therefore unreachable to their
+// consumers. Kept in sync with `./types/index.ts`.
+export * from './types/abVariant';
+export * from './types/audioFingerprint';
+export * from './types/knowledgeEngine';
+export * from './types/benchmark';
+export * from './types/blindListening';
+export * from './types/execution-contract';
+export * from './types/knowledgeGraph';
+export * from './types/eslSession';
+export * from './types/eslStudio';
+export * from './types/eslMemory';
+export * from './types/eslAgents';
+export * from './types/pluginHost';
 
 export type ProcessingMode = 'default' | 'vocal_presence';
 export type EngineMode = 'FRIENDLY' | 'ADVANCED';
@@ -110,6 +135,8 @@ export interface AudioMetrics {
   };
 }
 
+import type { EliteEngineerProfileId } from './services/finishing/eliteEngineerProfiles';
+
 export interface ProcessingConfig {
   inputTrimDb?: number;
   outputTrimDb?: number;
@@ -122,7 +149,6 @@ export interface ProcessingConfig {
   truePeakLimiter?: TruePeakLimiterConfig;
   clipper?: ClipperConfig;
   saturation?: SaturationConfig;
-  stereoWidener?: StereoWidenerConfig;
   multibandCompression?: MultibandCompressionConfig;
   motionReverb?: ReverbConfig;
   delay?: DelayConfig;
@@ -132,11 +158,18 @@ export interface ProcessingConfig {
   dynamicEq?: DynamicEQConfig;
   colorFilter?: ColorFilterType;
   pitch?: PitchCorrectionConfig;
+  eliteProfile?: EliteEngineerProfileId;
+  /**
+   * Set by `applyEliteHeuristics` to record which profile's heuristics are
+   * already baked into this config. Present only on derived configs; it makes
+   * re-application a detectable no-op rather than a compounding gain error.
+   * Not a user-facing setting.
+   */
+  eliteHeuristicsApplied?: EliteEngineerProfileId;
 }
 
-export type LiveProcessingConfig = Omit<ProcessingConfig, 'targetGainDb' | 'compression' | 'stereoWidener' | 'limiter'> & {
+export type LiveProcessingConfig = Omit<ProcessingConfig, 'targetGainDb' | 'compression' | 'limiter'> & {
     compression?: Partial<CompressionPreset>;
-    stereoWidener?: StereoWidenerConfig;
     limiter?: LimiterConfig;
 };
 
@@ -164,17 +197,37 @@ export interface CompressionPreset {
   attack: number;
   release: number;
   makeupGain?: number;
+  /**
+   * Knee width in dB. Consumed by `advancedDsp.ts` via
+   * `comp.knee.value = config.knee`, but absent from this type, so any preset
+   * specifying a soft knee failed to typecheck despite the engine supporting it.
+   */
+  knee?: number;
 }
 
 export interface LimiterConfig {
-  threshold: number; 
-  release: number;   
-  ratio: number;
-  attack?: number; 
+  threshold: number;
+  release: number;
+  /**
+   * Limiting ratio. Optional because the engine already treats it as such —
+   * `setLimiter` applies `config.limiter?.ratio ?? 10` — so requiring it here
+   * contradicted the runtime and forced callers to state a value the engine
+   * would have defaulted anyway. Absent means the engine default.
+   */
+  ratio?: number;
+  attack?: number;
 }
 
 export interface SaturationConfig {
-  type: 'tape' | 'tube' | 'digital' | 'density' | 'console' | 'spiral' | 'channel' | 'totape' | 'purestdrive';
+  /**
+   * `transformer` is implemented as a distinct asymmetric curve in
+   * `CustomSaturation.transformerSaturation` (customDsp.ts) and accepted by the
+   * offline chain's `setSaturation`. It was absent from this union, so the
+   * offline branch selecting it was unreachable and the mode could never be
+   * chosen. The live Web Audio path has no transformer node and maps it to
+   * `console` (see `AudioEngine.setSaturation`).
+   */
+  type: 'tape' | 'tube' | 'transformer' | 'digital' | 'density' | 'console' | 'spiral' | 'channel' | 'totape' | 'purestdrive';
   amount: number;
   mix?: number;
   // Optional grit bed for silent passages (0-1 intensity).
@@ -200,11 +253,6 @@ export interface ClipperConfig {
   enabled: boolean;
   threshold: number; // dBFS
   softness: number; // 0-1
-}
-
-export interface StereoWidenerConfig {
-  amount: number; 
-  crossover: number; 
 }
 
 export interface MultibandCompressionConfig {
@@ -324,7 +372,13 @@ export type EQSettings = EQBand[];
 export interface EQBand {
   frequency: number;
   gain: number;
-  type: 'lowshelf' | 'peaking' | 'highshelf';
+  /**
+   * Filter shape. These are exactly the shapes `mapFilterType` in audioEngine
+   * resolves to a real BiquadFilterType; the union was previously narrower than
+   * the engine's actual capability, so valid lowpass/highpass bands were type
+   * errors despite being fully supported at runtime.
+   */
+  type: 'lowshelf' | 'peaking' | 'highshelf' | 'lowpass' | 'highpass' | 'bandpass' | 'notch';
   q?: number;
 }
 
@@ -390,6 +444,26 @@ export interface AnalysisResult {
     genrePrediction?: string;
     frequencyData: any[];
     mixReadiness?: MixReadiness;
+    phaseCMasteringAnalysis?: PhaseCMasteringAnalysis;
+    sessionNarrativeAnalysis?: SessionNarrativeAnalysis;
+    perceptualConsequenceAnalysis?: PerceptualConsequenceAnalysis;
+    referenceWorldAnalysis?: ReferenceWorldAnalysis;
+
+    /**
+     * Source-layer analyses consumed by `eliteMixingAdvisor.analyzeSourceLayer`.
+     *
+     * These were read off `AnalysisResult` through `as any` casts but were never
+     * declared here, and — more importantly — **no producer sets them**. The
+     * advisor's source-layer scoring therefore always runs on its defaults
+     * rather than on measured intake, guardrail or low-end data.
+     *
+     * Declared so the contract is visible and the gap is findable. Typed loosely
+     * because the producing services' report shapes are not yet settled; tighten
+     * these to the concrete report types once something populates them.
+     */
+    intakeConditioning?: { report?: unknown } & Record<string, unknown>;
+    guardrailAnalysis?: Record<string, unknown>;
+    lowEndAnalysis?: Record<string, unknown>;
 }
 export interface ChatMessage { id: string; role: 'user' | 'model'; text: string; timestamp: number; }
 export enum AppState { 
@@ -475,6 +549,16 @@ export interface EncoderResult {
     success: boolean;
     blob?: Blob;
     errorMessage?: string;
+    /**
+     * Advisory note about a successful-but-degraded encode — for example the
+     * MP3 encoder being unavailable and the export falling back to WAV.
+     *
+     * encoderService already set this, but the field was not declared, so the
+     * message was dropped and the caller reported an unqualified success: the
+     * user was handed a WAV having asked for an MP3, with no indication.
+     * Callers must surface it.
+     */
+    note?: string;
 }
 
 export interface EchoMetrics {
@@ -539,6 +623,26 @@ export interface ProcessingAction {
     // Classification
     type: EchoReportTool;
     category: string; // 'EQ', 'Compression', 'Limiter', etc.
+
+    /**
+     * How reversible applying this action is.
+     *
+     * Load-bearing: CompositeActionGuard, eslCapabilityAdapter and
+     * guardedAudioProcessingPipeline all branch on `=== 'Fully'` to decide
+     * whether an action needs only PARAMETER_ADJUSTMENT or a stronger
+     * capability. It was never declared on this interface — one consumer read it
+     * through an `as any` cast.
+     *
+     * Typed as a string rather than a closed union because only 'Fully' carries
+     * meaning in the current code and no other value is defined anywhere; a
+     * union here would invent a vocabulary.
+     *
+     * NOTE: no producer sets this field today, so every action currently reads
+     * as not-fully-reversible and the guards escalate accordingly. That is
+     * fail-safe, but it means the reversible fast path is unreachable until
+     * action producers populate it.
+     */
+    reversibility?: string;
 
     // UI State
     isSelected: boolean;
@@ -707,7 +811,11 @@ export interface ProcessingPreset {
 export interface HistoryEntry {
   id: string;
   timestamp: number;
-  action: 'upload' | 'process' | 'commit' | 'echo_action' | 'preset_apply' | 'manual_adjust';
+  // 'eq_change' is emitted by App.tsx for debounced EQ history entries. It was
+  // missing from this union, so those undo/redo entries were recorded with an
+  // action the type system did not admit. No consumer switches exhaustively on
+  // this field; it is a label.
+  action: 'upload' | 'process' | 'commit' | 'echo_action' | 'preset_apply' | 'manual_adjust' | 'eq_change';
   description: string;
   config: ProcessingConfig;
   metrics: AudioMetrics;
@@ -812,6 +920,8 @@ export interface GeneratedSong {
   name: string;
   coverArtUrl?: string;
   coverArtPath?: string;
+  sourceSongPath?: string;
+  sourceSongUrl?: string;
   buffer: AudioBuffer;
   stems: {
     vocals: AudioBuffer;
@@ -877,4 +987,48 @@ export interface LLMGuidanceOutput {
     mode: string;
     dominant_token: string | null;
   };
+}
+
+// --- Source Awareness Types ---
+
+export type MicProfile = 'SM7B' | 'U87' | 'C214' | 'iPhone' | 'Unknown';
+export type RoomProfile = 'Treated' | 'Closet' | 'Bedroom' | 'Hall' | 'Unknown';
+export type DominantInstrument = '808' | 'Synth' | 'LiveDrums' | 'Guitar' | 'Piano' | 'Vocal' | 'Unknown';
+
+export interface SourceProfile {
+  micType: MicProfile;
+  roomType: RoomProfile;
+  primaryInstrumentation: DominantInstrument[];
+  detectedAnomalies: string[];
+}
+
+// --- Engineering Council Types ---
+
+export type SpecialistRole = 'Mix' | 'Mastering' | 'Recording' | 'Producer' | 'Listener';
+
+export interface SpecialistVerdict {
+  role: SpecialistRole;
+  confidence: number;
+  evidence: string;
+  recommendation: string;
+  agreeWithConsensus: boolean;
+  riskIfIgnored: string;
+}
+
+export interface CouncilVerdict {
+  consensusReached: boolean;
+  verdicts: SpecialistVerdict[];
+  primaryRecommendation: string;
+  reason: string;
+  engineeringIndex: EngineeringIndex;
+}
+
+export interface EngineeringIndex {
+  recordingQuality: number;
+  vocalIntelligibility: number;
+  translation: number;
+  stereoIntegrity: number;
+  dynamics: number;
+  lowEndControl: number;
+  masterReadiness: number;
 }

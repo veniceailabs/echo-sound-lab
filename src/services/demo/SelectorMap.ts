@@ -92,8 +92,8 @@ export const SELECTOR_MAP = {
   listeningPassCard: 'div:has(h3:has-text("Listening Pass"))',
   listeningPassTokens: 'span[class*="bg-blue-500\\/10"]', // Token badges
 
-  // ===== AI RECOMMENDATIONS =====
-  recommendationsPanel: 'div:has(h3:has-text("AI Recommendations"))',
+  // ===== Automation RECOMMENDATIONS =====
+  recommendationsPanel: 'div:has(h3:has-text("Automated Recommendations"))',
   suggestionCheckbox: 'input[type="checkbox"]', // Suggestion toggles
 } as const;
 

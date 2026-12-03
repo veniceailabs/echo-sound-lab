@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "testId": "latenite-real-02",
+  "category": "real-session melodic/R&B vocal + licensed beat",
+  "evaluatedAt": "2026-09-10T07:11:14.899Z",
+  "echoVersion": {
+    "name": "echo-sound-lab",
+    "version": "0.0.0",
+    "commit": "f8f7edd2"
+  },
+  "files": {
+    "source": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_RAW_sum.wav",
+    "echo": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_ECHO_master.wav",
+    "reference": null
+  },
+  "alignment": {
+    "echoVsSourceLagSamples": 83,
+    "correlation": 0.6968089236195187,
+    "selfSimilarityAtLag": 0.344083392869497,
+    "ambiguous": false,
+    "reliable": true,
+    "unreliableReason": null,
+    "note": "A non-zero lag means the processed render is time-shifted against its source."
+  },
+  "measurements": {
+    "source": {
+      "file": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_RAW_sum.wav",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 5865300,
+      "durationSeconds": 133,
+      "loudness": {
+        "available": true,
+        "integratedLufs": -13.3,
+        "loudnessRangeLu": 2.8,
+        "truePeakDbfs": 1
+      },
+      "technical": {
+        "samplePeakDbfs": 1.0405588570635673,
+        "rmsDbfs": -14.95376480987977,
+        "crestFactorDb": 15.994323666943338,
+        "dcOffsetPerChannel": [
+          0.00011878985243884404,
+          0.00011602435203784954
+        ],
+        "clipping": {
+          "runs": 70,
+          "longestRun": 40
+        },
+        "stereoCorrelation": 0.9871035578533379
+      },
+      "spectral": {
+        "subBass": 0.15643237975636703,
+        "bass": 0.51078705101594,
+        "lowMid": 0.21611573116049693,
+        "mid": 0.08192174277985735,
+        "upperMid": 0.03000360644264876,
+        "presence": 0.003749132570770469,
+        "brilliance": 0.0009903562739195652
+      },
+      "dynamics": {
+        "macroDynamicsDb": 12.467366795095739,
+        "transientsPerSecond": 5.714285714285714
+      }
+    },
+    "echo": {
+      "file": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_ECHO_master.wav",
+      "sampleRate": 44100,
+      "channels": 2,
+      "frames": 5865300,
+      "durationSeconds": 133,
+      "loudness": {
+        "available": true,
+        "integratedLufs": -14.1,
+        "loudnessRangeLu": 6.1,
+        "truePeakDbfs": -1
+      },
+      "technical": {
+        "samplePeakDbfs": -1.0000008709134622,
+        "rmsDbfs": -17.429944534888868,
+        "crestFactorDb": 16.429943663975408,
+        "dcOffsetPerChannel": [
+          -0.00004451964215858492,
+          -0.00004566716228753261
+        ],
+        "clipping": {
+          "runs": 0,
+          "longestRun": 0
+        },
+        "stereoCorrelation": 0.9918886861298939
+      },
+      "spectral": {
+        "subBass": 0.042243381154805006,
+        "bass": 0.1634736800318777,
+        "lowMid": 0.3318575979012096,
+        "mid": 0.38035875890365883,
+        "upperMid": 0.07494322319014388,
+        "presence": 0.004624874383120296,
+        "brilliance": 0.00249848443518463
+      },
+      "dynamics": {
+        "macroDynamicsDb": 12.185130179707755,
+        "transientsPerSecond": 9.481203007518797
+      }
+    },
+    "reference": null
+  },
+  "echoVsSource": {
+    "samplePeakDeltaDb": -2.04055972797703,
+    "rmsDeltaDb": -2.476179725009098,
+    "crestFactorDeltaDb": 0.4356199970320702,
+    "stereoCorrelationDelta": 0.004785128276555972,
+    "durationDeltaSeconds": 0,
+    "spectralDeltaDb": {
+      "subBass": -5.685679803468693,
+      "bass": -4.947920395747646,
+      "lowMid": 1.8626538476924515,
+      "mid": 6.667942388546586,
+      "upperMid": 3.9755890729546217,
+      "presence": 0.9116914378714922,
+      "brilliance": 4.018851910752252
+    },
+    "macroDynamicsDeltaDb": -0.2822366153879834,
+    "transientDensityDelta": 3.7669172932330826,
+    "integratedLufsDelta": -0.7999999999999989,
+    "truePeakDeltaDb": -2
+  },
+  "referenceVsSource": null,
+  "technicalDefects": {
+    "echo": [],
+    "reference": null
+  },
+  "levelMatching": {
+    "targetLufs": -14.1,
+    "entries": [
+      {
+        "label": "RAW",
+        "productionFile": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_RAW_sum.wav",
+        "comparisonFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/RAW_LEVEL_MATCHED.wav",
+        "productionLufs": -13.3,
+        "comparisonGainDb": -0.7999999999999989,
+        "verifiedLufs": -14.1,
+        "matchErrorLu": 0
+      },
+      {
+        "label": "ECHO",
+        "productionFile": "artifacts/real-session-gauntlet/workspace/latenite/render/latenite_ECHO_master.wav",
+        "comparisonFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/ECHO_LEVEL_MATCHED.wav",
+        "productionLufs": -14.1,
+        "comparisonGainDb": 0,
+        "verifiedLufs": -14.1,
+        "matchErrorLu": 0
+      }
+    ],
+    "note": "Comparison copies only. The production renders above are untouched."
+  },
+  "blind": {
+    "scoreSheet": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/latenite-real-02_SCORESHEET.json",
+    "key": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/latenite-real-02_KEY.json",
+    "note": "The key contains the label-to-role mapping. Do not open it before scoring."
+  },
+  "listeningResult": null,
+  "verdict": {
+    "technicalPass": true,
+    "qualityEstablished": false,
+    "note": "technicalPass covers integrity defects only. Quality requires the blind listening result."
+  }
+}

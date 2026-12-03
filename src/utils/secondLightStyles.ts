@@ -186,3 +186,49 @@ export const getCardVariant = (variant: 'glass' | 'neon' | 'neomorph' = 'glass')
       return glassCard;
   }
 };
+
+// ───────────── Polished primary controls (Make a Song, Finish, Download) ─────────────
+// One consistent look: a lit, slightly raised surface with a soft colored glow, a gentle lift on hover,
+// and a physical press. Sized for thumbs.
+
+const ctaBase =
+  'relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl px-6 py-4 text-lg font-semibold tracking-tight ' +
+  'transition-all duration-200 ease-out hover:-translate-y-px active:translate-y-px active:scale-[0.99] ' +
+  'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ' +
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+
+/** The main thing to press on a screen. Warm amber. */
+export const ctaPrimary =
+  `${ctaBase} text-white bg-gradient-to-b from-orange-500 via-orange-600 to-orange-700 ` +
+  'shadow-[0_8px_22px_-8px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-2px_0_rgba(0,0,0,0.18)] ' +
+  'hover:from-orange-400 hover:via-orange-500 hover:to-orange-600 hover:shadow-[0_10px_26px_-8px_rgba(234,88,12,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]';
+
+/** The "you are done, here is your song" button. Fresh green. */
+export const ctaSuccess =
+  `${ctaBase} text-white bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-700 ` +
+  'shadow-[0_8px_22px_-8px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-2px_0_rgba(0,0,0,0.18)] ' +
+  'hover:from-emerald-400 hover:via-emerald-500 hover:to-emerald-600 hover:shadow-[0_10px_26px_-8px_rgba(16,185,129,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]';
+
+/** Record. Red, with a heartbeat while it is recording. */
+export const ctaRecord =
+  `${ctaBase} text-white bg-gradient-to-b from-rose-500 via-rose-600 to-red-700 ` +
+  'shadow-[0_8px_22px_-8px_rgba(244,63,94,0.45),inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-2px_0_rgba(0,0,0,0.2)] ' +
+  'hover:from-rose-400 hover:via-rose-500 hover:to-red-600';
+
+/** Everything else. Frosted glass. */
+export const ctaGlass =
+  'inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3.5 font-semibold text-white backdrop-blur-md ' +
+  'shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_4px_14px_rgba(0,0,0,0.25)] transition-all duration-200 ' +
+  'hover:bg-white/[0.12] hover:border-white/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ' +
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40';
+
+/** A quiet text link-button for "Start over" and similar. */
+export const ctaQuiet = 'text-sm font-medium text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline';
+
+/** The main content card. Dark glass with a lit top edge. */
+export const appleCard =
+  'rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-6 sm:p-8 backdrop-blur-xl ' +
+  'shadow-[0_24px_60px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.09)]';
+
+/** Big friendly page title. */
+export const appleTitle = 'bg-gradient-to-b from-white to-slate-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl';

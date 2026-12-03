@@ -1,0 +1,24 @@
+{
+  "testId": "sunshine-real-01",
+  "warning": "Do not open before scoring. Contains the label-to-role mapping.",
+  "mapping": [
+    {
+      "label": "A",
+      "role": "REFERENCE",
+      "blindFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/sunshine-real-01_A.wav",
+      "comparisonFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/REFERENCE_LEVEL_MATCHED.wav"
+    },
+    {
+      "label": "B",
+      "role": "RAW",
+      "blindFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/sunshine-real-01_B.wav",
+      "comparisonFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/RAW_LEVEL_MATCHED.wav"
+    },
+    {
+      "label": "C",
+      "role": "ECHO",
+      "blindFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/sunshine-real-01_C.wav",
+      "comparisonFile": "artifacts/real-session-gauntlet/workspace/sunshine/gauntlet/ECHO_LEVEL_MATCHED.wav"
+    }
+  ]
+}

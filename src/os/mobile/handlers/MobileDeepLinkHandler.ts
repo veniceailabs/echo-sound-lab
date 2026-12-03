@@ -11,7 +11,7 @@
 
 import MobileSessionContext from '../MobileSessionContext';
 import MobileEnforceWrapper from '../MobileEnforceWrapper';
-import { getAuditLogger } from '../../services/AuditLogger';
+import { getAuditLogger } from '../../../services/AuditLogger';
 
 export class MobileDeepLinkHandler {
   private sessionCtx: MobileSessionContext;

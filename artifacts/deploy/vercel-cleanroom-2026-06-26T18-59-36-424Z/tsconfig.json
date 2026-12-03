@@ -1,0 +1,67 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "vite/client",
+      "vitest/globals"
+    ],
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "baseUrl": ".",
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "action-authority/*": [
+        "./action-authority/src/action-authority/*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "src",
+    "action-authority/src",
+    "api",
+    "electron",
+    "public/worklets",
+    "public/wam",
+    "scripts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "dist",
+    "dist-electron",
+    "artifacts",
+    "node_modules",
+    "backend/__pycache__",
+    "echo-bridge/output",
+    "tmp-playwright-check",
+    "src/phase3c",
+    "src/phase4",
+    "src/phase7",
+    "src/services/__tests__",
+    "src/services/demo/__tests__",
+    "src/action-authority/__tests__",
+    "action-authority/src/action-authority/governance/semantic/__tests__",
+    "action-authority/src/action-authority/governance/__tests__",
+    "action-authority/src/action-authority/integration/__tests__",
+    "action-authority/src/action-authority/audit/__tests__",
+    "src/tests"
+  ]
+}

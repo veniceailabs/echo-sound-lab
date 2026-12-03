@@ -29,9 +29,9 @@ const ShadowDeltaBadge: React.FC<ShadowDeltaBadgeProps> = ({
     return (
       <div
         className="bg-slate-800 text-slate-400 px-2 py-1 rounded text-[10px] border border-slate-700 font-bold uppercase tracking-wide cursor-help"
-        title="AI Boost detected, but confidence is still warming up. Match Score stays on the classical baseline."
+        title="Auto-Boost detected, but confidence is still warming up. Match Score stays on the classical baseline."
       >
-        AI Boost (Inert) +{rounded.toFixed(1)}
+        Auto-Boost (Inert) +{rounded.toFixed(1)}
       </div>
     );
   }
@@ -42,12 +42,12 @@ const ShadowDeltaBadge: React.FC<ShadowDeltaBadgeProps> = ({
       : rounded <= -1
         ? { bg: 'bg-amber-500/20', text: 'text-amber-400', label: `Magic Added ${rounded}` }
         : { bg: 'bg-slate-500/20', text: 'text-slate-300', label: `Magic Added ±${Math.abs(rounded)}` }
-    : { bg: 'bg-slate-700/40', text: 'text-slate-300', label: 'AI Boost Paused' };
+    : { bg: 'bg-slate-700/40', text: 'text-slate-300', label: 'Auto-Boost Paused' };
 
   return (
     <div
       className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${styles.bg} ${styles.text} border border-current/20 cursor-help`}
-      title={`AI Boost telemetry. Match Score=${Number.isFinite(humanIntentIndex) ? Math.round(humanIntentIndex as number) : 'N/A'}. AI Boost (Q-C)=${rounded >= 0 ? '+' : ''}${rounded}. AI Confidence=${normalizedConfidence.toFixed(2)}.`}
+      title={`Auto-Boost telemetry. Match Score=${Number.isFinite(humanIntentIndex) ? Math.round(humanIntentIndex as number) : 'N/A'}. Auto-Boost (Q-C)=${rounded >= 0 ? '+' : ''}${rounded}. Automation Confidence=${normalizedConfidence.toFixed(2)}.`}
     >
       {styles.label}
     </div>

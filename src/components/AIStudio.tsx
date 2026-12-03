@@ -1,17 +1,23 @@
+import { TrackingDesk } from './studio/TrackingDesk';
 import React, { useState, useEffect } from 'react';
 import { VoiceModel, GeneratedSong, HookAsset, AnimateArtRequest } from '../types';
 import { voiceEngineService } from '../services/voiceEngineService';
 import { useRecorder } from '../hooks/useRecorder';
 import { animateArtService } from '../services/animateArtService';
+import { INTEGRATION_FLAGS } from '../config/integrationFlags';
 import { glassCard, glowButton, secondaryButton, sectionHeader, gradientDivider, cn } from '../utils/secondLightStyles';
+import { consolePanel, consoleScreen, consoleButton, consoleToggleActive, ledIndicatorOff, ledIndicatorOn, hardwareLabel } from '../utils/consoleStyles';
 import SongGenerationWizard from './SongGenerationWizard';
+import NativeVisualizer from './NativeVisualizer';
+import type { AudioPlaybackEngine } from '../services/AudioPlaybackEngine';
 
 interface AIStudioProps {
     onSongGenerated?: (song: GeneratedSong) => void;
     onSongOpenSingleTrack?: (song: GeneratedSong) => void;
+    audioPlaybackEngine?: AudioPlaybackEngine | null;
 }
 
-const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTrack }) => {
+const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTrack, audioPlaybackEngine }) => {
     const [view, setView] = useState<'library' | 'training' | 'generate'>('library');
     const [models, setModels] = useState<VoiceModel[]>([]);
     const [selectedModel, setSelectedModel] = useState<VoiceModel | null>(null);
@@ -25,7 +31,9 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
 
     useEffect(() => {
         loadModels();
-        setHooks(animateArtService.getHooks());
+        if (INTEGRATION_FLAGS.ENABLE_ANIMATE_ART) {
+            setHooks(animateArtService.getHooks());
+        }
     }, []);
 
     const loadModels = async () => {
@@ -52,6 +60,7 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
     };
 
     const handleAnimateArt = async () => {
+        if (!INTEGRATION_FLAGS.ENABLE_ANIMATE_ART) return;
         if (!coverArtUrl) {
             alert('Upload cover art before animating.');
             return;
@@ -85,30 +94,36 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
     };
 
     return (
-        <div className="w-full space-y-6">
-            <div className={cn(glassCard, 'p-6')}>
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="w-full space-y-8 max-w-7xl mx-auto px-4 sm:px-6 mt-8">
+            <div className={cn(consolePanel, "relative p-8 sm:p-12 overflow-hidden")}>
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                     <div>
-                        <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>AI Studio</h2>
-                        <p className="text-sm text-slate-400">
-                            Voice-first local production suite. Record vocals, choose a style, and build songs on-device.
+                        <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-400 mb-3">AI Voice</h2>
+                        <p className="text-sm sm:text-base text-slate-400 font-medium">
+                            Teach the app your voice from your own recordings, then make songs with it. This is a beta feature.
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 bg-[#0a0c10]/50 p-1.5 rounded-2xl border border-white/5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]">
                         {(['library', 'training', 'generate'] as const).map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => setView(tab)}
-                                className={cn(
-                                    'px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all',
+                                title={
+                                    tab === 'library'
+                                        ? 'See your saved voices.'
+                                        : tab === 'training'
+                                            ? 'Record clean samples so the app can learn your voice.'
+                                            : 'Make a new song with your voice.'
+                                }
+                                className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${
                                     view === tab
-                                        ? 'bg-orange-500 text-white border border-orange-400/50 shadow-[0_0_20px_rgba(249,115,22,0.2)]'
-                                        : 'bg-slate-800 text-slate-400 border border-slate-700/50 hover:text-blue-300 hover:border-blue-400/40'
-                                )}
+                                        ? 'bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-[0_0_20px_rgba(249,115,22,0.3),inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                                        : 'bg-transparent text-slate-400 hover:text-white hover:bg-white/5'
+                                }`}
                             >
-                                {tab === 'library' && 'Voice Library'}
-                                {tab === 'training' && 'Clone Voice'}
-                                {tab === 'generate' && 'Generate'}
+                                {tab === 'library' && 'My voices'}
+                                {tab === 'training' && 'Record a voice'}
+                                {tab === 'generate' && 'Make a song'}
                             </button>
                         ))}
                     </div>
@@ -117,18 +132,18 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                 <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
                     {[
                         {
-                            title: 'Clone Voice',
-                            description: 'Train a model from clean vocal samples and define a vocal persona.',
+                            title: '1. Record your voice',
+                            description: 'Record a few clean samples so the app can learn your voice.',
                             accent: 'from-orange-500/20 to-orange-600/10 border-orange-500/30',
                         },
                         {
-                            title: 'Build Song Locally',
-                            description: 'Generate a full song from your recorded/uploaded voice without external APIs.',
+                            title: '2. Make a song',
+                            description: 'Create a full song with your voice. It runs on your computer.',
                             accent: 'from-sky-500/20 to-blue-500/10 border-sky-500/30',
                         },
                         {
-                            title: 'Finish & Export',
-                            description: 'Refine stems, mix, and export a ready-to-release master.',
+                            title: '3. Finish it',
+                            description: 'Mix it and download a finished song.',
                             accent: 'from-white/10 to-slate-200/10 border-white/20',
                         },
                     ].map((item) => (
@@ -141,6 +156,7 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                         </div>
                     ))}
                 </div>
+
             </div>
             {view === 'library' && (
                 <VoiceModelLibrary
@@ -165,7 +181,8 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                     onCancel={() => setView('library')}
                 />
             )}
-            <div className={cn(glassCard, 'p-6')}>
+            {INTEGRATION_FLAGS.ENABLE_ANIMATE_ART ? (
+              <div className={cn(glassCard, 'p-6')}>
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <h3 className="text-lg font-bold text-white mb-1">Animate Art and Hooks</h3>
@@ -176,6 +193,7 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                     <button
                         onClick={handleAnimateArt}
                         disabled={isAnimating}
+                        title={INTEGRATION_FLAGS.ENABLE_ANIMATE_ART ? 'Generate hook visuals locally.' : 'Animate Art is disabled in Sovereign Mode.'}
                         className={cn(
                             glowButton,
                             'px-6 py-3 text-sm',
@@ -272,7 +290,7 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                                     <div key={hook.id} className="flex items-center justify-between gap-3 bg-slate-950/60 border border-slate-700/50 rounded-xl px-3 py-2">
                                         <div>
                                             <div className="text-xs text-slate-200 font-semibold">{hook.title}</div>
-                                            <div className="text-[10px] text-slate-500">{hook.durationSeconds}s • {hook.status}</div>
+                                            <div className="text-[10px] text-slate-500">{hook.durationSeconds}s {hook.status}</div>
                                         </div>
                                         <button className="text-[10px] uppercase tracking-wider text-sky-300 border border-sky-500/30 px-2 py-1 rounded-full">
                                             Preview
@@ -283,7 +301,22 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
                         </div>
                     </div>
                 </div>
-            </div>
+              </div>
+            ) : (
+              <div className={cn(glassCard, 'p-6')}>
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-white mb-1">Live sound view</h3>
+                    <p className="text-sm text-slate-400">
+                      A live picture of your song's sound while it plays.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5 h-48">
+                  <NativeVisualizer audioPlaybackEngine={audioPlaybackEngine} className="h-full" />
+                </div>
+              </div>
+            )}
         </div>
     );
 };
@@ -301,8 +334,8 @@ const VoiceModelLibrary: React.FC<{
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>Voice Library</h2>
-                    <p className="text-sm text-slate-400">Train custom voice models for AI-powered vocal generation</p>
+                    <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>My voices</h2>
+                    <p className="text-sm text-slate-400">Your saved voices. Each one is learned from your own recordings.</p>
                 </div>
                 <div className="flex gap-3">
                     <button
@@ -315,10 +348,10 @@ const VoiceModelLibrary: React.FC<{
                         )}
                         title={models.length === 0 ? 'Create a voice model to generate a song' : 'Generate a song'}
                     >
-                        Generate Song
+                        Make a song
                     </button>
                     <button onClick={onTrainNew} className={cn(secondaryButton, 'px-6 py-3 text-base')}>
-                        + Create Voice Model
+                        + Add a voice
                     </button>
                 </div>
             </div>
@@ -332,10 +365,10 @@ const VoiceModelLibrary: React.FC<{
                         <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-orange-500/20 to-blue-500/15 flex items-center justify-center border border-orange-500/30">
                             <span className="text-4xl">🎙️</span>
                         </div>
-                        <h3 className="text-lg font-bold text-slate-300 mb-2">No voice models yet</h3>
-                        <p className="text-sm text-slate-500 mb-6">Create your first voice model to get started</p>
+                        <h3 className="text-lg font-bold text-slate-300 mb-2">No voices yet</h3>
+                        <p className="text-sm text-slate-500 mb-6">Add your first voice to get started</p>
                         <button onClick={onTrainNew} className={cn(secondaryButton, 'px-6 py-3')}>
-                            Create Voice Model
+                            Add a voice
                         </button>
                     </div>
                 ) : (
@@ -435,7 +468,7 @@ const VoiceTrainingWizard: React.FC<{
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>Create Voice Model</h2>
+                    <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>Add a voice</h2>
                     <p className="text-sm text-slate-400">Train a custom voice in 3 simple steps</p>
                 </div>
                 <button onClick={onCancel} className="text-slate-400 hover:text-white transition-colors">
@@ -511,7 +544,7 @@ const VoiceTrainingWizard: React.FC<{
                                 ))}
                             </div>
                             <p className="text-xs text-slate-500 mt-2">
-                                Select a character style that matches your voice (helps AI understand vocal characteristics)
+                                Select a character style that matches your voice (helps Automation understand vocal characteristics)
                             </p>
                         </div>
 
@@ -659,7 +692,7 @@ const VoiceTrainingWizard: React.FC<{
                                 onClick={handleFinish}
                                 className={cn(glowButton, 'flex-1 py-4')}
                             >
-                                Create Voice Model
+                                Add a voice
                             </button>
                         </div>
                     </div>

@@ -353,10 +353,19 @@ export class LeasesGate {
         {
           domain: lease.domain,
           bridge: 'LEASE_GATE',
-          status: 'ACTIVE',
+          // ExecutionData.status records the outcome of the audited operation.
+          // Granting the lease succeeded; 'ACTIVE' is the lease's own lifecycle
+          // state, not an execution outcome, and was not a member of the union.
+          // The lease state is preserved in `output` so no information is lost.
+          status: 'SUCCESS',
           resultHash: lease.leaseId,
           executedAt: lease.createdAt,
           duration: 0,
+          output: {
+            leaseId: lease.leaseId,
+            leaseState: 'ACTIVE',
+            event: 'LEASE_GRANTED',
+          },
         }
       );
     } catch (err) {
@@ -396,10 +405,20 @@ export class LeasesGate {
         {
           domain: lease.domain,
           bridge: 'LEASE_GATE',
-          status: lease.revocationReason,
+          // The revocation itself completed successfully; the reason it was
+          // revoked is not an execution outcome. It was previously assigned
+          // directly to `status`, which is not a member of that union, and would
+          // have made the entry unqueryable by status.
+          status: 'SUCCESS',
           resultHash: lease.leaseId,
           executedAt: lease.revokedAt,
           duration: lease.revokedAt - lease.createdAt,
+          output: {
+            leaseId: lease.leaseId,
+            leaseState: 'REVOKED',
+            event: 'LEASE_REVOKED',
+            revocationReason: lease.revocationReason,
+          },
         }
       );
     } catch (err) {

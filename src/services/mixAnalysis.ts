@@ -18,16 +18,23 @@ export class MixAnalysisService implements IMixAnalysisService {
     analyzeStaticMetrics(bufferOverride?: AudioBuffer | null): AudioMetrics {
         const buffer = bufferOverride;
         if (!buffer) return { rms: 0, peak: 0, duration: 0, spectralCentroid: 0, spectralRolloff: 0, crestFactor: 0 };
-        const data = buffer.getChannelData(0);
         let sumSq = 0;
         let peakVal = 0;
-        for (let i = 0; i < data.length; i++) {
-            const s = data[i];
-            sumSq += s * s;
-            if (Math.abs(s) > peakVal) peakVal = Math.abs(s);
+        let totalSamples = 0;
+
+        for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            const data = buffer.getChannelData(ch);
+            totalSamples += data.length;
+            for (let i = 0; i < data.length; i++) {
+                const s = data[i];
+                sumSq += s * s;
+                const abs = Math.abs(s);
+                if (abs > peakVal) peakVal = abs;
+            }
         }
-        const rms = Math.sqrt(sumSq / data.length);
-        const crestFactor = rms > 0 ? 20 * Math.log10(peakVal / rms) : 0;
+
+        const rms = totalSamples > 0 ? Math.sqrt(sumSq / totalSamples) : 0;
+        const crestFactor = rms > 0 ? 20 * Math.log10(Math.max(peakVal / rms, 1e-9)) : 0;
         // Convert both to dBFS (20 * log10(linear))
         const rmsDb = rms > 0 ? 20 * Math.log10(rms) : -96;
         const peakDb = peakVal > 0 ? 20 * Math.log10(peakVal) : -96;
@@ -180,7 +187,7 @@ export class MixAnalysisService implements IMixAnalysisService {
         let afterMetrics = await analyzeBuffer(afterBuffer);
 
         if (afterMetrics.peak > -0.3) {
-            console.warn(`Clipping detected in 'after' buffer (${afterMetrics.peak.toFixed(1)} dBFS). Applying temporary gain reduction for AI analysis.`);
+            console.warn(`Clipping detected in 'after' buffer (${afterMetrics.peak.toFixed(1)} dBFS). Applying temporary gain reduction for Automation analysis.`);
             const gainToApply = -(afterMetrics.peak - (-0.3));
             
             const offlineCtx = new OfflineAudioContext(afterBuffer.numberOfChannels, afterBuffer.length, afterBuffer.sampleRate);
@@ -196,7 +203,7 @@ export class MixAnalysisService implements IMixAnalysisService {
             const normalizedBuffer = await offlineCtx.startRendering();
             afterMetrics = await analyzeBuffer(normalizedBuffer); 
             console.log(`Re-analyzed metrics with safe gain. New peak: ${afterMetrics.peak.toFixed(1)} dBFS`);
-            storageService.pushDebugLog({ level: 'warn', category: 'Metrics', message: `Post-processing peak was ${beforeMetrics.peak.toFixed(1)} dBFS, reduced to ${afterMetrics.peak.toFixed(1)} dBFS for AI analysis.` }); 
+            storageService.pushDebugLog({ level: 'warn', category: 'Metrics', message: `Post-processing peak was ${beforeMetrics.peak.toFixed(1)} dBFS, reduced to ${afterMetrics.peak.toFixed(1)} dBFS for Automation analysis.` }); 
         }
 
         const issues: string[] = [];

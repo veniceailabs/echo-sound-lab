@@ -1,0 +1,18 @@
+{
+  "testId": "latenite-real-02",
+  "warning": "Do not open before scoring. Contains the label-to-role mapping.",
+  "mapping": [
+    {
+      "label": "A",
+      "role": "RAW",
+      "blindFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/latenite-real-02_A.wav",
+      "comparisonFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/RAW_LEVEL_MATCHED.wav"
+    },
+    {
+      "label": "B",
+      "role": "ECHO",
+      "blindFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/latenite-real-02_B.wav",
+      "comparisonFile": "artifacts/real-session-gauntlet/workspace/latenite/gauntlet/ECHO_LEVEL_MATCHED.wav"
+    }
+  ]
+}
