@@ -140,7 +140,7 @@ export class BatchProcessingService {
 
       // Only a real file counts as done; a "not set up" or empty answer is a failure with its reason.
       const result = await readServerAudioResult(processResponse, label);
-      if (!result.ok) {
+      if (result.ok === false) {
         throw new Error(result.message);
       }
 

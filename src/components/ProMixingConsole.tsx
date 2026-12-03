@@ -216,7 +216,7 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
       }
 
       const result = await readServerAudioResult(response, 'mixing');
-      if (!result.ok) {
+      if (result.ok === false) {
         setMixError(result.message);
         return;
       }
