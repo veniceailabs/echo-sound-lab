@@ -896,7 +896,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     }`;
 
   const iconBtn = (active: boolean, tone: 'amber' | 'sky' | 'rose') =>
-    `flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-[11px] font-bold transition-colors ${
+    `flex h-8 min-w-8 items-center justify-center rounded-lg border px-1.5 text-[11px] font-bold transition-colors sm:h-7 sm:min-w-7 ${
       active
         ? tone === 'amber' ? 'border-amber-400/60 bg-amber-400/25 text-amber-100'
           : tone === 'sky' ? 'border-sky-400/60 bg-sky-400/25 text-sky-100'
@@ -1120,15 +1120,15 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
             )}
             <ul className="mt-3 space-y-4">
               {result.lines.map((line) => (
-                <li key={line.id} data-testid={`studio-why-${line.id}`} className="flex items-start gap-3">
+                <li key={line.id} data-testid={`studio-why-${line.id}`} className="flex flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
                   <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${line.applied ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-[calc(100%-1.25rem)] sm:basis-0">
                     <p className="text-sm font-medium text-white">{line.title}</p>
                     <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{line.detail}</p>
                     {line.chips.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {line.chips.map((chip) => (
-                          <span key={chip} className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-200">{chip}</span>
+                          <span key={chip} className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-200">{chip}</span>
                         ))}
                       </div>
                     )}
@@ -1138,7 +1138,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                       data-testid={`studio-why-undo-${line.id}`}
                       onClick={() => toggleKeep(line.id as 'balance' | 'tone')}
                       disabled={!!busy}
-                      className={`${ctaGlass} shrink-0 !px-3 !py-1.5 !text-xs`}
+                      className={`${ctaGlass} ml-5 shrink-0 !px-4 !py-2 !text-xs sm:ml-0 sm:!px-3 sm:!py-1.5`}
                     >
                       {line.applied ? 'Undo' : 'Put it back'}
                     </button>
@@ -1170,13 +1170,13 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                       aria-checked={abSide === side}
                       data-testid={`studio-ab-${side}`}
                       onClick={() => chooseSide(side)}
-                      className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${abSide === side ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}
+                      className={`rounded-full px-3.5 py-2 text-sm font-medium transition sm:px-4 sm:py-1.5 ${abSide === side ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}
                     >
                       {side === 'before' ? 'Before' : 'After'}
                     </button>
                   ))}
                 </div>
-                <span className="ml-auto font-mono text-xs tabular-nums text-slate-500">{fmt(abPos)}</span>
+                <span className="ml-auto hidden shrink-0 font-mono text-xs tabular-nums text-slate-500 sm:inline">{fmt(abPos)}</span>
               </div>
               <input
                 type="range"
@@ -1189,6 +1189,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                 onChange={(e) => seekAB(Number(e.target.value))}
                 className="mt-3 w-full accent-emerald-400"
               />
+              <p aria-hidden="true" className="text-right font-mono text-xs tabular-nums text-slate-500 sm:hidden">{fmt(abPos)}</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 Both play at the same loudness, so you hear what changed, not just louder. Switch while it plays (B).
               </p>

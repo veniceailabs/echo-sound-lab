@@ -181,8 +181,9 @@ export const CreatorMode: React.FC = () => {
                   {making ? <Spinner /> : playing ? <StopIcon /> : <PlayIcon />}
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-white">{info.name}</p>
-                  <p className="text-xs text-slate-400">{info.style} · {info.bpm} BPM</p>
+                  <p className="truncate font-semibold text-white">{info.name}</p>
+                  {/* the style gives way on narrow phones; the tempo always shows */}
+                  <p className="flex min-w-0 text-xs text-slate-400"><span className="truncate">{info.style}</span><span className="shrink-0 whitespace-pre"> · {info.bpm} BPM</span></p>
                   <p className="mt-0.5 hidden text-sm text-slate-400 sm:block">{info.feel}</p>
                 </div>
                 <button
@@ -191,7 +192,7 @@ export const CreatorMode: React.FC = () => {
                   onClick={() => void chooseStarterBeat(info)}
                   disabled={makingId !== null}
                   aria-label={`Use ${info.name}`}
-                  className={`${ctaGlass} shrink-0 px-4 py-2.5 text-sm`}
+                  className={`${ctaGlass} shrink-0 !px-3.5 py-2.5 text-sm sm:!px-4`}
                 >
                   {making ? 'Making it…' : <><span className="sm:hidden">Use it</span><span className="hidden sm:inline">Use this beat</span></>}
                 </button>

@@ -223,11 +223,11 @@ export const ctaGlass =
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40';
 
 /** A quiet text link-button for "Start over" and similar. */
-export const ctaQuiet = 'text-sm font-medium text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline';
+export const ctaQuiet = 'py-2 text-sm font-medium text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline';
 
 /** The main content card. Dark glass with a lit top edge. */
 export const appleCard =
-  'rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-6 sm:p-8 backdrop-blur-xl ' +
+  'rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-4 min-[400px]:p-5 sm:p-8 backdrop-blur-xl ' +
   'shadow-[0_24px_60px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.09)]';
 
 /** Big friendly page title. */

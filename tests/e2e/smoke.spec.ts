@@ -192,12 +192,13 @@ test('friendly/advanced toggle works and advanced tools is not dead', async ({ p
   await expect(page.getByTestId('service-template-bar')).toBeVisible({ timeout: 60_000 });
 
   // Starts in Simple by default.
-  await expect(page.getByText('Simple mode', { exact: true })).toBeVisible();
+  const modeToggle = page.getByTestId('engine-mode-toggle');
+  await expect(modeToggle).toHaveAttribute('aria-label', /^Simple mode/);
   await expect(page.getByTestId('advanced-tools-toggle')).toBeDisabled();
 
   // Toggle to Pro.
   await page.getByTestId('engine-mode-toggle').click();
-  await expect(page.getByText('Pro mode', { exact: true })).toBeVisible();
+  await expect(modeToggle).toHaveAttribute('aria-label', /^Pro mode/);
   await expect(page.getByTestId('advanced-tools-toggle')).toBeEnabled();
 
   // Open Advanced Tools modal.

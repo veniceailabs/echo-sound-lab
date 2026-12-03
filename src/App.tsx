@@ -4535,13 +4535,14 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               <img src={appLogo} alt="Echo Sound Lab Logo" className="relative w-6 h-6 object-contain drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]" />
             </button>
             <div>
-              <h1 className="text-sm text-white tracking-tight flex items-center gap-2">
+              <h1 className="text-sm text-white tracking-tight flex items-center gap-2 whitespace-nowrap">
                 <span className="flex items-center gap-1.5">
                   <span className="font-bold">Echo</span>
                   <span className="font-normal text-slate-600">Sound Lab</span>
                 </span>
-                <span className="text-slate-600">| |</span>
-                <span className="text-slate-400 font-normal -ml-0.5">VENICEAI LABS</span>
+                {/* phones keep the app name on one line; the studio name shows from tablet size up */}
+                <span className="hidden sm:inline text-slate-600">| |</span>
+                <span className="hidden sm:inline text-slate-400 font-normal -ml-0.5">VENICEAI LABS</span>
               </h1>
               <p className="text-[10px] text-orange-400 font-semibold tracking-widest uppercase mt-1">Second Light OS</p>
             </div>
@@ -4785,7 +4786,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 p-3 sm:p-6 flex flex-col items-center relative z-10">
+      {/* On phones the bottom padding lets the last controls scroll clear of the floating Simple/Pro button. */}
+      <main className="flex-1 p-3 pb-24 sm:p-6 flex flex-col items-center relative z-10">
 
       {/* Upload Screen - Second Light OS Glass Card */}
       {appState === AppState.IDLE && activeMode === 'SINGLE' && (
@@ -5596,17 +5598,18 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
       {/* Mode Switcher - Always Visible */}
       <div
-        className="esl-floating-chrome fixed left-6 z-50 flex gap-2 items-center"
-        style={{ bottom: `calc(24px + var(--esl-safe-bottom, 0px) + ${cornerUiOffsetPx}px)` }}
+        className="esl-floating-chrome fixed left-3 sm:left-6 z-50 flex gap-2 items-center"
+        style={{ bottom: `calc(${isPhone ? 12 : 24}px + var(--esl-safe-bottom, 0px) + ${cornerUiOffsetPx}px)` }}
       >
         <div className="flex gap-3 items-center group/mode-switcher">
           <button
             data-testid="engine-mode-toggle"
+            aria-label={engineMode === 'FRIENDLY' ? 'Simple mode. Tap to switch to Pro.' : 'Pro mode. Tap to switch to Simple.'}
             onClick={() => {
               const newMode = engineMode === 'FRIENDLY' ? 'ADVANCED' : 'FRIENDLY';
               setEngineMode(newMode);
             }}
-            className={`w-14 h-14 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03)] transition-all flex items-center justify-center group relative ${
+            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03)] transition-all flex items-center justify-center group relative ${
               engineMode === 'ADVANCED' ? 'bg-slate-900 text-green-500 hover:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.8),inset_-1px_-1px_3px_rgba(255,255,255,0.02),_0_0_25px_rgba(34,197,94,0.05)]' : 'bg-slate-900 text-blue-400 hover:text-green-400 hover:shadow-[inset_2px_2px_6px_rgba(0,0,0,0.8),inset_-1px_-1px_3px_rgba(255,255,255,0.02),_0_0_25px_rgba(34,197,94,0.05)]'
             } active:shadow-[inset_3px_3px_8px_rgba(0,0,0,0.9)] active:translate-y-[1px]`}
           >
@@ -5641,7 +5644,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               <div className="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-slate-900/95 border-l border-t border-slate-700/50 rotate-45" />
             </div>
           </button>
-          <div className="text-xs font-semibold text-slate-400">
+          {/* The words sit over the page on phones, so there the button says it by its icon and its label. */}
+          <div className="hidden sm:block text-xs font-semibold text-slate-400">
             {engineMode === 'FRIENDLY' ? 'Simple' : 'Pro'} mode
           </div>
         </div>
@@ -5652,7 +5656,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
             data-testid="advanced-tools-toggle"
             onClick={() => engineMode === 'ADVANCED' && setShowAdvancedTools(!showAdvancedTools)}
             disabled={engineMode === 'FRIENDLY'}
-            className={`w-14 h-14 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03)] transition-all flex items-center justify-center group ${
+            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-[4px_4px_12px_rgba(0,0,0,0.5),_1px_1px_3px_rgba(255,255,255,0.03)] transition-all flex items-center justify-center group ${
               engineMode === 'FRIENDLY'
                 ? 'bg-slate-800 text-slate-600 cursor-not-allowed opacity-50 shadow-none'
                 : showAdvancedTools
@@ -5833,7 +5837,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       )}
 
       {/* Floating version badge - Second Light OS */}
-      <div className="esl-floating-chrome fixed bottom-4 right-4 flex items-center gap-2 backdrop-blur-xl bg-black/60 px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-white/5">
+      <div className="esl-floating-chrome fixed bottom-4 right-4 hidden sm:flex items-center gap-2 backdrop-blur-xl bg-black/60 px-3 py-1.5 rounded-lg text-[10px] text-slate-500 border border-white/5">
         <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
         Second Light OS
       </div>
