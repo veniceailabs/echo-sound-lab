@@ -13,6 +13,14 @@ interface SystemHealthResponse {
     enablePremiumVoice: boolean;
     enableAnimateArt: boolean;
   };
+  /** Where session saves go on this deployment. Older servers leave it out. */
+  sessionStorage?: {
+    mode: 'core' | 'browser-only';
+  };
+  /** Whether mastering, mixing and the vocal chain can run on the audio server. */
+  serverRendering?: {
+    configured: boolean;
+  };
   checkedAt: number;
 }
 
@@ -99,9 +107,29 @@ const SystemHealthDiagnostic: React.FC = () => {
         label: 'Gemini Orchestrator',
         status: health.gemini.configured ? 'online' : 'offline',
         detail: health.gemini.configured
-          ? `Online Â${health.gemini.model}`
-          : 'Offline ÂGEMINI_API_KEY missing',
+          ? `Online Â· ${health.gemini.model}`
+          : 'Offline Â· GEMINI_API_KEY missing',
       },
+      ...(health.sessionStorage
+        ? [{
+            id: 'session-saving',
+            label: 'Session saving',
+            status: 'online' as const,
+            detail: health.sessionStorage.mode === 'core'
+              ? 'Saved to the Core server'
+              : 'Saved on this device (this deployment has no Core server)',
+          }]
+        : []),
+      ...(health.serverRendering
+        ? [{
+            id: 'server-rendering',
+            label: 'Server rendering',
+            status: health.serverRendering.configured ? ('online' as const) : ('disabled' as const),
+            detail: health.serverRendering.configured
+              ? 'Mastering, mixing and the vocal chain can run on the audio server'
+              : 'Not set up Â· mastering and mixing run in your browser',
+          }]
+        : []),
       {
         id: 'suno',
         label: 'Suno Integration',
