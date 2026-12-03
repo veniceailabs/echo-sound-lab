@@ -1,35 +1,133 @@
 /**
- * Make a Song: add a beat, then record, see, edit and finish your song in the Studio timeline.
+ * Make a Song: pick a beat (or bring your own), then record, see, edit and finish your song in the Studio timeline.
  * Plain words on purpose. If a label needs explaining, the label is wrong.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Studio } from './Studio';
-import { appleCard, appleTitle, ctaPrimary } from '../utils/secondLightStyles';
+import { appleCard, appleTitle, ctaGlass, ctaQuiet } from '../utils/secondLightStyles';
+import { STARTER_BEATS, type StarterBeatId, type StarterBeatInfo } from '../services/starterBeatCatalog';
+import { getStarterBeatBuffer } from '../services/starterBeatRenderer';
+
+interface ChosenBeat { name: string; buffer: AudioBuffer; starter?: StarterBeatInfo }
+
+/** How much of the hook a preview plays, and how it fades in and out (seconds). */
+const PREVIEW_SECONDS = 16;
+const PREVIEW_FADE_IN = 0.04;
+const PREVIEW_FADE_OUT = 1.5;
+
+const PlayIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 translate-x-[1px]" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
+);
+const StopIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+);
+const Spinner = () => (
+  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+);
 
 export const CreatorMode: React.FC = () => {
-  const [beat, setBeat] = useState<{ name: string; buffer: AudioBuffer } | null>(null);
+  const [beat, setBeat] = useState<ChosenBeat | null>(null);
   const [beatError, setBeatError] = useState<string | null>(null);
+  const [makingId, setMakingId] = useState<StarterBeatId | null>(null);
+  const [playingId, setPlayingId] = useState<StarterBeatId | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
+  const previewRef = useRef<{ source: AudioBufferSourceNode; gain: GainNode } | null>(null);
 
-  useEffect(() => () => { void ctxRef.current?.close(); }, []);
+  const ensureContext = useCallback((): AudioContext => {
+    if (!ctxRef.current || ctxRef.current.state === 'closed') {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      ctxRef.current = new Ctor();
+    }
+    // Phones start audio suspended until a tap; every caller runs inside one.
+    if (ctxRef.current.state === 'suspended') void ctxRef.current.resume();
+    return ctxRef.current;
+  }, []);
+
+  const stopPreview = useCallback(() => {
+    const preview = previewRef.current;
+    previewRef.current = null;
+    setPlayingId(null);
+    if (!preview) return;
+    try {
+      const now = preview.gain.context.currentTime;
+      preview.gain.gain.cancelScheduledValues(now);
+      preview.gain.gain.setTargetAtTime(0, now, 0.03);
+      preview.source.stop(now + 0.15);
+    } catch {
+      // already stopped
+    }
+  }, []);
+
+  useEffect(() => () => {
+    stopPreview();
+    void ctxRef.current?.close();
+  }, [stopPreview]);
 
   const handleBeatFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    stopPreview();
     setBeatError(null);
     try {
-      if (!ctxRef.current || ctxRef.current.state === 'closed') {
-        const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        ctxRef.current = new Ctor();
-      }
-      const buffer = await ctxRef.current.decodeAudioData(await file.arrayBuffer());
+      const buffer = await ensureContext().decodeAudioData(await file.arrayBuffer());
       setBeat({ name: file.name.replace(/\.[^.]+$/, ''), buffer });
     } catch {
       setBeatError('We could not open that file. Please choose a WAV, MP3, M4A or AIFF file.');
     }
-  }, []);
+  }, [ensureContext, stopPreview]);
+
+  const togglePreview = useCallback(async (info: StarterBeatInfo) => {
+    if (playingId === info.id) { stopPreview(); return; }
+    stopPreview();
+    setBeatError(null);
+    const ctx = ensureContext();
+    setMakingId(info.id);
+    try {
+      const { buffer, beat: rendered } = await getStarterBeatBuffer(info.id, ctx);
+      const hook = rendered.sections.find((s) => s.name === 'Hook');
+      const offset = hook ? hook.startBar * rendered.barSeconds : 0;
+      const length = Math.min(PREVIEW_SECONDS, buffer.duration - offset);
+      const gain = ctx.createGain();
+      const now = ctx.currentTime + 0.02;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(1, now + PREVIEW_FADE_IN);
+      gain.gain.setValueAtTime(1, now + length - PREVIEW_FADE_OUT);
+      gain.gain.linearRampToValueAtTime(0, now + length);
+      gain.connect(ctx.destination);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(gain);
+      source.onended = () => {
+        gain.disconnect();
+        if (previewRef.current?.source === source) { previewRef.current = null; setPlayingId(null); }
+      };
+      source.start(now, offset, length);
+      previewRef.current = { source, gain };
+      setPlayingId(info.id);
+    } catch (error) {
+      console.warn('[StarterBeats] preview failed', error);
+      setBeatError(`We could not play ${info.name}. Please try again, or use your own beat file.`);
+    } finally {
+      setMakingId((current) => (current === info.id ? null : current));
+    }
+  }, [ensureContext, playingId, stopPreview]);
+
+  const chooseStarterBeat = useCallback(async (info: StarterBeatInfo) => {
+    stopPreview();
+    setBeatError(null);
+    setMakingId(info.id);
+    try {
+      const { buffer } = await getStarterBeatBuffer(info.id, ensureContext());
+      setBeat({ name: info.name, buffer, starter: info });
+    } catch (error) {
+      console.warn('[StarterBeats] could not make beat', error);
+      setBeatError(`We could not make ${info.name}. Please try again, or use your own beat file.`);
+    } finally {
+      setMakingId(null);
+    }
+  }, [ensureContext, stopPreview]);
 
   if (beat) {
     return (
@@ -37,8 +135,10 @@ export const CreatorMode: React.FC = () => {
         <header className="mb-5 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Make a song</h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Beat: <span className="text-slate-200">{beat.name}</span>. Press <span className="text-white">Record</span> to add your vocal.
+            <p data-testid="creator-beat-summary" className="mt-1 text-sm text-slate-400">
+              Beat: <span className="text-slate-200">{beat.name}</span>
+              {beat.starter && <span className="text-slate-500"> ({beat.starter.style}, {beat.starter.bpm} BPM)</span>}.
+              {' '}Press <span className="text-white">Record</span> to add your vocal.
             </p>
           </div>
         </header>
@@ -49,20 +149,63 @@ export const CreatorMode: React.FC = () => {
 
   return (
     <div className="relative mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-56 w-[28rem] -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-56 w-[28rem] max-w-full -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl" />
       <header className="relative mb-9 text-center">
         <h1 className={appleTitle}>Make a song</h1>
         <p className="mx-auto mt-3 max-w-sm text-base leading-relaxed text-slate-400">
-          Add a beat, record your vocal, see it on a timeline, and we will finish it for you.
+          Pick a beat, record your vocal, see it on a timeline, and we will finish it for you.
         </p>
       </header>
-      <section className={`${appleCard} relative text-center`}>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Add your beat</h2>
-        <p className="mx-auto mt-2 max-w-sm text-slate-400">Choose the beat you want to rap or sing over. A WAV or MP3 file works.</p>
-        <label className={`${ctaPrimary} mt-7 cursor-pointer`}>
-          Choose your beat
-          <input data-testid="creator-beat-input" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aiff,.aif" className="hidden" onChange={handleBeatFile} />
-        </label>
+      <section className={`${appleCard} relative`} aria-labelledby="pick-a-beat">
+        <h2 id="pick-a-beat" className="text-center text-2xl font-semibold tracking-tight text-white">Pick a beat</h2>
+        <p className="mx-auto mt-2 max-w-sm text-center text-slate-400">Made right here for you. Press play to hear one.</p>
+        <ul className="mt-6 space-y-3">
+          {STARTER_BEATS.map((info) => {
+            const making = makingId === info.id;
+            const playing = playingId === info.id;
+            return (
+              <li
+                key={info.id}
+                data-testid={`starter-beat-${info.id}`}
+                className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${playing ? 'border-orange-400/40 bg-orange-500/[0.08]' : 'border-white/10 bg-white/[0.03]'}`}
+              >
+                <button
+                  type="button"
+                  data-testid={`starter-beat-preview-${info.id}`}
+                  onClick={() => void togglePreview(info)}
+                  disabled={makingId !== null && !making}
+                  aria-label={playing ? `Stop ${info.name}` : `Play a bit of ${info.name}`}
+                  aria-pressed={playing}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white transition hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-40"
+                >
+                  {making ? <Spinner /> : playing ? <StopIcon /> : <PlayIcon />}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-white">{info.name}</p>
+                  <p className="text-xs text-slate-400">{info.style} · {info.bpm} BPM</p>
+                  <p className="mt-0.5 hidden text-sm text-slate-400 sm:block">{info.feel}</p>
+                </div>
+                <button
+                  type="button"
+                  data-testid={`starter-beat-use-${info.id}`}
+                  onClick={() => void chooseStarterBeat(info)}
+                  disabled={makingId !== null}
+                  aria-label={`Use ${info.name}`}
+                  className={`${ctaGlass} shrink-0 px-4 py-2.5 text-sm`}
+                >
+                  {making ? 'Making it…' : <><span className="sm:hidden">Use it</span><span className="hidden sm:inline">Use this beat</span></>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-7 border-t border-white/10 pt-6 text-center">
+          <p className="text-sm text-slate-400">Have your own beat? A WAV or MP3 file works.</p>
+          <label className={`${ctaQuiet} mt-2 inline-block cursor-pointer text-base text-slate-200`}>
+            Choose a beat file
+            <input data-testid="creator-beat-input" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aiff,.aif" className="hidden" onChange={handleBeatFile} />
+          </label>
+        </div>
         {beatError && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{beatError}</p>}
       </section>
     </div>

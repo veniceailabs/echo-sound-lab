@@ -183,6 +183,20 @@ declare global {
 const ENGINE_MODE_KEY = 'echo.engineMode.v1';
 const FRIENDLY_TOUR_COMPLETED_KEY = 'echo.friendlyTourCompleted.v2';
 const FRIENDLY_TOUR_SESSION_DISMISSED_KEY = 'echo.friendlyTourDismissed.session.v1';
+const LAST_MODE_KEY = 'echo.lastMode.v1';
+type WorkspaceMode = 'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO' | 'CREATOR';
+const WORKSPACE_MODES: readonly WorkspaceMode[] = ['CREATOR', 'SINGLE', 'MULTI', 'AI_STUDIO', 'VIDEO'];
+
+/** New visitors start on Make a Song; anyone who has been here before comes back to the tab they last used. */
+const readInitialMode = (): WorkspaceMode => {
+  try {
+    const stored = localStorage.getItem(LAST_MODE_KEY);
+    if (stored && (WORKSPACE_MODES as readonly string[]).includes(stored)) return stored as WorkspaceMode;
+  } catch {
+    // storage blocked (private window): start on Make a Song
+  }
+  return 'CREATOR';
+};
 const ACC_POLICY_TEMPLATE_KEY = 'echo.accPolicyTemplate.v1';
 const MODE_LABELS: Record<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO' | 'CREATOR', string> = {
   SINGLE: 'Master a Song',
@@ -330,7 +344,14 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   // Core state
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
   const [isBooting, setIsBooting] = useState(false);
-  const [activeMode, setActiveMode] = useState<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO' | 'CREATOR'>('SINGLE');
+  const [activeMode, setActiveMode] = useState<WorkspaceMode>(readInitialMode);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_MODE_KEY, activeMode);
+    } catch {
+      // storage blocked: the mode just isn't remembered
+    }
+  }, [activeMode]);
   const [workspaceNonce, setWorkspaceNonce] = useState<Record<'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO', number>>({
     SINGLE: 0,
     MULTI: 0,
@@ -1172,6 +1193,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       title: 'Add your song',
       body: 'Drop in a finished song (WAV or MP3). Adding it never changes your file.',
       targetSelector: '#studio-upload-card',
+      // On a phone the upload card already says this and fills the screen, so the tour waits for the song.
+      hideOnSmallScreens: true,
     },
     {
       title: 'Pick a result',
@@ -1180,7 +1203,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     },
     {
       title: 'Listen',
-      body: 'Press Play to hear it. Use A/B to switch between your original and the new sound.',
+      body: 'Press Play to hear the new sound.',
       targetSelector: '#studio-processing-card',
     },
     {
@@ -1191,7 +1214,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     {
       title: 'Download',
       body: 'When it sounds right, press Download your song.',
-      targetSelector: '[data-testid="timeline-export-wav"]',
+      targetSelector: '[data-testid="download-song"], [data-testid="timeline-export-wav"]',
     },
   ];
 
@@ -4541,6 +4564,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 </button>
               </div>
             )}
+            {/* Engineering labels (operating mode, SSC, release and network) only in Pro mode; Simple mode stays plain. */}
+            {engineMode !== 'FRIENDLY' && (
             <div
               className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 border text-[10px] uppercase tracking-[0.14em] ${studioOperatingModeBadgeClass}`}
               title={studioOperatingModeSubtitle}
@@ -4548,6 +4573,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               <span className="font-semibold">Mode:</span>
               <span className="normal-case tracking-normal">{studioOperatingModeLabel}</span>
             </div>
+            )}
             {appState === AppState.READY && (
               <button
                 onClick={() => setShowHistoryTimeline(true)}
@@ -4569,6 +4595,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             </button>
+            {engineMode !== 'FRIENDLY' && (
             <button
               onClick={handleOpenSSC}
               className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
@@ -4579,6 +4606,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 11h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7a2 2 0 012-2z" />
               </svg>
             </button>
+            )}
             {/* Ghost Demo Mode Button */}
             <button
               data-testid="demo-launch-button"
@@ -4591,6 +4619,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 <span className="hidden sm:inline text-xs">Watch demo</span>
               </span>
             </button>
+            {engineMode !== 'FRIENDLY' && (
             <div className="hidden lg:flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/60 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
               <span className="font-semibold text-emerald-300">RC 1.0</span>
               <span className="text-slate-600">|</span>
@@ -4598,6 +4627,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               <span className="text-slate-400 normal-case tracking-normal">{networkSettings.ssid}</span>
               {networkSettings.proxy && <span className="text-slate-500 normal-case tracking-normal">({networkSettings.proxy})</span>}
             </div>
+            )}
           </div>
           </div>
 
@@ -5559,6 +5589,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         onBack={handleFriendlyTourBack}
         onNext={handleFriendlyTourNext}
         onSkip={dismissFriendlyTour}
+        reservedBottomPx={cornerUiOffsetPx}
       />
 
       <FeedbackButton onClick={() => {}} />

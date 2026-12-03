@@ -5,6 +5,8 @@ export interface StudioTourStep {
   body: string;
   targetSelector?: string;
   note?: string;
+  /** Leave this step out on phone-sized screens, where the page itself already shows the same thing. */
+  hideOnSmallScreens?: boolean;
 }
 
 interface StudioCoachmarkTourProps {
@@ -14,6 +16,8 @@ interface StudioCoachmarkTourProps {
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
+  /** Extra space the floating buttons are lifted by (for example over a player bar), so the sheet stays above them. */
+  reservedBottomPx?: number;
 }
 
 type Placement = 'dock' | 'right' | 'left' | 'below';
@@ -28,6 +32,8 @@ interface TourLayout {
 const PANEL_WIDTH = 340;
 const PANEL_HEIGHT = 220;
 const PANEL_GAP = 16;
+/** Below this width the tour is a small sheet at the bottom of the screen instead of a pointer next to its target. */
+const SMALL_SCREEN_WIDTH = 900;
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -55,9 +61,9 @@ function buildDockLayout(step: StudioTourStep | undefined): TourLayout {
   };
 }
 
-function measureLayout(step: StudioTourStep | undefined, stepIndex: number): TourLayout {
+function measureLayout(step: StudioTourStep | undefined, stepIndex: number, reservedBottomPx = 0): TourLayout {
   const { width, height } = getViewportSize();
-  const mobileLayout = width < 900;
+  const mobileLayout = width < SMALL_SCREEN_WIDTH;
 
   if (mobileLayout) {
     return {
@@ -66,11 +72,12 @@ function measureLayout(step: StudioTourStep | undefined, stepIndex: number): Tou
         left: '50%',
         right: 'auto',
         top: 'auto',
-        bottom: 'calc(12px + var(--esl-safe-bottom, 0px))',
+        // Sits above the floating Simple/Pro button (bottom 24px, 56px tall) so it never covers it.
+        bottom: `calc(${96 + Math.max(0, reservedBottomPx)}px + var(--esl-safe-bottom, 0px))`,
         transform: 'translateX(-50%)',
         width: 'min(340px, calc(100vw - 24px))',
         maxWidth: 'calc(100vw - 24px)',
-        maxHeight: '38dvh',
+        maxHeight: '34dvh',
         overflow: 'auto',
         padding: 14,
       },
@@ -93,6 +100,10 @@ function measureLayout(step: StudioTourStep | undefined, stepIndex: number): Tou
   }
 
   const rect = target.getBoundingClientRect();
+  // A target folded away (inside a closed section) has no size: point at nothing rather than the corner.
+  if (rect.width === 0 || rect.height === 0) {
+    return buildDockLayout(step);
+  }
   const spaceRight = width - rect.right;
   const spaceLeft = rect.left;
   const spaceBelow = height - rect.bottom;
@@ -146,6 +157,7 @@ export default function StudioCoachmarkTour({
   onNext,
   onBack,
   onSkip,
+  reservedBottomPx = 0,
 }: StudioCoachmarkTourProps) {
   const step = steps[stepIndex];
   const [layout, setLayout] = useState<TourLayout>(() => buildDockLayout(step));
@@ -153,11 +165,11 @@ export default function StudioCoachmarkTour({
   useEffect(() => {
     if (!isVisible) return;
 
-    const update = () => setLayout(measureLayout(step, stepIndex));
+    const update = () => setLayout(measureLayout(step, stepIndex, reservedBottomPx));
     update();
 
     const handleResize = () => update();
-    const shouldTrackScroll = typeof window !== 'undefined' && window.innerWidth >= 900;
+    const shouldTrackScroll = typeof window !== 'undefined' && window.innerWidth >= SMALL_SCREEN_WIDTH;
 
     window.addEventListener('resize', handleResize);
     if (shouldTrackScroll) {
@@ -174,7 +186,7 @@ export default function StudioCoachmarkTour({
         window.clearInterval(interval);
       }
     };
-  }, [isVisible, step, stepIndex]);
+  }, [isVisible, step, stepIndex, reservedBottomPx]);
 
   const instruction = useMemo(() => {
     if (!step) return null;
@@ -182,6 +194,7 @@ export default function StudioCoachmarkTour({
   }, [step, stepIndex, steps.length]);
 
   if (!isVisible || !step) return null;
+  if (step.hideOnSmallScreens && getViewportSize().width < SMALL_SCREEN_WIDTH) return null;
 
   return (
     <div className="fixed inset-0 z-[240] pointer-events-none">

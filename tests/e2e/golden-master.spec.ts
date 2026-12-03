@@ -45,6 +45,7 @@ test('golden master workflow: upload -> AI propose -> ACC authorize -> export wi
   });
 
   await page.goto('/');
+  await page.getByTestId('mode-tab-single').click(); // the app opens on Make a Song
 
   const audioPath = path.resolve(process.cwd(), 'structure_test.wav');
   await page.getByTestId('single-upload-input').setInputFiles(audioPath);

@@ -167,6 +167,7 @@ test('real WAV upload -> deterministic template -> export passes quality/provena
 
   for (const fixture of fixtures) {
     await page.goto('/');
+    await page.getByTestId('mode-tab-single').click(); // the app opens on Make a Song
 
     const skipButton = page.getByRole('button', { name: 'Skip' }).first();
     if (await skipButton.isVisible().catch(() => false)) {
