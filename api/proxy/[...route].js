@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import {
   getAnimateArtConfig,
+  getCoreApiConfig,
   getDspConfig,
   getGeminiConfig,
   getIntegrationFlags,
@@ -427,6 +428,86 @@ async function handleAnimateArtHooks(req, res) {
       body: JSON.stringify(body),
     });
   });
+}
+
+// ── Core API (sessions, product, proof trainer) ─────────────────────────────
+//
+// The Core API is the Python service in native/api. It is not part of the
+// Vercel deployment. When CORE_API_URL is set, /api/proxy/core/<path> is
+// forwarded to <CORE_API_URL>/<path>. When it is not, every Core route answers
+// 503 with configured:false so the browser can switch to on-device storage
+// instead of failing on a 404.
+
+const CORE_FORWARD_HEADERS = ['content-type', 'accept', 'authorization', 'x-esl-actor-id', 'x-esl-admin-token'];
+const CORE_TIMEOUT_MS = 25_000;
+
+function buildForwardQuery(query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query || {})) {
+    if (key === 'route' || value === undefined || value === null) continue;
+    for (const item of Array.isArray(value) ? value : [value]) {
+      params.append(key, String(item));
+    }
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+async function handleCoreProxy(req, res, pathSegments) {
+  const { apiUrl, configured } = getCoreApiConfig();
+  if (!configured) {
+    return sendJson(res, 503, {
+      error: 'Core API not configured',
+      configured: false,
+      mode: 'browser-only',
+      hint: 'Set CORE_API_URL to store sessions on a server. Until then sessions are kept on the user\'s device.',
+    });
+  }
+
+  if (pathSegments.length === 0 || pathSegments.some((segment) => segment === '.' || segment === '..')) {
+    return sendJson(res, 400, { error: 'Invalid Core API path' });
+  }
+
+  const method = (req.method || 'GET').toUpperCase();
+  const headers = {};
+  for (const name of CORE_FORWARD_HEADERS) {
+    const value = req.headers?.[name];
+    if (typeof value === 'string' && value) headers[name] = value;
+  }
+
+  let body;
+  if (method !== 'GET' && method !== 'HEAD') {
+    const raw = await readRawBody(req);
+    body = raw.length ? raw : undefined;
+  }
+
+  const target = `${apiUrl}/${pathSegments.map((segment) => encodeURIComponent(segment)).join('/')}${buildForwardQuery(req.query)}`;
+
+  let upstream;
+  try {
+    upstream = await fetch(target, {
+      method,
+      headers,
+      body,
+      signal: AbortSignal.timeout(CORE_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const timedOut = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    return sendJson(res, timedOut ? 504 : 502, {
+      error: timedOut ? 'Core API timed out' : 'Core API unreachable',
+      configured: true,
+      mode: 'browser-only',
+    });
+  }
+
+  const payload = Buffer.from(await upstream.arrayBuffer());
+  setCors(res);
+  res.statusCode = upstream.status;
+  const contentType = upstream.headers.get('content-type');
+  if (contentType) res.setHeader('Content-Type', contentType);
+  const disposition = upstream.headers.get('content-disposition');
+  if (disposition) res.setHeader('Content-Disposition', disposition);
+  res.end(payload);
 }
 
 // ── DSP / Grammy Master handlers ─────────────────────────────────────────────
@@ -1085,6 +1166,9 @@ export default async function handler(req, res) {
     }
     if (route.length === 2 && route[0] === 'system' && route[1] === 'health') {
       return await handleSystemHealth(req, res);
+    }
+    if (route[0] === 'core') {
+      return await handleCoreProxy(req, res, route.slice(1));
     }
     // DSP / Grammy Master routes — forward to Python backend
     if (route.length === 2 && route[0] === 'dsp' && route[1] === 'health') {

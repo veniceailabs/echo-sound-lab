@@ -10,7 +10,7 @@ import { useAudioContextState } from '../hooks/useAudioContextState';
 import { AudioResumeGuard } from './AudioResumeGuard';
 import { debugTelemetryService } from '../services/debugTelemetryService';
 import { downloadAudioWithManifest } from '../services/audioExportService';
-import { acknowledgeCoreRecovery, autosaveCoreSession, recoverCoreSession } from '../services/coreApi';
+import { acknowledgeCoreRecovery, autosaveCoreSession, getCoreSessionStorageMode, recoverCoreSession } from '../services/coreApi';
 import {
     buildProofTrainerSessionManifestFromTracks,
     type ProofTrainerCompLane,
@@ -1247,6 +1247,13 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
                 if (cancelled) return;
                 const dspState = result.session?.dsp_state as Record<string, any> | undefined;
                 if (result.status !== 'available' || !dspState) {
+                    if (getCoreSessionStorageMode() === 'device') {
+                        // Web build with no Core API: nothing saved yet is the normal first visit, so stay quiet
+                        // as before rather than showing an empty-state banner every time.
+                        setCoreSessionRecoveryState('idle');
+                        setCoreSessionRecoveryNotes([]);
+                        return;
+                    }
                     setCoreSessionRecoveryState('empty');
                     setCoreSessionRecoveryNotes(['No stored comp workspace state found for this session.']);
                     return;
@@ -1457,6 +1464,9 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
 
     useEffect(() => {
         if (ghostSaveTimer.current) clearTimeout(ghostSaveTimer.current);
+        // Never autosave while the stored comp state is still being read back: an early save of the
+        // empty start-up state could replace it before it is restored.
+        if (coreSessionRecoveryState === 'hydrating') return;
         ghostSaveTimer.current = setTimeout(() => {
             const mix_state = buildMixState(stems, stemStates);
             autosaveCoreSession({
@@ -1483,12 +1493,19 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
                 },
             }).catch((error) => {
                 console.warn('[MultiStem] Core ghost autosave failed:', error);
+                // 507 comes from on-device storage (blocked or full). The user can fix that, so say so.
+                if ((error as { status?: number } | null)?.status === 507) {
+                    setCoreSessionRecoveryState('error');
+                    setCoreSessionRecoveryNotes([
+                        `Comp edits are not being kept on this device: ${error instanceof Error ? error.message : String(error)}`,
+                    ]);
+                }
             });
         }, 2000);
         return () => {
             if (ghostSaveTimer.current) clearTimeout(ghostSaveTimer.current);
         };
-    }, [compLaneOverrides, compSegmentAdjustments, resolvedAlignmentManifest, stemStates, stems, timelineTrackSplitMarkers, timelineTrackStartOverrides, timelineTrackTrimOverrides]);
+    }, [compLaneOverrides, compSegmentAdjustments, coreSessionRecoveryState, resolvedAlignmentManifest, stemStates, stems, timelineTrackSplitMarkers, timelineTrackStartOverrides, timelineTrackTrimOverrides]);
 
 
     const ensureContextRunning = useCallback(async (): Promise<boolean> => {

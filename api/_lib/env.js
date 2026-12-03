@@ -54,6 +54,14 @@ export function getSystemHealthSnapshot() {
       model: optionalEnv(['GEMINI_MODEL'], 'gemini-3.1-pro-preview'),
     },
     integrations: integrationFlags,
+    // Where session saves and server renders go on this deployment. When a
+    // service is not configured the browser does the work instead.
+    sessionStorage: {
+      mode: getCoreApiConfig().configured ? 'core' : 'browser-only',
+    },
+    serverRendering: {
+      configured: getDspConfig().configured,
+    },
     checkedAt: Date.now(),
   };
 }
@@ -85,6 +93,15 @@ export function getAnimateArtConfig() {
   return {
     apiUrl: requireEnv(['ANIMATE_ART_URL'], 'Animate Art URL').replace(/\/$/, ''),
     apiKey: requireEnv(['ANIMATE_ART_KEY'], 'Animate Art key'),
+  };
+}
+
+export function getCoreApiConfig() {
+  // Same names api/proxy/mastering/premaster-checkpoint.js already reads.
+  const url = optionalEnv(['CORE_API_URL', 'NEXT_PUBLIC_CORE_API_URL', 'VITE_CORE_API_URL'], '');
+  return {
+    apiUrl: url.replace(/\/$/, ''),
+    configured: Boolean(url),
   };
 }
 

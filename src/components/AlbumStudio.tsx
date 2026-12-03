@@ -89,7 +89,22 @@ import {
 } from '../services/midiCompositionService';
 import type { AIAdaptiveMasteringResult } from '../services/advancedDsp';
 import { saveSession, loadSession, hasSession, getSessionMeta, clearSession } from '../services/studioSessionStorage';
-import { acknowledgeCoreRecovery, autosaveCoreSession, loadCoreSession, recoverCoreSession, saveCoreSession } from '../services/coreApi';
+import {
+  acknowledgeCoreRecovery,
+  autosaveCoreSession,
+  getCoreSessionStorageMode,
+  loadCoreSession,
+  recoverCoreSession,
+  saveCoreSession,
+  subscribeCoreSessionStorageMode,
+} from '../services/coreApi';
+import {
+  applyRecoveredTracks,
+  buildAlbumDspState,
+  describeStorageError,
+  hasRecoverableChanges,
+  readRecoveredSettings,
+} from '../services/albumStudioRecovery';
 import type { ReplayMidiNote, ReplayTrackState } from '../services/deterministicReplayService';
 import type { CollabState } from '../services/studioCollabService';
 
@@ -102,6 +117,14 @@ const TRACK_COLORS = [
 const SAMPLE_RATE = 48000; // UA Volt native rate
 const THUMB_SIZE  = 400;   // waveform thumbnail resolution
 const CORE_ALBUM_SESSION_JOB_ID = 'album-studio-current';
+
+/** A save or load problem the save button should show until it is fixed. */
+type SaveIssue = { kind: 'session' | 'backup' | 'load'; message: string };
+const SAVE_ISSUE_LABEL: Record<SaveIssue['kind'], string> = {
+  session: '⚠ Not saved',
+  backup: '⚠ Backup failed',
+  load: '⚠ Load failed',
+};
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 export interface Take {
@@ -1077,9 +1100,26 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
   const [mediaPool, setMediaPool] = useState<MediaPoolAsset[]>([]);
   const [mediaPoolTrackId, setMediaPoolTrackId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus]     = useState<'idle'|'saving'|'saved'>('idle');
+  const [saveIssue, setSaveIssue]       = useState<SaveIssue | null>(null);
+  const [sessionStorageMode, setSessionStorageMode] = useState(() => getCoreSessionStorageMode());
   const [sessionMeta, setSessionMeta]   = useState(() => getSessionMeta());
+  // Autosave stays off until the saved session has loaded and recovery has been
+  // checked, so start-up can never overwrite saved work with an empty studio.
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [recoveryCheckDone, setRecoveryCheckDone] = useState(false);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const ghostSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // True while an edit has not reached storage yet; used to warn before the tab closes.
+  const sessionSavePendingRef = useRef(false);
+  const ghostSavePendingRef = useRef(false);
+  const sessionSaveGenerationRef = useRef(0);
+  const ghostSaveGenerationRef = useRef(0);
+  const sessionWritesInFlightRef = useRef(0);
+  const ghostWritesInFlightRef = useRef(0);
+  // What is already in storage, so unchanged state is not written again.
+  const lastPersistedSessionKeyRef = useRef<string | null>(null);
+  const lastGhostSnapshotRef = useRef<string | null>(null);
+  const scheduledGhostSnapshotRef = useRef<string | null>(null);
   const [ghostRecovery, setGhostRecovery] = useState<Record<string, any> | null>(null);
   const [trackHeight] = useState(72);
   const [tapTimes, setTapTimes]       = useState<number[]>([]);
@@ -1262,53 +1302,10 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
   const canUndoStudio = studioHistoryRef.current.index > 0;
   const canRedoStudio = studioHistoryRef.current.index < studioHistoryRef.current.snapshots.length - 1;
 
-  const buildCoreDspState = useCallback(() => ({
-    source: 'AlbumStudio',
-    bpm,
-    captureChannelMode,
-    timeSigNum,
-    markerCount: markers.length,
-    trackCount: tracks.length,
-    mediaPoolCount: mediaPool.length,
-    regionCount: tracks.reduce((sum, track) => sum + track.regions.length, 0),
-    tracks: tracks.map(track => ({
-      id: track.id,
-      name: track.name,
-      muted: track.muted,
-      soloed: track.soloed,
-      armed: track.armed,
-      volume: track.volume,
-      pan: track.pan,
-      gainDb: track.gainDb,
-      width: track.width,
-      inputMono: track.inputMono,
-      outputBusId: track.outputBusId ?? null,
-      sends: Array.isArray(track.sends)
-        ? track.sends.map((send) => ({
-            sendId: send.sendId,
-            targetTrackId: send.targetTrackId,
-            levelDb: send.levelDb,
-            preFader: send.preFader,
-            enabled: send.enabled,
-            mode: send.mode === 'sidechain' ? 'sidechain' : 'aux',
-          }))
-        : [],
-      regionCount: track.regions.length,
-      fx: track.fx,
-    })),
-    markers: markers.map(marker => ({
-      id: marker.id,
-      positionSec: marker.positionSec,
-      label: marker.label,
-      color: marker.color,
-    })),
-    mediaPool: mediaPool.map((asset) => ({
-      id: asset.id,
-      name: asset.name,
-      durationSec: asset.durationSec,
-      sourceKind: asset.sourceKind,
-    })),
-  }), [bpm, captureChannelMode, markers, mediaPool, timeSigNum, tracks]);
+  const buildCoreDspState = useCallback(
+    () => buildAlbumDspState({ bpm, captureChannelMode, timeSigNum, markers, tracks, mediaPool }),
+    [bpm, captureChannelMode, markers, mediaPool, timeSigNum, tracks],
+  );
 
   // ── AudioContext ──
   const getCtx = useCallback((): AudioContext => {
@@ -2024,81 +2021,190 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
 
   // ── SESSION LOAD on mount ──
   useEffect(() => {
-    if (!hasSession()) return;
+    if (!hasSession()) {
+      setInitialLoadDone(true);
+      return;
+    }
     loadSession().then(session => {
-      if (!session) return;
-      setTracks(session.tracks);
-      setMarkers(session.markers);
-      setMediaPool(session.mediaPool);
-      setBpm(session.bpm);
-      setTimeSigNum(session.timeSigNum);
-      setCaptureChannelMode(session.captureChannelMode);
-      setSessionMeta(getSessionMeta());
-      window.setTimeout(() => resetStudioHistory(), 0);
-    }).catch(() => {});
+      if (session) {
+        setTracks(session.tracks);
+        setMarkers(session.markers);
+        setMediaPool(session.mediaPool);
+        setBpm(session.bpm);
+        setTimeSigNum(session.timeSigNum);
+        setCaptureChannelMode(session.captureChannelMode);
+        setSessionMeta(getSessionMeta());
+        window.setTimeout(() => resetStudioHistory(), 0);
+      }
+      setInitialLoadDone(true);
+    }).catch((error) => {
+      console.error('[AlbumStudio] Saved session could not be opened:', error);
+      setSaveIssue({ kind: 'load', message: `Your saved session could not be opened: ${describeStorageError(error)}` });
+      setInitialLoadDone(true);
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── GHOST RECOVERY CHECK ──
+  // Runs once the saved session is on screen, so it only asks when the recovery
+  // copy holds something the saved session does not.
   useEffect(() => {
+    if (!initialLoadDone) return;
+    const current = { bpm, captureChannelMode, timeSigNum, markers, tracks };
+    let cancelled = false;
     recoverCoreSession(CORE_ALBUM_SESSION_JOB_ID)
       .then((result) => {
-        if (result.status === 'available' && result.session?.dsp_state) {
-          setGhostRecovery(result.session.dsp_state as Record<string, any>);
+        if (cancelled) return;
+        const snapshot = result.status === 'available' ? (result.session?.dsp_state as Record<string, any> | undefined) : undefined;
+        if (!snapshot) return;
+        if (hasRecoverableChanges(snapshot, current)) {
+          setGhostRecovery(snapshot);
+          return;
         }
+        // Everything in it is already back on screen, so there is nothing to ask about.
+        void acknowledgeCoreRecovery(CORE_ALBUM_SESSION_JOB_ID).catch((error) => {
+          console.warn('[AlbumStudio] Recovery acknowledgement failed:', error);
+        });
       })
       .catch((error) => {
-        console.warn('[AlbumStudio] Core ghost recovery unavailable:', error);
+        console.warn('[AlbumStudio] Ghost recovery unavailable:', error);
+      })
+      .finally(() => {
+        if (!cancelled) setRecoveryCheckDone(true);
       });
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialLoadDone]);
+
+  // ── Where session saves go (Core API or this device) ──
+  useEffect(() => subscribeCoreSessionStorageMode(setSessionStorageMode), []);
+
+  // ── Warn before closing the tab while an edit is still waiting to be saved ──
+  useEffect(() => {
+    const warnIfUnsaved = (event: BeforeUnloadEvent) => {
+      if (!sessionSavePendingRef.current && !ghostSavePendingRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnIfUnsaved);
+    return () => window.removeEventListener('beforeunload', warnIfUnsaved);
   }, []);
 
   // ── GHOST AUTO-SAVE after slider/stem/session changes ──
   useEffect(() => {
+    // Wait for start-up, and keep the recovery copy untouched while Restore is on offer.
+    if (!recoveryCheckDone || ghostRecovery) return;
+    const snapshot = buildCoreDspState();
+    const snapshotKey = JSON.stringify(snapshot);
+    if (lastGhostSnapshotRef.current === null) {
+      // First look after start-up: this is what was just loaded or restored.
+      lastGhostSnapshotRef.current = snapshotKey;
+      return;
+    }
+    // Meters re-render the tracks many times a second; keep the queued save as it is.
+    if (snapshotKey === scheduledGhostSnapshotRef.current) return;
     if (ghostSaveTimer.current) clearTimeout(ghostSaveTimer.current);
+    scheduledGhostSnapshotRef.current = null;
+    if (snapshotKey === lastGhostSnapshotRef.current && ghostWritesInFlightRef.current === 0) {
+      ghostSavePendingRef.current = false;
+      return;
+    }
+    const generation = ++ghostSaveGenerationRef.current;
+    scheduledGhostSnapshotRef.current = snapshotKey;
+    ghostSavePendingRef.current = true;
     ghostSaveTimer.current = setTimeout(() => {
+      scheduledGhostSnapshotRef.current = null;
+      ghostWritesInFlightRef.current += 1;
       autosaveCoreSession({
         job_id: CORE_ALBUM_SESSION_JOB_ID,
         audio_paths: {},
-        dsp_state: buildCoreDspState(),
+        dsp_state: snapshot,
+      }).then(() => {
+        lastGhostSnapshotRef.current = snapshotKey;
+        setSaveIssue((issue) => (issue?.kind === 'backup' ? null : issue));
       }).catch((error) => {
-        console.warn('[AlbumStudio] Core ghost autosave failed:', error);
+        console.warn('[AlbumStudio] Ghost autosave failed:', error);
+        setSaveIssue((issue) => (issue && issue.kind !== 'backup'
+          ? issue
+          : { kind: 'backup', message: `The crash-recovery copy of your mix could not be saved: ${describeStorageError(error)}` }));
+      }).finally(() => {
+        ghostWritesInFlightRef.current -= 1;
+        if (generation === ghostSaveGenerationRef.current) ghostSavePendingRef.current = false;
       });
     }, 2000);
-    return () => {
-      if (ghostSaveTimer.current) clearTimeout(ghostSaveTimer.current);
-    };
-  }, [buildCoreDspState]);
+  }, [buildCoreDspState, ghostRecovery, recoveryCheckDone]);
 
   // ── AUTO-SAVE after structural edits ──
   const sessionPersistenceSignature = buildSessionPersistenceSignature(tracks, markers, mediaPool, bpm, timeSigNum);
+  const sessionPersistenceKey = `${captureChannelMode}|${sessionPersistenceSignature}`;
   useEffect(() => {
-    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    if (!initialLoadDone) return;
+    if (lastPersistedSessionKeyRef.current === null) {
+      // First look after start-up: this is the session that was just loaded (or an empty studio).
+      lastPersistedSessionKeyRef.current = sessionPersistenceKey;
+      return;
+    }
+    if (sessionPersistenceKey === lastPersistedSessionKeyRef.current && sessionWritesInFlightRef.current === 0) {
+      sessionSavePendingRef.current = false;
+      return;
+    }
+    const generation = ++sessionSaveGenerationRef.current;
+    sessionSavePendingRef.current = true;
     autoSaveTimer.current = setTimeout(async () => {
+      sessionWritesInFlightRef.current += 1;
       setSaveStatus('saving');
-      await saveSession(tracks, markers, mediaPool, bpm, timeSigNum, captureChannelMode).catch(() => {});
-      setSessionMeta(getSessionMeta());
-      setSaveStatus('saved');
-      setTimeout(() => setSaveStatus('idle'), 2000);
+      try {
+        await saveSession(tracks, markers, mediaPool, bpm, timeSigNum, captureChannelMode);
+        lastPersistedSessionKeyRef.current = sessionPersistenceKey;
+        setSaveIssue((issue) => (issue?.kind === 'session' || issue?.kind === 'load' ? null : issue));
+        setSessionMeta(getSessionMeta());
+        setSaveStatus('saved');
+        setTimeout(() => setSaveStatus((current) => (current === 'saved' ? 'idle' : current)), 2000);
+      } catch (error) {
+        console.error('[AlbumStudio] Session autosave failed:', error);
+        setSaveIssue({ kind: 'session', message: `Your latest changes are not saved: ${describeStorageError(error)}` });
+        setSaveStatus('idle');
+      } finally {
+        sessionWritesInFlightRef.current -= 1;
+        if (generation === sessionSaveGenerationRef.current) sessionSavePendingRef.current = false;
+      }
     }, 2000);
     return () => {
       if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     };
-  }, [captureChannelMode, sessionPersistenceSignature]);
+  // The save reads the state of the render whose key changed; the key covers everything it writes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialLoadDone, sessionPersistenceKey]);
 
   // ── MANUAL SAVE ──
   const handleManualSave = useCallback(async () => {
     setSaveStatus('saving');
-    await saveSession(tracks, markers, mediaPool, bpm, timeSigNum, captureChannelMode).catch(() => {});
-    await saveCoreSession({
-      job_id: CORE_ALBUM_SESSION_JOB_ID,
-      audio_paths: {},
-      dsp_state: buildCoreDspState(),
-    }).catch((error) => {
-      console.warn('[AlbumStudio] Core session save failed:', error);
-    });
+    try {
+      await saveSession(tracks, markers, mediaPool, bpm, timeSigNum, captureChannelMode);
+    } catch (error) {
+      console.error('[AlbumStudio] Session save failed:', error);
+      setSaveIssue({ kind: 'session', message: `Your session is not saved: ${describeStorageError(error)}` });
+      setSaveStatus('idle');
+      return;
+    }
+    setSaveIssue((issue) => (issue?.kind === 'session' || issue?.kind === 'load' ? null : issue));
+    try {
+      // The tracks and audio are already saved above; this copy marks the crash-recovery copy as handled.
+      await saveCoreSession({
+        job_id: CORE_ALBUM_SESSION_JOB_ID,
+        audio_paths: {},
+        dsp_state: buildCoreDspState(),
+      });
+      setSaveIssue((issue) => (issue?.kind === 'backup' ? null : issue));
+    } catch (error) {
+      console.warn('[AlbumStudio] Recovery copy save failed:', error);
+      setSaveIssue((issue) => issue ?? { kind: 'backup', message: `Your session is saved, but its crash-recovery copy is not: ${describeStorageError(error)}` });
+    }
     setSessionMeta(getSessionMeta());
     setSaveStatus('saved');
-    setTimeout(() => setSaveStatus('idle'), 2500);
+    setTimeout(() => setSaveStatus((current) => (current === 'saved' ? 'idle' : current)), 2500);
   }, [buildCoreDspState, bpm, captureChannelMode, markers, mediaPool, timeSigNum, tracks]);
 
   const handleManualLoad = useCallback(async () => {
@@ -2117,55 +2223,25 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
     setSessionMeta(getSessionMeta());
     setSaveStatus('saved');
     window.setTimeout(() => resetStudioHistory(), 0);
-    setTimeout(() => setSaveStatus('idle'), 2000);
+    setTimeout(() => setSaveStatus((current) => (current === 'saved' ? 'idle' : current)), 2000);
   }, [buildStudioSnapshot, bpm, captureChannelMode, countIn, inputMonitor, lowLatency, loopEnd, loopOn, loopStart, metronomeOn, playheadSec, punchEnabled, punchIn, punchOut, recordMode, resetStudioHistory, selectedDevice, timeSigNum]);
 
   const restoreGhostSession = useCallback(() => {
     if (!ghostRecovery) return;
-    const recoveredTracks = Array.isArray(ghostRecovery.tracks) ? ghostRecovery.tracks : [];
-    setTracks(prev => prev.map(track => {
-      const recovered = recoveredTracks.find((item: any) => item?.id === track.id);
-      if (!recovered) return track;
-      return {
-        ...track,
-        name: typeof recovered.name === 'string' ? recovered.name : track.name,
-        muted: Boolean(recovered.muted),
-        soloed: Boolean(recovered.soloed),
-        armed: Boolean(recovered.armed),
-        volume: Number.isFinite(Number(recovered.volume)) ? Number(recovered.volume) : track.volume,
-        pan: Number.isFinite(Number(recovered.pan)) ? Number(recovered.pan) : track.pan,
-        gainDb: Number.isFinite(Number(recovered.gainDb)) ? Number(recovered.gainDb) : track.gainDb,
-        width: Number.isFinite(Number(recovered.width)) ? Number(recovered.width) : track.width,
-        inputMono: Boolean(recovered.inputMono),
-        outputBusId: typeof recovered.outputBusId === 'string' ? recovered.outputBusId : track.outputBusId ?? null,
-        sends: Array.isArray(recovered.sends)
-          ? recovered.sends
-              .map((send: any) => ({
-                sendId: typeof send?.sendId === 'string' ? send.sendId : '',
-                targetTrackId: typeof send?.targetTrackId === 'string' ? send.targetTrackId : '',
-                levelDb: Number.isFinite(Number(send?.levelDb)) ? Number(send.levelDb) : 0,
-                preFader: Boolean(send?.preFader),
-                enabled: send?.enabled !== false,
-                mode: send?.mode === 'sidechain' ? 'sidechain' : 'aux',
-              }))
-              .filter((send: TrackSend) => send.sendId && send.targetTrackId)
-          : track.sends ?? [],
-        fx: recovered.fx ?? track.fx,
-      };
-    }));
-    if (Number.isFinite(Number(ghostRecovery.bpm))) setBpm(Number(ghostRecovery.bpm));
-    if (Number.isFinite(Number(ghostRecovery.timeSigNum))) setTimeSigNum(Number(ghostRecovery.timeSigNum));
-    if (ghostRecovery.captureChannelMode === 'mono' || ghostRecovery.captureChannelMode === 'stereo') {
-      setCaptureChannelMode(ghostRecovery.captureChannelMode);
-    }
-    if (Array.isArray(ghostRecovery.markers)) setMarkers(ghostRecovery.markers as Marker[]);
+    const snapshot = ghostRecovery;
+    setTracks(prev => applyRecoveredTracks(prev, snapshot));
+    const recoveredSettings = readRecoveredSettings(snapshot);
+    if (recoveredSettings.bpm !== undefined) setBpm(recoveredSettings.bpm);
+    if (recoveredSettings.timeSigNum !== undefined) setTimeSigNum(recoveredSettings.timeSigNum);
+    if (recoveredSettings.captureChannelMode) setCaptureChannelMode(recoveredSettings.captureChannelMode);
+    if (recoveredSettings.markers) setMarkers(recoveredSettings.markers as Marker[]);
     void acknowledgeCoreRecovery(CORE_ALBUM_SESSION_JOB_ID).catch((error) => {
       console.warn('[AlbumStudio] Core ghost recovery acknowledgement failed:', error);
     });
     setGhostRecovery(null);
     setSaveStatus('saved');
     window.setTimeout(() => resetStudioHistory(), 0);
-    setTimeout(() => setSaveStatus('idle'), 2000);
+    setTimeout(() => setSaveStatus((current) => (current === 'saved' ? 'idle' : current)), 2000);
   }, [bpm, buildStudioSnapshot, captureChannelMode, countIn, inputMonitor, lowLatency, loopEnd, loopOn, loopStart, markers, metronomeOn, playheadSec, punchEnabled, punchIn, punchOut, recordMode, resetStudioHistory, selectedDevice, timeSigNum, ghostRecovery]);
 
   // ── UNDO / REDO HISTORY ──
@@ -2279,7 +2355,11 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
         <div className="flex items-center justify-between gap-3 border-b border-orange-500/20 bg-orange-500/10 px-4 py-3">
           <div>
             <p className="text-xs font-semibold text-orange-200">Session interrupted. Restore unsaved changes?</p>
-            <p className="text-[10px] text-orange-200/60">Ghost Save found newer mixer/session parameters from the local core WAL.</p>
+            <p className="text-[10px] text-orange-200/60">
+              {sessionStorageMode === 'core'
+                ? 'Ghost Save found newer mixer/session parameters from the local core WAL.'
+                : 'Ghost Save found newer mixer and session settings saved on this device.'}
+            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -2825,9 +2905,18 @@ export const AlbumStudio: React.FC<AlbumStudioProps> = ({ onMixdown }) => {
 
         {/* Save session */}
         <button onClick={handleManualSave}
-          className={`px-2 py-1 rounded text-[9px] font-semibold uppercase tracking-wider border transition-all ${saveStatus==='saved' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : saveStatus==='saving' ? 'text-slate-500 border-white/[0.06]' : 'bg-white/[0.03] text-slate-600 border-white/[0.06] hover:text-slate-300'}`}
-          title={sessionMeta ? `Session autosaves after structural edits. Last saved ${sessionMeta.savedAt.toLocaleTimeString()}. Track count: ${sessionMeta.trackCount}, regions: ${sessionMeta.regionCount}, media assets: ${sessionMeta.mediaCount}. Click to save now.` : 'Save your session to browser storage and the local core session store.'}>
-          {saveStatus==='saving' ? '…saving' : saveStatus==='saved' ? '✓ Saved' : '↑ Save Session'}
+          aria-live="polite"
+          className={`px-2 py-1 rounded text-[9px] font-semibold uppercase tracking-wider border transition-all ${saveIssue && saveStatus!=='saving' ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25' : saveStatus==='saved' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : saveStatus==='saving' ? 'text-slate-500 border-white/[0.06]' : 'bg-white/[0.03] text-slate-600 border-white/[0.06] hover:text-slate-300'}`}
+          title={saveIssue
+            ? saveIssue.kind === 'load'
+              ? `${saveIssue.message} Saving now replaces it with what is on screen.`
+              : `${saveIssue.message} Click to try again.`
+            : sessionMeta
+              ? `Session autosaves after structural edits${sessionStorageMode === 'core' ? '' : ' and is kept on this device'}. Last saved ${sessionMeta.savedAt.toLocaleTimeString()}. Track count: ${sessionMeta.trackCount}, regions: ${sessionMeta.regionCount}, media assets: ${sessionMeta.mediaCount}. Click to save now.`
+              : sessionStorageMode === 'core'
+                ? 'Save your session to browser storage and the local core session store.'
+                : 'Save your session on this device.'}>
+          {saveStatus==='saving' ? '…saving' : saveIssue ? SAVE_ISSUE_LABEL[saveIssue.kind] : saveStatus==='saved' ? (sessionStorageMode === 'core' ? '✓ Saved' : '✓ Saved on device') : '↑ Save Session'}
         </button>
 
         <button onClick={handleManualLoad}
