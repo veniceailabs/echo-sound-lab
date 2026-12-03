@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { applyLookaheadLimiter, masterToTargetLoudness } from '../services/postProcessing';
+import { applyLookaheadLimiter, applyTruePeakLimiter, masterToTargetLoudness } from '../services/postProcessing';
+import { integratedLoudness, truePeakDb } from '../services/dsp/loudness';
 
 const SR = 48000;
 
@@ -50,7 +51,43 @@ describe('masterToTargetLoudness', () => {
     const r = masterToTargetLoudness(ch, SR, -14, -1);
     expect(peakDb(ch)).toBeLessThanOrEqual(-1 + 0.05);
     expect(r.crestDb).toBeGreaterThanOrEqual(8);
-    expect(Math.abs(rmsDb(ch) + 2.7 - -14)).toBeLessThan(0.6);
+    // measured the way a streaming service measures it (BS.1770), not estimated from RMS
+    expect(Math.abs(integratedLoudness(ch, SR) - -14)).toBeLessThan(0.2);
+    expect(Math.abs(r.finalLufs - integratedLoudness(ch, SR))).toBeLessThan(0.01);
+  });
+
+  test('a bass-heavy beat lands on target too (the old RMS estimate read these ~2 LU loud)', () => {
+    const n = SR * 8;
+    const L = new Float32Array(n);
+    const R = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / SR;
+      const kick = 0.8 * Math.sin(2 * Math.PI * (45 + 80 * Math.exp(-(t % 0.625) * 30)) * (t % 0.625)) * Math.exp(-(t % 0.625) * 7);
+      const sub = 0.35 * Math.sin(2 * Math.PI * 41 * t);
+      const hat = 0.04 * Math.sin(2 * Math.PI * 7919 * t) * Math.exp(-(t % 0.156) * 60);
+      L[i] = 0.25 * (kick + sub + hat);
+      R[i] = 0.25 * (kick + sub * 0.95 + hat);
+    }
+    const before = rmsDb([L, R]) + 2.7 - integratedLoudness([L, R], SR);
+    expect(before).toBeGreaterThan(1); // the estimate this replaced was more than 1 LU off on this beat
+    masterToTargetLoudness([L, R], SR, -14, -1);
+    expect(Math.abs(integratedLoudness([L, R], SR) - -14)).toBeLessThan(0.2);
+  });
+
+  test('with the final true-peak pass, a loud master stays on target and under -1 dBTP', () => {
+    const ch = makeMusic(6, 0.2);
+    // add bright hits, the kind of material whose inter-sample peaks used to slip past the ceiling
+    for (let i = 0; i < ch[0].length; i++) {
+      const t = i / SR;
+      const snap = 0.5 * Math.sin(2 * Math.PI * 9000 * t) * Math.exp(-((t + 0.25) % 0.5) * 80);
+      ch[0][i] += 0.2 * snap;
+      ch[1][i] += 0.2 * snap;
+    }
+    const r = masterToTargetLoudness(ch, SR, -10, -1);
+    const buffer = { numberOfChannels: 2, sampleRate: SR, length: ch[0].length, getChannelData: (c: number) => ch[c] } as unknown as AudioBuffer;
+    applyTruePeakLimiter(buffer, { enabled: true, ceiling: -1, oversampleFactor: 4 });
+    expect(truePeakDb(ch)).toBeLessThanOrEqual(-1);
+    if (r.stoppedBy === 'onTarget') expect(Math.abs(integratedLoudness(ch, SR) - -10)).toBeLessThan(0.35);
   });
 
   test('a very loud target stops at the crest floor instead of squashing the track', () => {

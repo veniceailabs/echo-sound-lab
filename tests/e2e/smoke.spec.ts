@@ -16,7 +16,7 @@ test('studio onboarding tour is visible and does not overlap the upload card', a
   const uploadCard = page.getByTestId('studio-upload-card');
 
   await expect(tour).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('studio-tour-title')).toContainText('Upload a Track');
+  await expect(page.getByTestId('studio-tour-title')).toContainText('Add your song');
   await expect(uploadCard).toBeVisible();
 
   const [tourBox, uploadBox] = await Promise.all([
@@ -43,9 +43,11 @@ test('single track upload advances to ready UI', async ({ page }) => {
   const audioPath = path.resolve(process.cwd(), 'structure_test.wav');
   await page.getByTestId('single-upload-input').setInputFiles(audioPath);
 
-  // Prove the upload reaches the actionable ready state, not just the analysis pane.
-  await expect(page.getByText('Sonic Analysis')).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId('service-template-bar')).toBeVisible({ timeout: 30_000 });
+  // Prove the upload reaches the actionable ready state: the result buttons, and the export behind
+  // "More editing tools" (Simple mode keeps the timeline folded away).
+  await expect(page.getByTestId('service-template-bar')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('service-template-master-loud')).toBeEnabled();
+  await page.getByText('More editing tools (optional)').click();
   await expect(page.getByTestId('timeline-export-wav')).toBeVisible({ timeout: 30_000 });
 });
 
@@ -54,15 +56,15 @@ test('friendly/advanced toggle works and advanced tools is not dead', async ({ p
 
   const audioPath = path.resolve(process.cwd(), 'structure_test.wav');
   await page.getByTestId('single-upload-input').setInputFiles(audioPath);
-  await expect(page.getByText('Sonic Analysis')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('service-template-bar')).toBeVisible({ timeout: 60_000 });
 
-  // Starts in Friendly by default.
-  await expect(page.getByText('Friendly Mode')).toBeVisible();
+  // Starts in Simple by default.
+  await expect(page.getByText('Simple mode', { exact: true })).toBeVisible();
   await expect(page.getByTestId('advanced-tools-toggle')).toBeDisabled();
 
-  // Toggle to Advanced.
+  // Toggle to Pro.
   await page.getByTestId('engine-mode-toggle').click();
-  await expect(page.getByText('Advanced Mode')).toBeVisible();
+  await expect(page.getByText('Pro mode', { exact: true })).toBeVisible();
   await expect(page.getByTestId('advanced-tools-toggle')).toBeEnabled();
 
   // Open Advanced Tools modal.

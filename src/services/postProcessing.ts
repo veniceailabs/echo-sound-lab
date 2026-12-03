@@ -1,4 +1,5 @@
 import { GateExpanderConfig, TruePeakLimiterConfig, ClipperConfig } from '../types';
+import { integratedLoudness, truePeakLinear } from './dsp/loudness';
 
 const dbToLinear = (db: number) => Math.pow(10, db / 20);
 const linearToDb = (linear: number) => 20 * Math.log10(Math.max(linear, 1e-10));
@@ -72,61 +73,26 @@ export const applyTruePeakLimiter = (
   config: TruePeakLimiterConfig
 ): void => {
   if (!config.enabled) return;
-  const ceilingLinear = dbToLinear(config.ceiling);
-  const oversample = Math.max(2, config.oversampleFactor ?? 4);
-  let maxPeak = 0;
+  // Land a hair under the ceiling: the meter never reads high and reads at most ~0.05 dB low (see dsp/loudness.ts),
+  // so this keeps the delivered file at or under the ceiling on any independent BS.1770 meter.
+  const ceilingLinear = dbToLinear(config.ceiling - TRUE_PEAK_SAFETY_DB);
 
-  // True peak = the peak of the reconstructed (band-limited) waveform, not of straight lines between
-  // samples. Linear interpolation can never exceed the larger neighbouring sample, so the old code
-  // only ever measured the SAMPLE peak and exports overshot the ceiling by ~0.5-1 dB between samples.
-  // Here each in-between point is reconstructed with a Hann-windowed sinc (16 taps).
-  const HALF_TAPS = 8;
-  const phases: Float64Array[] = [];
-  for (let j = 1; j < oversample; j++) {
-    const t = j / oversample;
-    const taps = new Float64Array(HALF_TAPS * 2);
-    let sum = 0;
-    for (let k = 0; k < HALF_TAPS * 2; k++) {
-      const x = k - (HALF_TAPS - 1) - t; // distance from the interpolation point, in samples
-      const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
-      const win = 0.5 * (1 + Math.cos((Math.PI * x) / HALF_TAPS));
-      taps[k] = sinc * win;
-      sum += taps[k];
-    }
-    for (let k = 0; k < taps.length; k++) taps[k] /= sum; // unity DC gain
-    phases.push(taps);
-  }
-
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    const data = buffer.getChannelData(ch);
-    const n = data.length;
-    for (let i = 0; i < n; i++) {
-      const sampleAbs = Math.abs(data[i]);
-      if (sampleAbs > maxPeak) maxPeak = sampleAbs;
-      // Only reconstruct near-peak regions; far below the ceiling an inter-sample peak cannot matter.
-      if (sampleAbs < ceilingLinear * 0.5 && Math.abs(data[i + 1] ?? 0) < ceilingLinear * 0.5) continue;
-      for (let p = 0; p < phases.length; p++) {
-        const taps = phases[p];
-        let acc = 0;
-        for (let k = 0; k < taps.length; k++) {
-          const idx = i + k - (HALF_TAPS - 1);
-          if (idx >= 0 && idx < n) acc += data[idx] * taps[k];
-        }
-        const abs = Math.abs(acc);
-        if (abs > maxPeak) maxPeak = abs;
-      }
-    }
-  }
+  // True peak = the peak of the reconstructed (band-limited) waveform, not of the samples. The old 16-tap
+  // reconstruction here read bright material low, so exports could land ~0.3 dB over the ceiling.
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, ch) => buffer.getChannelData(ch));
+  const maxPeak = truePeakLinear(channels);
 
   if (maxPeak <= ceilingLinear || maxPeak === 0) return;
   const gain = ceilingLinear / maxPeak;
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    const data = buffer.getChannelData(ch);
+  for (const data of channels) {
     for (let i = 0; i < data.length; i++) {
       data[i] *= gain;
     }
   }
 };
+
+/** Extra headroom under a true-peak ceiling, covering the meter's worst under-read. */
+export const TRUE_PEAK_SAFETY_DB = 0.05;
 
 export const applyAdaptiveLoudnessShaper = (
   buffer: AudioBuffer,
@@ -622,13 +588,25 @@ function samplePeakDbOf(channels: Float32Array[]): number {
   return peak > 0 ? 20 * Math.log10(peak) : -Infinity;
 }
 
-/** Programme loudness ~= RMS + 2.7 dB for typical full-range music (measured against ffmpeg ebur128). */
+/**
+ * Programme loudness ~= RMS + 2.7 dB for typical full-range music (measured against ffmpeg ebur128).
+ * Only a fallback now: masterToTargetLoudness measures real BS.1770 loudness, because this estimate drifts
+ * by 2 LU or more with bass-heavy mixes. It is still used for clips too short to gate (under 400 ms).
+ */
 export const LUFS_FROM_RMS_OFFSET_DB = 2.7;
+
+/** Integrated loudness (BS.1770), or the RMS estimate when the clip is too short or too quiet to gate. */
+function loudnessOf(channels: Float32Array[], sampleRate: number): number {
+  const lufs = integratedLoudness(channels, sampleRate);
+  return Number.isFinite(lufs) ? lufs : rmsDbOf(channels) + LUFS_FROM_RMS_OFFSET_DB;
+}
 
 /**
  * Raise or lower a master to a loudness target while keeping it musical:
  * gain toward the target, hold the ceiling with the lookahead limiter, re-solve for what the limiter
  * took back, and stop pushing once the crest factor (peak minus RMS) would drop below `minCrestDb`.
+ * Loudness is measured to ITU-R BS.1770 (K-weighted and gated), so the result is what a streaming
+ * service or a mastering meter will read.
  */
 export const masterToTargetLoudness = (
   channels: Float32Array[],
@@ -641,19 +619,24 @@ export const masterToTargetLoudness = (
   if (options.body) applyBodyBoost(channels, sampleRate);
   const minCrest = options.minCrestDb ?? 8;
   const maxIter = options.maxIterations ?? 6;
-  const targetRms = targetLufs - LUFS_FROM_RMS_OFFSET_DB;
   const original = channels.map((c) => Float32Array.from(c));
   const startRms = rmsDbOf(original);
   if (!Number.isFinite(startRms)) {
     return { appliedGainDb: 0, finalLufs: -Infinity, crestDb: 0, iterations: 0, stoppedBy: 'silent' };
   }
+  const startLufs = loudnessOf(original, sampleRate);
 
-  // Aim the limiter a hair under the ceiling; the final true-peak pass handles inter-sample peaks.
-  const limiterCeilingDb = ceilingDb - 0.2;
-  let gainDb = targetRms - startRms;
+  // Aim the limiter a hair under the ceiling. The limiter works on samples, and the waveform between samples
+  // can rise higher (inter-sample peaks), so each pass also measures the true peak and pulls the limiter down
+  // by however far it went over. Left to the final true-peak pass, that overshoot would turn the whole song
+  // down by up to ~2 dB and miss the loudness target.
+  const truePeakTarget = ceilingDb - TRUE_PEAK_SAFETY_DB;
+  let limiterCeilingDb = ceilingDb - 0.2;
+  const lowestLimiterCeilingDb = ceilingDb - 3;
+  let gainDb = targetLufs - startLufs;
   let best: Float32Array[] | null = null;
   let bestGainDb = 0;
-  let bestRms = startRms;
+  let bestLufs = startLufs;
   let bestCrest = samplePeakDbOf(original) - startRms;
   let stoppedBy = 'maxIterations';
   let iterations = 0;
@@ -667,18 +650,23 @@ export const masterToTargetLoudness = (
       return w;
     });
     applyLookaheadLimiter(work, sampleRate, limiterCeilingDb);
-    const rms = rmsDbOf(work);
-    const crest = samplePeakDbOf(work) - rms;
+    const tpOverDb = 20 * Math.log10(Math.max(truePeakLinear(work), 1e-10)) - truePeakTarget;
+    if (tpOverDb > 0.02 && limiterCeilingDb > lowestLimiterCeilingDb) {
+      limiterCeilingDb = Math.max(lowestLimiterCeilingDb, limiterCeilingDb - tpOverDb - 0.02);
+      applyLookaheadLimiter(work, sampleRate, limiterCeilingDb);
+    }
+    const crest = samplePeakDbOf(work) - rmsDbOf(work);
 
     if (crest < minCrest && best) {
       stoppedBy = 'crestFloor'; // louder would crush it: keep the previous, more dynamic result
       break;
     }
+    const lufs = loudnessOf(work, sampleRate);
     best = work;
     bestGainDb = gainDb;
-    bestRms = rms;
+    bestLufs = lufs;
     bestCrest = crest;
-    const err = targetRms - rms;
+    const err = targetLufs - lufs;
     if (Math.abs(err) < 0.15) {
       stoppedBy = 'onTarget';
       break;
@@ -695,7 +683,7 @@ export const masterToTargetLoudness = (
   }
   return {
     appliedGainDb: bestGainDb,
-    finalLufs: bestRms + LUFS_FROM_RMS_OFFSET_DB,
+    finalLufs: bestLufs,
     crestDb: bestCrest,
     iterations,
     stoppedBy,
