@@ -210,7 +210,11 @@ function analyzeFixture(filePath: string): RealAudioFixtureReport {
   };
 }
 
-describe('real audio phase validation', () => {
+// The WAV fixtures are large and are not stored in GitHub; the test skips when they are absent.
+const HAS_FIXTURES = ['structure_test.wav', 'beta_final_smoke.wav', 'defender_verify.wav']
+  .every((name) => fs.existsSync(path.resolve(process.cwd(), name)));
+
+describe.skipIf(!HAS_FIXTURES)('real audio phase validation', () => {
   test('runs Phase A/B/C over real WAV fixtures and writes a short validation report', () => {
     const fixtureNames = [
       'structure_test.wav',
