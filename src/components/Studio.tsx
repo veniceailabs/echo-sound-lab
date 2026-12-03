@@ -17,7 +17,10 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { explainFinish, fairLevels, type FinishKind, type FinishLine, type FinishReport, type FinishStep } from '../services/finishSong';
+import { explainFinish, fairLevels, matchedGains, type FinishKind, type FinishLine, type FinishReport, type FinishStep } from '../services/finishSong';
+import type { FinishAim } from '../services/recordCompare';
+import { RecordCompare, type LoadedRecord } from './RecordCompare';
+import { BlindTest, type BlindPair } from './BlindTest';
 import { createFinishClient, type FinishClient } from '../services/finishSongClient';
 import { estimateBpm } from '../services/genreDetector';
 import {
@@ -38,6 +41,8 @@ interface StudioProps {
 }
 
 type TakePhase = 'idle' | 'opening' | 'counting' | 'recording' | 'saving';
+
+type AbSide = 'before' | 'after' | 'record';
 
 interface ActiveTake {
   live: LiveTake;
@@ -203,7 +208,11 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const [busyStep, setBusyStep] = useState<FinishStep | null>(null);
   const [keep, setKeep] = useState({ vocal: true, balance: true, tone: true }); // the optional finishing changes you kept
   const [result, setResult] = useState<FinishedSong | null>(null);
-  const [abSide, setAbSide] = useState<'before' | 'after'>('after');
+  const [abSide, setAbSide] = useState<AbSide>('after');
+  const [record, setRecord] = useState<LoadedRecord | null>(null); // a released song to compare with, from this device
+  const [aim, setAim] = useState<FinishAim | null>(null); // the record the finish is aimed at
+  /** The same finish without the aim, kept for a blind test of aimed against not. */
+  const [unaimed, setUnaimed] = useState<{ buffer: AudioBuffer; lufs: number } | null>(null);
   const [abPlaying, setAbPlaying] = useState(false);
   const [abPos, setAbPos] = useState(0);
   const [drag, setDrag] = useState<null | { mode: 'move' | 'left' | 'right'; clipId: string; startX: number; orig: TLClip }>(null);
@@ -227,12 +236,16 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const playStartRef = useRef({ ctxTime: 0, head: 0 });
   const recordingRef = useRef<ActiveTake | null>(null);
   const finisherRef = useRef<{ tracks: TLTrack[]; client: FinishClient; before: AudioBuffer | null } | null>(null);
-  const abRef = useRef<{ sources: AudioBufferSourceNode[]; before: GainNode; after: GainNode; ctxTime: number; from: number; timer: number } | null>(null);
+  const abRef = useRef<{ sources: AudioBufferSourceNode[]; gains: Partial<Record<AbSide, GainNode>>; levels: Record<AbSide, number>; ctxTime: number; from: number; timer: number } | null>(null);
+  const recordRef = useRef<LoadedRecord | null>(null);
+  recordRef.current = record;
+  const blindStopRef = useRef<() => void>(() => {});
+  const registerBlindStop = useCallback((stop: () => void) => { blindStopRef.current = stop; }, []);
   const resultRef = useRef<FinishedSong | null>(null);
   resultRef.current = result;
   const abSideRef = useRef(abSide);
   abSideRef.current = abSide;
-  const chooseSideRef = useRef<(side: 'before' | 'after') => void>(() => {});
+  const chooseSideRef = useRef<(side: AbSide) => void>(() => {});
   const phaseRef = useRef<TakePhase>('idle');
   phaseRef.current = phase;
   const headphonesRef = useRef<string | null>(readSetting(HEADPHONES_KEY));
@@ -296,6 +309,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
 
   // ── before and after (the finished song against the plain mix) ──
   const stopAB = useCallback(() => {
+    blindStopRef.current();
     const ab = abRef.current;
     if (!ab) return;
     abRef.current = null;
@@ -304,14 +318,14 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       s.onended = null;
       try { s.stop(); } catch { /* already stopped */ }
     }
-    ab.before.disconnect();
-    ab.after.disconnect();
+    for (const g of Object.values(ab.gains) as (GainNode | undefined)[]) g?.disconnect();
     setAbPlaying(false);
   }, []);
 
   // ── playback ──
   const stopPlaybackRef = useRef<() => void>(() => {});
   const stopPlayback = useCallback(() => {
+    blindStopRef.current();
     cancelAnimationFrame(rafRef.current);
     for (const s of sourcesRef.current) {
       try { s.stop(); } catch { /* already stopped */ }
@@ -750,7 +764,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
    * Finish the song. The heavy part runs in the background; a finisher is kept for as long as the tracks stay the
    * same, so finishing softer, or undoing the tone, reuses the work already done.
    */
-  const finish = async (kind: FinishKind, choices: { vocal: boolean; balance: boolean; tone: boolean } = keep) => {
+  const finish = async (kind: FinishKind, choices: { vocal: boolean; balance: boolean; tone: boolean } = keep, aimAt: FinishAim | null = aim) => {
     if (busy) return;
     stopPlayback();
     stopAB();
@@ -775,7 +789,8 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
         job = { tracks: snapshot, client: createFinishClient({ sampleRate: sr, beat: beatBuf ? planes(beatBuf) : null, vocal: planes(vocalBuf), bpm: tempo ?? undefined }), before: null };
         finisherRef.current = job;
       }
-      const done = await job.client.finish({ kind, ...choices }, (step) => { if (mountedRef.current) setBusyStep(step); });
+      const previous = resultRef.current;
+      const done = await job.client.finish({ kind, ...choices, aim: aimAt }, (step) => { if (mountedRef.current) setBusyStep(step); });
       if (!mountedRef.current) return;
       const ctx = getCtx();
       const toBuffer = (planes: Float32Array[]) => {
@@ -794,6 +809,12 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
         return { url: URL.createObjectURL(encoded.blob as Blob), name: `my-song-${kind === 'loud' ? 'loud' : 'soft'}.wav` };
       });
       setKeep(choices);
+      setAim(aimAt);
+      // aiming a finish that was not aimed: keep the one before for a blind test of the two
+      const pairable = !!aimAt && !!previous && !previous.report.aim && previous.tracks === snapshot && previous.report.kind === kind
+        && previous.report.vocal.chosen === choices.vocal && previous.report.balance.applied === (choices.balance && previous.report.balance.found)
+        && previous.report.tone.applied === choices.tone;
+      setUnaimed(pairable && previous ? { buffer: previous.after, lufs: previous.report.loudness.finalLufs } : null);
       setAbPos((p) => Math.min(p, after.duration));
       setResult({
         report: done.report,
@@ -823,6 +844,14 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     void finish(result.report.kind, { ...keep, [id]: !keep[id] });
   };
 
+  /** Aim the finish at a record (or stop aiming), with everything else the same. */
+  const aimAt = (next: FinishAim | null) => {
+    if (!result || busy) return;
+    void finish(result.report.kind, keep, next);
+  };
+  const aimAtRef = useRef(aimAt);
+  aimAtRef.current = aimAt;
+
   const playAB = async (from: number) => {
     const r = resultRef.current;
     if (!r) return;
@@ -834,23 +863,32 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     const at = ctx.currentTime + 0.05;
     const start = Math.max(0, Math.min(from, r.after.duration - 0.05));
     const side = abSideRef.current;
-    const voice = (buffer: AudioBuffer, level: number) => {
+    const rec = recordRef.current;
+    const [lBefore, lAfter, lRecord] = matchedGains([r.report.plainLufs, r.report.loudness.finalLufs, rec ? rec.profile.lufs : NaN]);
+    const levels: Record<AbSide, number> = { before: lBefore, after: lAfter, record: rec ? lRecord : 0 };
+    const voice = (buffer: AudioBuffer, level: number, offset = start) => {
       const gain = ctx.createGain();
       gain.gain.value = level;
       gain.connect(master);
       const src = ctx.createBufferSource();
       src.buffer = buffer;
       src.connect(gain);
-      src.start(at, Math.min(start, buffer.duration));
+      src.start(at, Math.min(offset, buffer.duration));
       return { src, gain };
     };
-    const before = voice(r.before, side === 'before' ? r.levels.before : 0);
-    const after = voice(r.after, side === 'after' ? r.levels.after : 0);
+    const before = voice(r.before, side === 'before' ? levels.before : 0);
+    const after = voice(r.after, side === 'after' ? levels.after : 0);
+    // the record plays from the same moment, or from its top when it is shorter than that
+    const theirs = rec ? voice(rec.buffer, side === 'record' ? levels.record : 0, start < rec.buffer.duration - 0.5 ? start : 0) : null;
     const timer = window.setInterval(() => {
       const ab = abRef.current;
       if (ab) setAbPos(Math.min(r.after.duration, ab.from + Math.max(0, ctx.currentTime - ab.ctxTime)));
     }, 100);
-    abRef.current = { sources: [before.src, after.src], before: before.gain, after: after.gain, ctxTime: at, from: start, timer };
+    abRef.current = {
+      sources: [before.src, after.src, ...(theirs ? [theirs.src] : [])],
+      gains: { before: before.gain, after: after.gain, ...(theirs ? { record: theirs.gain } : {}) },
+      levels, ctxTime: at, from: start, timer,
+    };
     after.src.onended = () => {
       if (abRef.current?.sources.includes(after.src)) {
         stopAB();
@@ -862,15 +900,25 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   };
 
   /** Switch between before and after; while playing, it crossfades in a few milliseconds without losing its place. */
-  const chooseSide = (side: 'before' | 'after') => {
+  const chooseSide = (side: AbSide) => {
     setAbSide(side);
     abSideRef.current = side;
     const ab = abRef.current;
-    const r = resultRef.current;
     const ctx = ctxRef.current;
-    if (!ab || !r || !ctx) return;
-    ab.before.gain.setTargetAtTime(side === 'before' ? r.levels.before : 0, ctx.currentTime, 0.012);
-    ab.after.gain.setTargetAtTime(side === 'after' ? r.levels.after : 0, ctx.currentTime, 0.012);
+    if (!ab || !ctx) return;
+    for (const key of Object.keys(ab.gains) as AbSide[]) {
+      ab.gains[key]?.gain.setTargetAtTime(key === side ? ab.levels[key] : 0, ctx.currentTime, 0.012);
+    }
+  };
+
+  /** A record was chosen, changed or removed: the player restarts so it can play the new one. */
+  const changeRecord = (next: LoadedRecord | null) => {
+    const wasPlaying = !!abRef.current;
+    stopAB();
+    setRecord(next);
+    recordRef.current = next;
+    if (!next && abSideRef.current === 'record') { setAbSide('after'); abSideRef.current = 'after'; }
+    if (wasPlaying) void playAB(abPos);
   };
 
   chooseSideRef.current = chooseSide;
@@ -879,6 +927,29 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     setAbPos(to);
     if (abRef.current) void playAB(to);
   };
+
+  // ── blind test: the versions to choose between ──
+  const blindAudio = useMemo(() => ({ getCtx, getMaster, stopOthers: () => { stopPlayback(); stopAB(); } }), [getCtx, getMaster, stopPlayback, stopAB]);
+  const blindPairs = useMemo((): BlindPair[] => {
+    if (!result) return [];
+    const pairs: BlindPair[] = [{
+      id: 'before-after',
+      title: 'Before or after',
+      labels: ['Before', 'After'],
+      versions: [{ buffer: result.before, lufs: result.report.plainLufs }, { buffer: result.after, lufs: result.report.loudness.finalLufs }],
+    }];
+    if (unaimed && result.report.aim) {
+      pairs.push({
+        id: 'aim',
+        title: 'Aimed or not',
+        labels: ['Not aimed', 'Aimed'],
+        keepWords: ['Go back to not aimed', 'Keep it aimed'],
+        versions: [unaimed, { buffer: result.after, lufs: result.report.loudness.finalLufs }],
+        onKeep: (version) => { if (version === 0) aimAtRef.current(null); },
+      });
+    }
+    return pairs;
+  }, [result, unaimed]);
 
   // ── ruler ticks ──
   const ticks = useMemo(() => {
@@ -1163,8 +1234,8 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                     <svg viewBox="0 0 24 24" className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
                   )}
                 </button>
-                <div role="radiogroup" aria-label="Before or after" className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
-                  {(['before', 'after'] as const).map((side) => (
+                <div role="radiogroup" aria-label={record ? 'Before, after or the record' : 'Before or after'} className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+                  {(record ? (['before', 'after', 'record'] as const) : (['before', 'after'] as const)).map((side) => (
                     <button
                       key={side}
                       role="radio"
@@ -1173,7 +1244,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                       onClick={() => chooseSide(side)}
                       className={`rounded-full px-3.5 py-2 text-sm font-medium transition sm:px-4 sm:py-1.5 ${abSide === side ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}
                     >
-                      {side === 'before' ? 'Before' : 'After'}
+                      {side === 'before' ? 'Before' : side === 'after' ? 'After' : 'Record'}
                     </button>
                   ))}
                 </div>
@@ -1192,9 +1263,23 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
               />
               <p aria-hidden="true" className="text-right font-mono text-xs tabular-nums text-slate-500 sm:hidden">{fmt(abPos)}</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Both play at the same loudness, so you hear what changed, not just louder. Switch while it plays (B).
+                {record
+                  ? 'All three play at the same loudness, so you hear the difference, not just louder. Switch while it plays (B).'
+                  : 'Both play at the same loudness, so you hear what changed, not just louder. Switch while it plays (B).'}
               </p>
             </div>
+
+            <RecordCompare
+              record={record}
+              onRecord={changeRecord}
+              song={result.after}
+              aimedAt={result.report.aim?.name ?? null}
+              onAim={aimAt}
+              busy={!!busy}
+              getCtx={getCtx}
+            />
+
+            <BlindTest pairs={blindPairs} audio={blindAudio} registerStop={registerBlindStop} busy={!!busy} />
           </section>
         )}
 

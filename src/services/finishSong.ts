@@ -13,11 +13,15 @@ import { applyTruePeakLimiter, masterToTargetLoudness, matchToneClosedLoop } fro
 import { integratedLoudness, truePeakDb } from './dsp/loudness';
 import { highpass, runBiquad } from './dsp/filters';
 import { carveBeatForVocal, polishVocal, type VocalPolishReport } from './vocalPolish';
+import type { FinishAim } from './recordCompare';
 
 export type FinishKind = 'loud' | 'streaming';
 
-/** Which kind of finish, and which of the optional changes to make. */
-export interface FinishChoices { kind: FinishKind; vocal: boolean; balance: boolean; tone: boolean }
+/**
+ * Which kind of finish, and which of the optional changes to make. With `aim`, the tone is shaped toward a record
+ * you chose instead of our own reference, and a loud finish goes to that record's loudness (kept within range).
+ */
+export interface FinishChoices { kind: FinishKind; vocal: boolean; balance: boolean; tone: boolean; aim?: FinishAim | null }
 
 export const FINISH_TARGET_LUFS: Record<FinishKind, number> = { loud: -9.5, streaming: -14 };
 export const FINISH_CEILING_DB = -1;
@@ -28,6 +32,8 @@ export type FinishStep = 'vocal' | 'balance' | 'tone' | 'loudness' | 'peaks';
 export interface FinishReport {
   kind: FinishKind;
   targetLufs: number;
+  /** The record it was aimed at, if any: its name, and its own loudness before it was kept within range. */
+  aim: { name: string; recordLufs: number } | null;
   /** The vocal polish (clean bottom, steady level, soft "s", clarity, space) and the room it made in the beat. */
   vocal: VocalPolishReport & {
     /** The polish was asked for (it can be asked for and still not apply, to a take that is too short). */
@@ -143,7 +149,11 @@ const copyOf = (channels: Float32Array[]) => channels.map((c) => Float32Array.fr
 const asBuffer = (channels: Float32Array[], sampleRate: number) =>
   ({ numberOfChannels: channels.length, sampleRate, length: channels[0]?.length ?? 0, getChannelData: (c: number) => channels[c] }) as unknown as AudioBuffer;
 
-interface Shaped { polished: boolean; balanced: boolean; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number }
+interface Shaped { polished: boolean; balanced: boolean; aim: string; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number }
+
+/** Changes whenever the aim does, so the tone work done for one record is never reused for another. */
+const aimKey = (aim: FinishAim | null | undefined): string =>
+  aim ? [aim.name, aim.lufs, aim.tone.lowDb, aim.tone.midDb, aim.tone.presDb ?? 0, aim.tone.highDb].join('|') : '';
 
 interface Polished { vocal: Float32Array[]; beat: Float32Array[]; report: FinishReport['vocal'] }
 
@@ -251,28 +261,30 @@ export class SongFinisher {
     const g = this.gains(choices);
     const { found, useBalance, result: balance } = g;
     const plainMix = !useBalance && !g.polish;
+    const aim = choices.aim ?? null;
+    const aiming = aimKey(aim);
 
     let shaped: Shaped;
     if (!choices.tone) {
       // Nothing here changes the mix in place, so the plain mix can be used as it is.
       const channels = plainMix ? this.plain() : this.mix(g.beat, g.vocal, g.polish);
-      shaped = { polished: g.polish, balanced: useBalance, channels, tone: NO_TONE, lufs: plainMix ? this.plainLufs() : integratedLoudness(channels, sr) };
-    } else if (this.toned && this.toned.balanced === useBalance && this.toned.polished === g.polish) {
+      shaped = { polished: g.polish, balanced: useBalance, aim: '', channels, tone: NO_TONE, lufs: plainMix ? this.plainLufs() : integratedLoudness(channels, sr) };
+    } else if (this.toned && this.toned.balanced === useBalance && this.toned.polished === g.polish && this.toned.aim === aiming) {
       shaped = this.toned;
     } else {
       this.toned = null; // let the old one go before making the new one
       const channels = plainMix ? copyOf(this.plain()) : this.mix(g.beat, g.vocal, g.polish);
       onStep?.('tone');
-      const t = matchToneClosedLoop(channels, sr);
+      const t = aim ? matchToneClosedLoop(channels, sr, aim.tone) : matchToneClosedLoop(channels, sr);
       const tone = { applied: true, lowDb: t.eqLow, midDb: t.eqMid, presenceDb: t.eqPres, highDb: t.eqHigh, air: t.excite };
-      shaped = { polished: g.polish, balanced: useBalance, channels, tone, lufs: integratedLoudness(channels, sr) };
+      shaped = { polished: g.polish, balanced: useBalance, aim: aiming, channels, tone, lufs: integratedLoudness(channels, sr) };
       this.toned = shaped;
     }
 
     onStep?.('loudness');
     const work = copyOf(shaped.channels);
     const lowsMono = monoLows(work, sr);
-    const targetLufs = FINISH_TARGET_LUFS[choices.kind];
+    const targetLufs = aim && choices.kind === 'loud' ? aim.lufs : FINISH_TARGET_LUFS[choices.kind];
     const loud = masterToTargetLoudness(work, sr, targetLufs, FINISH_CEILING_DB);
     onStep?.('peaks');
     applyTruePeakLimiter(asBuffer(work, sr), { enabled: true, ceiling: FINISH_CEILING_DB, oversampleFactor: 4 });
@@ -283,6 +295,7 @@ export class SongFinisher {
       report: {
         kind: choices.kind,
         targetLufs,
+        aim: aim ? { name: aim.name, recordLufs: aim.recordLufs } : null,
         vocal: polish ? polish.report : NO_POLISH,
         balance: { found, applied: useBalance, vocalMoveDb: found ? balance.vocalMoveDb : 0, beatMoveDb: found ? balance.beatMoveDb : 0 },
         tone: shaped.tone,
@@ -307,6 +320,17 @@ export function fairLevels(plainLufs: number, finalLufs: number): { before: numb
   if (!Number.isFinite(plainLufs) || !Number.isFinite(finalLufs)) return { before: 1, after: 1 };
   const diff = plainLufs - finalLufs;
   return diff < 0 ? { before: 1, after: 10 ** (diff / 20) } : { before: 10 ** (-diff / 20), after: 1 };
+}
+
+/**
+ * Gains that make any number of versions play equally loud: each is turned down to the quietest one, never up.
+ * A version whose loudness is unknown plays as it is.
+ */
+export function matchedGains(lufs: number[]): number[] {
+  const known = lufs.filter(Number.isFinite);
+  if (known.length === 0) return lufs.map(() => 1);
+  const quietest = Math.min(...known);
+  return lufs.map((l) => (Number.isFinite(l) ? 10 ** ((quietest - l) / 20) : 1));
 }
 
 // ───────────────────────── plain words ─────────────────────────
@@ -402,15 +426,18 @@ export function explainFinish(report: FinishReport): FinishLine[] {
       chips.push(tone.highDb >= TONE_MIN_DB ? `More sparkle ${fmtDb(tone.highDb, true)} dB` : 'More sparkle');
     }
     if (tone.highDb <= -TONE_MIN_DB) chips.push(`Smoother top ${fmtDb(tone.highDb, true)} dB`);
+    const aimName = report.aim ? `“${report.aim.name}”` : '';
     if (chips.length === 0) {
       lines.push({
         id: 'tone', title: 'The tone was already balanced', chips: [], undoable: false, applied: true,
-        detail: 'It already had a healthy mix of lows, middle and highs, so we did not change it.',
+        detail: report.aim
+          ? `It already had the balance of lows, middle and highs that ${aimName} has, so we did not change it.`
+          : 'It already had a healthy mix of lows, middle and highs, so we did not change it.',
       });
     } else {
       lines.push({
-        id: 'tone', title: 'We shaped the tone', chips, undoable: true, applied: true,
-        detail: 'Next to songs that sound finished, yours needed a few small moves:',
+        id: 'tone', title: report.aim ? 'We shaped the tone toward your record' : 'We shaped the tone', chips, undoable: true, applied: true,
+        detail: report.aim ? `Next to ${aimName}, yours needed a few small moves:` : 'Next to songs that sound finished, yours needed a few small moves:',
       });
     }
   }
@@ -418,7 +445,15 @@ export function explainFinish(report: FinishReport): FinishLine[] {
   const before = loudness.beforeLufs;
   const final = loudness.finalLufs;
   const change = final - before;
-  const where = report.kind === 'loud' ? 'as loud as released songs' : 'close to the level most streaming apps play songs at';
+  const aimedLoud = !!report.aim && report.kind === 'loud';
+  const recordLufs = report.aim?.recordLufs ?? NaN;
+  const aimName = `“${report.aim?.name ?? ''}”`;
+  /** The record is louder (or quieter) than we go, so the song was finished at the edge of the range instead. */
+  const capped = aimedLoud && Number.isFinite(recordLufs) && Math.abs(recordLufs - report.targetLufs) > 0.05 ? Math.sign(recordLufs - report.targetLufs) : 0;
+  const where = aimedLoud
+    ? loudness.heldBack ? `as close to ${aimName} as it goes without losing its punch`
+      : capped > 0 ? 'the loudest we go' : capped < 0 ? `close to ${aimName}` : `as loud as ${aimName}`
+    : report.kind === 'loud' ? 'as loud as released songs' : 'close to the level most streaming apps play songs at';
   const how = !Number.isFinite(change) || Math.abs(change) < 0.3
     ? `It was already at ${fmtDb(final)} LUFS, ${where}`
     : change > 0
@@ -426,10 +461,14 @@ export function explainFinish(report: FinishReport): FinishLine[] {
       : `We brought it down ${fmtDb(-change)} dB to ${fmtDb(final)} LUFS, ${where}`;
   const held = loudness.heldBack
     ? ` We stopped at ${fmtDb(final)} instead of ${fmtDb(report.targetLufs)}, because louder would squash the punch out of it.`
-    : '';
+    : capped > 0
+      ? ` ${aimName} plays at ${fmtDb(recordLufs)} LUFS; going that loud would squash the punch out of your song.`
+      : capped < 0
+        ? ` ${aimName} plays at ${fmtDb(recordLufs)} LUFS; we keep songs at least this loud so yours does not sound weak on a playlist.`
+        : '';
   lines.push({
     id: 'loudness',
-    title: report.kind === 'loud' ? 'Loud enough to release' : 'Ready for streaming',
+    title: aimedLoud && capped === 0 && !loudness.heldBack ? 'As loud as your record' : report.kind === 'loud' ? 'Loud enough to release' : 'Ready for streaming',
     detail: `${how}, and kept every peak under ${MINUS}1 dB so it will not crackle on phones or speakers.${held}${loudness.lowsMono ? ' We also centred the deep bass, so it hits the same on every speaker.' : ''}`,
     chips: [], undoable: false, applied: true,
   });

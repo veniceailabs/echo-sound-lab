@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeAutoBalance } from '../services/stemAutoBalance';
 import { applyTruePeakLimiter, masterToTargetLoudness } from '../services/postProcessing';
 import { integratedLoudness, truePeakDb } from '../services/dsp/loudness';
-import { explainFinish, fairLevels, fmtDb, POLISHED_VOCAL_LEAD_LU, SongFinisher, type FinishReport, type FinishStep } from '../services/finishSong';
+import { explainFinish, fairLevels, fmtDb, matchedGains, POLISHED_VOCAL_LEAD_LU, SongFinisher, type FinishReport, type FinishStep } from '../services/finishSong';
+import type { FinishAim } from '../services/recordCompare';
 
 const SR = 44100;
 const SECONDS = 12;
@@ -181,12 +182,44 @@ describe('finishing a song', () => {
     expect(fairLevels(-20, -10)).toEqual({ before: 1, after: 10 ** (-10 / 20) });
     expect(fairLevels(-8, -10)).toEqual({ before: 10 ** (-2 / 20), after: 1 });
     expect(fairLevels(-Infinity, -10)).toEqual({ before: 1, after: 1 });
+    const three = matchedGains([-20, -10, -8]);
+    expect(three[0]).toBe(1);
+    expect(three[1]).toBeCloseTo(10 ** (-10 / 20), 12);
+    expect(three[2]).toBeCloseTo(10 ** (-12 / 20), 12);
+    expect(matchedGains([-Infinity, -10])).toEqual([1, 1]);
+  });
+
+  it('aims the tone and loudness at a record you chose, and keeps the tone work apart for each aim', () => {
+    const { beat, vocal } = makeSong(0.05);
+    const finisher = new SongFinisher({ beat, vocal, sampleRate: SR });
+    const plain = finisher.finish({ kind: 'loud', vocal: false, balance: true, tone: true });
+    const dark: FinishAim = { name: 'Dark one', lufs: -12, recordLufs: -12, tone: { lowDb: -5, midDb: -7, presDb: -15, highDb: -28 } };
+    const steps: FinishStep[] = [];
+    const aimed = finisher.finish({ kind: 'loud', vocal: false, balance: true, tone: true, aim: dark }, (s) => steps.push(s));
+    expect(steps).toContain('tone'); // a new aim reshapes the tone
+    expect(aimed.report.targetLufs).toBe(-12);
+    expect(Math.abs(integratedLoudness(aimed.channels, SR) - -12)).toBeLessThan(0.6);
+    expect(truePeakDb(aimed.channels)).toBeLessThanOrEqual(-1);
+    expect(aimed.report.aim).toEqual({ name: 'Dark one', recordLufs: -12 });
+    expect(aimed.report.tone.highDb).toBeLessThan(plain.report.tone.highDb); // toward the darker record
+    // softer keeps streaming loudness, but the tone stays aimed, and the tone work is reused
+    const soft: FinishStep[] = [];
+    const softer = finisher.finish({ kind: 'streaming', vocal: false, balance: true, tone: true, aim: dark }, (s) => soft.push(s));
+    expect(soft).not.toContain('tone');
+    expect(softer.report.targetLufs).toBe(-14);
+    expect(softer.report.tone).toEqual(aimed.report.tone);
+    // dropping the aim goes back to our own reference
+    const back = finisher.finish({ kind: 'loud', vocal: false, balance: true, tone: true, aim: null });
+    expect(back.report.aim).toBeNull();
+    expect(back.report.tone).toEqual(plain.report.tone);
+    expect(back.channels[0]).toEqual(plain.channels[0]);
   });
 });
 
 const baseReport = (over: Partial<FinishReport> = {}): FinishReport => ({
   kind: 'loud',
   targetLufs: -9.5,
+  aim: null,
   vocal: {
     applied: true, chosen: true, lowCutHz: 80, popsDb: 9, spreadBeforeLu: 12, spreadAfterLu: 9,
     compressionDb: 4, deEssDb: 6.2, presenceDb: 1.04, airDb: 0.3, space: 'room', beatDipDb: 2.5,
@@ -264,5 +297,27 @@ describe('saying what finishing did, in plain words', () => {
     expect(fmtDb(-0.04, true)).toBe('+0.0');
     expect(fmtDb(-2.06)).toBe('−2.1');
     expect(fmtDb(1.25, true)).toBe('+1.3');
+  });
+  it('an aimed finish names the record, and says when its loudness is out of our range', () => {
+    const aimed = explainFinish(baseReport({ aim: { name: 'Night Song', recordLufs: -9.0 }, targetLufs: -9.0, loudness: { beforeLufs: -21, finalLufs: -9.02, truePeakDb: -1.1, heldBack: false, lowsMono: false } }));
+    const tone = aimed.find((l) => l.id === 'tone');
+    expect(tone?.title).toBe('We shaped the tone toward your record');
+    expect(tone?.detail).toContain('“Night Song”');
+    const loud = aimed.find((l) => l.id === 'loudness');
+    expect(loud?.title).toBe('As loud as your record');
+    expect(loud?.detail).toContain('as loud as “Night Song”');
+    const tooLoud = explainFinish(baseReport({ aim: { name: 'Hot One', recordLufs: -5.4 }, targetLufs: -7, loudness: { beforeLufs: -21, finalLufs: -7.05, truePeakDb: -1.1, heldBack: false, lowsMono: false } }));
+    const capped = tooLoud.find((l) => l.id === 'loudness');
+    expect(capped?.title).toBe('Loud enough to release');
+    expect(capped?.detail).toContain('the loudest we go');
+    expect(capped?.detail).toContain('“Hot One” plays at −5.4 LUFS');
+    // the punch guard stopped short of the record: it never claims a level it did not reach
+    const short = explainFinish(baseReport({ aim: { name: 'Night Song', recordLufs: -8 }, targetLufs: -8, loudness: { beforeLufs: -21, finalLufs: -9.4, truePeakDb: -1.1, heldBack: true, lowsMono: false } })).find((l) => l.id === 'loudness');
+    expect(short?.title).toBe('Loud enough to release');
+    expect(short?.detail).toContain('as close to “Night Song” as it goes without losing its punch');
+    expect(short?.detail).toContain('We stopped at −9.4 instead of −8.0');
+    expect(short?.detail).not.toContain('as loud as “Night Song”');
+    const soft = explainFinish(baseReport({ kind: 'streaming', aim: { name: 'Night Song', recordLufs: -9 }, targetLufs: -14 }));
+    expect(soft.find((l) => l.id === 'loudness')?.title).toBe('Ready for streaming');
   });
 });

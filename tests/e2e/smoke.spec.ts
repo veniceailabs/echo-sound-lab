@@ -217,3 +217,84 @@ test('friendly/advanced toggle works and advanced tools is not dead', async ({ p
   await page.getByTestId('advanced-tools-close').click();
   await expect(page.getByTestId('advanced-tools-modal')).toHaveCount(0);
 });
+
+/** A loud stand-in "record" to compare with: a thumping, hissing loop, as a 16-bit WAV. */
+function recordWav(seconds = 20, sr = 44100): Buffer {
+  const n = seconds * sr;
+  const data = Buffer.alloc(44 + n * 4);
+  data.write('RIFF', 0); data.writeUInt32LE(36 + n * 4, 4); data.write('WAVE', 8); data.write('fmt ', 12);
+  data.writeUInt32LE(16, 16); data.writeUInt16LE(1, 20); data.writeUInt16LE(2, 22); data.writeUInt32LE(sr, 24);
+  data.writeUInt32LE(sr * 4, 28); data.writeUInt16LE(4, 32); data.writeUInt16LE(16, 34); data.write('data', 36); data.writeUInt32LE(n * 4, 40);
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const kick = Math.sin(2 * Math.PI * 52 * t) * Math.exp(-(t % 0.43) * 9);
+    const hiss = rnd() * 0.3;
+    // a loud master: dense, softly clipped, around -6 LUFS (louder than we finish)
+    const soft = (x: number) => Math.max(-1, Math.min(1, Math.tanh(1.4 * x) / Math.tanh(1.4)));
+    const l = soft(0.8 * kick + hiss);
+    const r = soft(0.8 * kick + hiss * 0.8 + rnd() * 0.05);
+    data.writeInt16LE(Math.round(l * 32000), 44 + i * 4);
+    data.writeInt16LE(Math.round(r * 32000), 46 + i * 4);
+  }
+  return data;
+}
+
+test('compare with a record you love, aim for it, and settle it with a blind test', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/');
+  await page.getByTestId('starter-beat-use-golden-hour').click();
+  await expect(page.getByTestId('creator-beat-summary')).toContainText('Golden Hour', { timeout: 30_000 });
+  await page.getByTestId('studio-record').click();
+  await page.getByTestId('studio-headphones-yes').click();
+  await expect(page.getByTestId('studio-count-in')).toBeVisible();
+  await page.waitForTimeout(4000);
+  await page.getByTestId('studio-record').click();
+  await expect(page.getByTestId('studio-clip')).toHaveCount(2, { timeout: 15_000 });
+  await page.getByTestId('studio-finish').click();
+  await expect(page.getByTestId('studio-download')).toBeVisible({ timeout: 120_000 });
+
+  // Choose a record from this device: it is measured and set against the song in plain words.
+  await page.getByTestId('studio-compare-input').setInputFiles({ name: 'My Favourite Song.wav', mimeType: 'audio/wav', buffer: recordWav() });
+  await expect(page.getByTestId('studio-compare-name')).toContainText('My Favourite Song', { timeout: 60_000 });
+  await expect(page.getByTestId('studio-compare-loudness')).toContainText('The record is', { timeout: 60_000 });
+
+  // The record plays in the same player, at the same loudness.
+  const play = page.getByTestId('studio-ab-play');
+  await play.click();
+  await page.getByTestId('studio-ab-record').click();
+  await expect(page.getByTestId('studio-ab-record')).toHaveAttribute('aria-checked', 'true');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', 'Play before and after');
+
+  // Aim for it: the tone is shaped toward it, and the loudness line says how close to the record it went.
+  await page.getByTestId('studio-compare-aim').click();
+  await expect(page.getByTestId('studio-compare-aimed')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId('studio-why-tone')).toContainText('toward your record');
+  await expect(page.getByTestId('studio-why-loudness')).toContainText('“My Favourite Song”');
+  // the aimed song is measured again and set against the record (it is still louder than we go)
+  await expect(page.getByTestId('studio-compare-loudness')).toContainText('The record is', { timeout: 60_000 });
+
+  // A blind test of aimed against not: six rounds, then what you picked and whether it could be luck.
+  await page.getByTestId('studio-blind-pair-aim').click();
+  await page.getByTestId('studio-blind-start').click();
+  for (let round = 1; round <= 6; round++) {
+    await expect(page.getByTestId('studio-blind-round')).toHaveText(`Round ${round} of 6`);
+    await page.getByTestId('studio-blind-hear-A').click();
+    await expect(page.getByTestId('studio-blind-hear-A')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('studio-blind-hear-B').click();
+    await expect(page.getByTestId('studio-blind-hear-B')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('studio-blind-pick-A').click();
+  }
+  const verdict = page.getByTestId('studio-blind-result');
+  await expect(verdict).toContainText(/(Not aimed|Aimed) won \d of 6 rounds|Too close to call/);
+  await page.getByTestId('studio-blind-again').click();
+  await expect(page.getByTestId('studio-blind-start')).toBeVisible();
+
+  // Stop aiming: the record stays, the finish goes back to our own reference.
+  await page.getByTestId('studio-compare-unaim').click();
+  await expect(page.getByTestId('studio-compare-aim')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId('studio-why-tone')).not.toContainText('toward your record');
+  await expect(page.getByTestId('studio-blind-pair-aim')).toHaveCount(0);
+});
