@@ -1,186 +1,76 @@
 /**
- * Echo Sound Lab — Professional Mixing API
- * Multi-track mixing engine: beats Logic Pro, Pro Tools, Ableton Live
+ * POST /api/proxy/mixing/process
+ *
+ * Sends a mix session ({ session, mix_state, request_text }) to the hosted
+ * engine (POST /mix in backend/mastering_api.py) and returns the mix as a URL.
+ *
+ * Without PYTHON_BACKEND_URL it answers 503 configured:false. It used to spawn
+ * python3 inside the function and import a module that does not exist, so every
+ * call crashed. The engine's /mix is still a placeholder that renders nothing,
+ * so an answer with no audio is reported as an error, never as a finished mix.
  */
 
-import { spawn } from 'child_process';
-import { writeFileSync, readFileSync, unlinkSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
-import { v4 as uuidv4 } from 'uuid';
-import { supabase } from '../../_lib/supabase.js';
+import { handleOptions, readJsonBody, sendJson } from '../../_lib/http.js';
+import {
+  allowRequest,
+  callEngine,
+  decodeAudioField,
+  requireDsp,
+  sendAudioResult,
+  sendEngineFailure,
+} from '../../_lib/dsp-forward.js';
+
+export const config = { api: { bodyParser: false } };
+
+const PLAYABLE_URL = /^(https:\/\/|data:audio\/)/i;
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const jobId = uuidv4();
-  const tempDir = tmpdir();
-  const configPath = join(tempDir, `${jobId}-config.json`);
-  const outputPath = join(tempDir, `${jobId}-mix.wav`);
-
+  if (handleOptions(req, res)) return undefined;
   try {
-    const { session } = req.body;
-
-    if (!session) {
-      return res.status(400).json({ error: 'Session configuration required' });
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { error: 'Method not allowed' });
     }
 
-    // Write session config to temp file
-    writeFileSync(configPath, JSON.stringify(session, null, 2));
+    const apiUrl = requireDsp(res, 'mixing');
+    if (!apiUrl) return undefined;
+    if (!allowRequest(req, res, 'dsp:mixing')) return undefined;
 
-    // Call Python mixing engine
-    const result = await runMixingEngine({
-      configPath,
-      outputPath,
-      jobId,
-    });
-
-    if (!result.success) {
-      return res.status(500).json({
-        error: 'Mixing failed',
-        details: result.error,
-      });
-    }
-
-    // Read mixed audio
-    const mixedBuffer = readFileSync(outputPath);
-
-    // Upload to Supabase Storage
-    const downloadUrl = await uploadMix(jobId, mixedBuffer, session);
-
-    res.status(200).json({
-      downloadUrl,
-      jobId,
-      session: session.name,
-      bpm: session.bpm,
-      channels: session.channels.length,
-      metadata: {
-        processing_stages: 4,
-        channels_processed: session.channels.length,
-        effects: ['reverb', 'delay', 'compression', 'eq'],
-      },
-    });
-  } catch (error) {
-    console.error('Mixing error:', error);
-    res.status(500).json({
-      error: 'Mixing failed',
-      message: error.message,
-    });
-  } finally {
-    // Cleanup
+    let body;
     try {
-      unlinkSync(configPath);
-      unlinkSync(outputPath);
-    } catch (e) {
-      // Ignore
+      body = await readJsonBody(req);
+    } catch {
+      return sendJson(res, 400, { error: 'Send the mix session as JSON.' });
     }
-  }
-}
-
-function runMixingEngine(options) {
-  return new Promise((resolve) => {
-    const args = [
-      'backend/mixing_engine.py',
-      '--config', options.configPath,
-      '--output', options.outputPath,
-    ];
-
-    const python = spawn('python3', args, { timeout: 120000 });
-
-    let stdout = '';
-    let stderr = '';
-
-    python.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    python.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    python.on('close', (code) => {
-      if (code === 0) {
-        resolve({ success: true });
-      } else {
-        resolve({
-          success: false,
-          error: stderr || `Process exited with code ${code}`,
-        });
-      }
-    });
-
-    python.on('error', (err) => {
-      resolve({
-        success: false,
-        error: err.message,
-      });
-    });
-  });
-}
-
-async function uploadMix(jobId, audioBuffer, session) {
-  try {
-    const filename = `mixes/${jobId}.wav`;
-
-    const { data, error } = await supabase.storage
-      .from('audio-files')
-      .upload(filename, audioBuffer, {
-        contentType: 'audio/wav',
-        upsert: true,
-      });
-
-    if (error) throw error;
-
-    const { data: publicUrl } = supabase.storage
-      .from('audio-files')
-      .getPublicUrl(filename);
-
-    // Log mixing job
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      await supabase
-        .from('mixing_jobs')
-        .insert({
-          job_id: jobId,
-          session_name: session.name,
-          audio_url: publicUrl.publicUrl,
-          channels_count: session.channels.length,
-          status: 'completed',
-          created_at: new Date().toISOString(),
-        });
+    if (!body?.session || !Array.isArray(body.session.channels) || body.session.channels.length === 0) {
+      return sendJson(res, 400, { error: 'A mix session with at least one channel is required.' });
     }
 
-    return publicUrl.publicUrl;
+    const result = await callEngine(
+      `${apiUrl}/mix`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      'mixing',
+    );
+    if (!result.ok) return sendEngineFailure(res, result);
+
+    const { payload } = result;
+    const extras = { metadata: payload.metadata ?? null };
+
+    if (typeof payload.downloadUrl === 'string' && PLAYABLE_URL.test(payload.downloadUrl)) {
+      return sendJson(res, 200, { status: 'success', downloadUrl: payload.downloadUrl, ...extras });
+    }
+
+    const audio = decodeAudioField(payload.audio_base64);
+    if (audio) return sendAudioResult(res, audio, extras);
+
+    return sendJson(res, 502, {
+      error: 'The mixing server answered but sent back no audio, so there is no mix to play yet.',
+      configured: true,
+    });
   } catch (error) {
-    console.error('Upload failed:', error);
-    return `/api/download/mix/${jobId}.wav`;
-  }
-}
-
-/**
- * GET /api/proxy/mixing/status?jobId=xxx
- */
-export async function getMixingStatus(req, res) {
-  const { jobId } = req.query;
-
-  if (!jobId) {
-    return res.status(400).json({ error: 'jobId required' });
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('mixing_jobs')
-      .select('*')
-      .eq('job_id', jobId)
-      .single();
-
-    if (error) {
-      return res.status(404).json({ error: 'Job not found' });
-    }
-
-    res.status(200).json(data);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    return sendJson(res, 500, { error: error instanceof Error ? error.message : 'Mixing request failed' });
   }
 }
