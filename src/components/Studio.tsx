@@ -5,7 +5,8 @@
  * while the beat plays: a one-bar count-in first, and the take lands exactly in time. Recording over an older
  * take replaces the part it covers. Drag a clip to move it, drag its edges to trim it, split it at the playhead,
  * delete it, mute or solo a track, change its volume, and undo. When it sounds right, press Finish: the song is
- * balanced, made loud, and ready to download.
+ * balanced, its tone shaped and made loud, off the main thread. Then the Studio says what it did in plain words,
+ * plays before against after at the same loudness, and lets you undo the balance or the tone on their own.
  *
  * The mic is read on the same audio clock as the beat (services/takeCapture.ts), so a take is lined up to the
  * sample. When the mic can hear the beat (no headphones), the real delay of the speakers, room and mic is
@@ -16,8 +17,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { computeAutoBalance } from '../services/stemAutoBalance';
-import { applyTruePeakLimiter, masterToTargetLoudness } from '../services/postProcessing';
+import { explainFinish, fairLevels, type FinishKind, type FinishLine, type FinishReport, type FinishStep } from '../services/finishSong';
+import { createFinishClient, type FinishClient } from '../services/finishSongClient';
 import { estimateBpm } from '../services/genreDetector';
 import {
   clipEnd, computePeaks, isAudible, moveClip, projectLength, rulerStep, scheduleClip, splitClip,
@@ -50,6 +51,25 @@ interface ActiveTake {
   countTimes: number[];
   clicks: { time: number; accent: boolean }[];
 }
+
+/** A finished song, with what was done to it and the two versions for before and after. */
+interface FinishedSong {
+  report: FinishReport;
+  lines: FinishLine[];
+  before: AudioBuffer;
+  after: AudioBuffer;
+  /** Gains that make before and after equally loud (neither is ever above 1). */
+  levels: { before: number; after: number };
+  /** The tracks it was made from, to notice when the song has changed since. */
+  tracks: TLTrack[];
+}
+
+const FINISH_STEP_WORDS: Record<FinishStep, string> = {
+  balance: 'Setting your vocal against the beat…',
+  tone: 'Shaping the tone…',
+  loudness: 'Making it loud…',
+  peaks: 'Keeping the peaks safe…',
+};
 
 // remembered choices, per browser
 const HEADPHONES_KEY = 'esl.studio.headphones.v1';
@@ -179,6 +199,12 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | 'loud' | 'streaming'>(null);
   const [finished, setFinished] = useState<{ url: string; name: string } | null>(null);
+  const [busyStep, setBusyStep] = useState<FinishStep | null>(null);
+  const [keep, setKeep] = useState({ balance: true, tone: true }); // the optional finishing changes you kept
+  const [result, setResult] = useState<FinishedSong | null>(null);
+  const [abSide, setAbSide] = useState<'before' | 'after'>('after');
+  const [abPlaying, setAbPlaying] = useState(false);
+  const [abPos, setAbPos] = useState(0);
   const [drag, setDrag] = useState<null | { mode: 'move' | 'left' | 'right'; clipId: string; startX: number; orig: TLClip }>(null);
 
   // ── recording state ──
@@ -199,6 +225,13 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const rafRef = useRef(0);
   const playStartRef = useRef({ ctxTime: 0, head: 0 });
   const recordingRef = useRef<ActiveTake | null>(null);
+  const finisherRef = useRef<{ tracks: TLTrack[]; client: FinishClient; before: AudioBuffer | null } | null>(null);
+  const abRef = useRef<{ sources: AudioBufferSourceNode[]; before: GainNode; after: GainNode; ctxTime: number; from: number; timer: number } | null>(null);
+  const resultRef = useRef<FinishedSong | null>(null);
+  resultRef.current = result;
+  const abSideRef = useRef(abSide);
+  abSideRef.current = abSide;
+  const chooseSideRef = useRef<(side: 'before' | 'after') => void>(() => {});
   const phaseRef = useRef<TakePhase>('idle');
   phaseRef.current = phase;
   const headphonesRef = useRef<string | null>(readSetting(HEADPHONES_KEY));
@@ -260,6 +293,21 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     setTracks((prev) => prev.map((t) => ({ ...t, clips: t.clips.map((c) => (c.id === clipId ? next : c)) })));
   }, []);
 
+  // ── before and after (the finished song against the plain mix) ──
+  const stopAB = useCallback(() => {
+    const ab = abRef.current;
+    if (!ab) return;
+    abRef.current = null;
+    window.clearInterval(ab.timer);
+    for (const s of ab.sources) {
+      s.onended = null;
+      try { s.stop(); } catch { /* already stopped */ }
+    }
+    ab.before.disconnect();
+    ab.after.disconnect();
+    setAbPlaying(false);
+  }, []);
+
   // ── playback ──
   const stopPlaybackRef = useRef<() => void>(() => {});
   const stopPlayback = useCallback(() => {
@@ -290,6 +338,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     const ctx = getCtx();
     await ctx.resume();
     stopPlayback();
+    stopAB();
     const t0 = at ?? ctx.currentTime + 0.06;
     const master = getMaster(ctx);
     for (const track of tracksRef.current) {
@@ -343,7 +392,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, [beatLength, getCtx, getMaster, stopPlayback]);
+  }, [beatLength, getCtx, getMaster, stopPlayback, stopAB]);
 
   // the click: scheduled a little ahead on the audio clock, so it never drifts from the beat
   useEffect(() => {
@@ -647,6 +696,9 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
       else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) { splitAtPlayhead(); }
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      else if (e.key.toLowerCase() === 'b' && !e.metaKey && !e.ctrlKey && !e.altKey && resultRef.current) {
+        chooseSideRef.current(abSideRef.current === 'after' ? 'before' : 'after');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -664,6 +716,11 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
         take.stream.getTracks().forEach((t) => t.stop());
       }
       for (const s of sourcesRef.current) { try { s.stop(); } catch { /* ignore */ } }
+      const ab = abRef.current;
+      abRef.current = null;
+      if (ab) window.clearInterval(ab.timer);
+      finisherRef.current?.client.dispose();
+      finisherRef.current = null;
       void ctxRef.current?.close();
     };
   }, []);
@@ -688,51 +745,138 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     return off.startRendering();
   };
 
-  const finish = async (kind: 'loud' | 'streaming') => {
+  /**
+   * Finish the song. The heavy part runs in the background; a finisher is kept for as long as the tracks stay the
+   * same, so finishing softer, or undoing the tone, reuses the work already done.
+   */
+  const finish = async (kind: FinishKind, choices: { balance: boolean; tone: boolean } = keep) => {
     if (busy) return;
     stopPlayback();
+    stopAB();
     if (!vocalHasAudio) {
       setMessage('Record a vocal first. Press the red Record button, then come back to finish.');
       return;
     }
     setMessage(null);
     setBusy(kind);
-    await new Promise((r) => setTimeout(r, 60)); // let the screen show "Finishing" before the heavy work
+    setBusyStep('balance');
+    await new Promise((r) => setTimeout(r, 30)); // let the screen show "Finishing" before rendering the tracks
     try {
+      const snapshot = tracksRef.current;
       const sr = beat.buffer.sampleRate;
-      const [beatBuf, vocalBuf] = await Promise.all([renderRole('beat', sr), renderRole('vocal', sr)]);
-      if (!vocalBuf) throw new Error('No vocal is playing. Check that your vocal track is not muted.');
-      const frames = Math.max(beatBuf?.length ?? 0, vocalBuf.length);
-      const planes = (b: AudioBuffer | null) => [0, 1].map((c) => (b ? b.getChannelData(Math.min(c, b.numberOfChannels - 1)) : new Float32Array(frames)));
-      const balance = computeAutoBalance([
-        { id: 'beat', name: 'Beat', channels: planes(beatBuf), sampleRate: sr },
-        { id: 'vocal', name: 'Lead Vocal', channels: planes(vocalBuf), sampleRate: sr },
-      ]);
-      const gb = balance.gains.beat ?? 1;
-      const gv = balance.gains.vocal ?? 1;
-      const out = new OfflineAudioContext(2, frames, sr).createBuffer(2, frames, sr);
-      const bp = planes(beatBuf);
-      const vp = planes(vocalBuf);
-      for (let c = 0; c < 2; c++) {
-        const o = out.getChannelData(c);
-        for (let i = 0; i < frames; i++) o[i] = (bp[c][i] ?? 0) * gb + (vp[c][i] ?? 0) * gv;
+      let job = finisherRef.current;
+      if (!job || job.tracks !== snapshot) {
+        job?.client.dispose();
+        finisherRef.current = null;
+        const [beatBuf, vocalBuf] = await Promise.all([renderRole('beat', sr), renderRole('vocal', sr)]);
+        if (!vocalBuf) throw new Error('No vocal is playing. Check that your vocal track is not muted.');
+        const planes = (b: AudioBuffer) => [0, 1].map((c) => Float32Array.from(b.getChannelData(Math.min(c, b.numberOfChannels - 1))));
+        job = { tracks: snapshot, client: createFinishClient({ sampleRate: sr, beat: beatBuf ? planes(beatBuf) : null, vocal: planes(vocalBuf) }), before: null };
+        finisherRef.current = job;
       }
-      const channels = [out.getChannelData(0), out.getChannelData(1)];
-      masterToTargetLoudness(channels, sr, kind === 'loud' ? -9.5 : -14, -1, { tone: true });
-      applyTruePeakLimiter(out, { enabled: true, ceiling: -1, oversampleFactor: 4 });
+      const done = await job.client.finish({ kind, ...choices }, (step) => { if (mountedRef.current) setBusyStep(step); });
+      if (!mountedRef.current) return;
+      const ctx = getCtx();
+      const toBuffer = (planes: Float32Array[]) => {
+        const b = ctx.createBuffer(planes.length, planes[0].length, sr);
+        planes.forEach((p, c) => b.copyToChannel(p, c));
+        return b;
+      };
+      if (done.plain) job.before = toBuffer(done.plain);
+      if (!job.before) throw new Error('Something went wrong while finishing your song. Please try again.');
+      const after = toBuffer(done.channels);
       const { encodeToWav } = await import('../services/encoderService');
-      const encoded = await encodeToWav(out);
+      const encoded = await encodeToWav(after);
       if (!encoded.success || !encoded.blob) throw new Error('Could not save the song.');
       setFinished((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);
         return { url: URL.createObjectURL(encoded.blob as Blob), name: `my-song-${kind === 'loud' ? 'loud' : 'soft'}.wav` };
       });
-      setMessage(`${balance.note} Your song is finished: ${kind === 'loud' ? 'loud, clean and ready to release.' : 'a little softer, a good fit for streaming.'}`);
+      setKeep(choices);
+      setAbPos((p) => Math.min(p, after.duration));
+      setResult({
+        report: done.report,
+        lines: explainFinish(done.report),
+        before: job.before,
+        after,
+        levels: fairLevels(done.report.plainLufs, done.report.loudness.finalLufs),
+        tracks: snapshot,
+      });
+      console.info(`[Finish] ${done.report.loudness.finalLufs.toFixed(2)} LUFS, true peak ${done.report.loudness.truePeakDb.toFixed(2)} dBTP (target ${done.report.targetLufs})`);
     } catch (error) {
+      if (!mountedRef.current) return;
+      finisherRef.current?.client.dispose();
+      finisherRef.current = null;
       setMessage(error instanceof Error ? error.message : 'Something went wrong while finishing your song. Please try again.');
     } finally {
-      setBusy(null);
+      if (mountedRef.current) {
+        setBusy(null);
+        setBusyStep(null);
+      }
     }
+  };
+
+  /** Undo one of the optional changes (or put it back), and finish again with everything else the same. */
+  const toggleKeep = (id: 'balance' | 'tone') => {
+    if (!result || busy) return;
+    void finish(result.report.kind, { ...keep, [id]: !keep[id] });
+  };
+
+  const playAB = async (from: number) => {
+    const r = resultRef.current;
+    if (!r) return;
+    stopPlayback();
+    stopAB();
+    const ctx = getCtx();
+    await ctx.resume();
+    const master = getMaster(ctx);
+    const at = ctx.currentTime + 0.05;
+    const start = Math.max(0, Math.min(from, r.after.duration - 0.05));
+    const side = abSideRef.current;
+    const voice = (buffer: AudioBuffer, level: number) => {
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      gain.connect(master);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(gain);
+      src.start(at, Math.min(start, buffer.duration));
+      return { src, gain };
+    };
+    const before = voice(r.before, side === 'before' ? r.levels.before : 0);
+    const after = voice(r.after, side === 'after' ? r.levels.after : 0);
+    const timer = window.setInterval(() => {
+      const ab = abRef.current;
+      if (ab) setAbPos(Math.min(r.after.duration, ab.from + Math.max(0, ctx.currentTime - ab.ctxTime)));
+    }, 100);
+    abRef.current = { sources: [before.src, after.src], before: before.gain, after: after.gain, ctxTime: at, from: start, timer };
+    after.src.onended = () => {
+      if (abRef.current?.sources.includes(after.src)) {
+        stopAB();
+        setAbPos(0);
+      }
+    };
+    setAbPos(start);
+    setAbPlaying(true);
+  };
+
+  /** Switch between before and after; while playing, it crossfades in a few milliseconds without losing its place. */
+  const chooseSide = (side: 'before' | 'after') => {
+    setAbSide(side);
+    abSideRef.current = side;
+    const ab = abRef.current;
+    const r = resultRef.current;
+    const ctx = ctxRef.current;
+    if (!ab || !r || !ctx) return;
+    ab.before.gain.setTargetAtTime(side === 'before' ? r.levels.before : 0, ctx.currentTime, 0.012);
+    ab.after.gain.setTargetAtTime(side === 'after' ? r.levels.after : 0, ctx.currentTime, 0.012);
+  };
+
+  chooseSideRef.current = chooseSide;
+
+  const seekAB = (to: number) => {
+    setAbPos(to);
+    if (abRef.current) void playAB(to);
   };
 
   // ── ruler ticks ──
@@ -955,13 +1099,103 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       {/* finish */}
       <div className={`${appleCard} mt-5 text-center`}>
         <h2 className="text-xl font-semibold tracking-tight text-white">Happy with it?</h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">We set your vocal against the beat, balance the sound, and make it loud. Then you can download it.</p>
+        <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">We set your vocal against the beat, shape the tone, and make it loud. Then we show you what we did, and you can download it.</p>
         <button data-testid="studio-finish" onClick={() => { void finish('loud'); }} disabled={!!busy} className={`${ctaSuccess} mt-5 py-4`}>
           {busy === 'loud' ? 'Finishing your song…' : 'Finish my song'}
         </button>
-        <button onClick={() => { void finish('streaming'); }} disabled={!!busy} className={`${ctaGlass} mt-3 w-full`}>
+        <button data-testid="studio-finish-soft" onClick={() => { void finish('streaming'); }} disabled={!!busy} className={`${ctaGlass} mt-3 w-full`}>
           {busy === 'streaming' ? 'Finishing your song…' : 'Finish it softer'}
         </button>
+        {busy && busyStep && (
+          <p data-testid="studio-finish-step" aria-live="polite" className="mt-3 text-sm text-slate-400">{FINISH_STEP_WORDS[busyStep]}</p>
+        )}
+
+        {result && (
+          <section data-testid="studio-why" aria-labelledby="studio-why-title" className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left sm:p-5">
+            <h3 id="studio-why-title" className="text-base font-semibold tracking-tight text-white">What we did to your song</h3>
+            {result.tracks !== tracks && (
+              <p data-testid="studio-finish-stale" className="mt-1 text-xs text-amber-300">
+                You changed your song since it was finished. Press Finish again to include your changes.
+              </p>
+            )}
+            <ul className="mt-3 space-y-4">
+              {result.lines.map((line) => (
+                <li key={line.id} data-testid={`studio-why-${line.id}`} className="flex items-start gap-3">
+                  <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${line.applied ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-white">{line.title}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{line.detail}</p>
+                    {line.chips.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {line.chips.map((chip) => (
+                          <span key={chip} className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-200">{chip}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {line.undoable && (line.id === 'balance' || line.id === 'tone') && (
+                    <button
+                      data-testid={`studio-why-undo-${line.id}`}
+                      onClick={() => toggleKeep(line.id as 'balance' | 'tone')}
+                      disabled={!!busy}
+                      className={`${ctaGlass} shrink-0 !px-3 !py-1.5 !text-xs`}
+                    >
+                      {line.applied ? 'Undo' : 'Put it back'}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <p className="text-sm font-medium text-white">Hear the difference</p>
+              <div className="mt-2 flex items-center gap-3">
+                <button
+                  data-testid="studio-ab-play"
+                  onClick={() => { if (abPlaying) stopAB(); else void playAB(abPos >= result.after.duration - 0.1 ? 0 : abPos); }}
+                  aria-label={abPlaying ? 'Stop' : 'Play before and after'}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 transition hover:bg-slate-200"
+                >
+                  {abPlaying ? (
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+                  )}
+                </button>
+                <div role="radiogroup" aria-label="Before or after" className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+                  {(['before', 'after'] as const).map((side) => (
+                    <button
+                      key={side}
+                      role="radio"
+                      aria-checked={abSide === side}
+                      data-testid={`studio-ab-${side}`}
+                      onClick={() => chooseSide(side)}
+                      className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${abSide === side ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}
+                    >
+                      {side === 'before' ? 'Before' : 'After'}
+                    </button>
+                  ))}
+                </div>
+                <span className="ml-auto font-mono text-xs tabular-nums text-slate-500">{fmt(abPos)}</span>
+              </div>
+              <input
+                type="range"
+                data-testid="studio-ab-seek"
+                aria-label="Where to listen from"
+                min={0}
+                max={Math.max(0.1, result.after.duration)}
+                step={0.1}
+                value={Math.min(abPos, result.after.duration)}
+                onChange={(e) => seekAB(Number(e.target.value))}
+                className="mt-3 w-full accent-emerald-400"
+              />
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Both play at the same loudness, so you hear what changed, not just louder. Switch while it plays (B).
+              </p>
+            </div>
+          </section>
+        )}
+
         {finished && (
           <a data-testid="studio-download" href={finished.url} download={finished.name} className={`${ctaSuccess} mt-4 py-5 text-xl`}>
             Download your finished song

@@ -97,3 +97,40 @@ describe('masterToTargetLoudness', () => {
     expect(r.crestDb).toBeGreaterThanOrEqual(8 - 0.01);
   });
 });
+
+describe('masterToTargetLoudness aims in few passes', () => {
+  // Kicks over a quiet bed: the limiter takes back much of each extra dB, the case that used to creep up on the
+  // target over six passes.
+  function makeKicks(seconds: number): Float32Array[] {
+    const n = SR * seconds;
+    const L = new Float32Array(n);
+    const R = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / SR;
+      const bed = 0.05 * (Math.sin(2 * Math.PI * 220 * t) + 0.6 * Math.sin(2 * Math.PI * 1760 * t + 1));
+      const kick = 0.9 * Math.sin(2 * Math.PI * 55 * t) * Math.exp(-(t % 0.5) * 12);
+      L[i] = 0.05 * (bed + kick);
+      R[i] = 0.05 * (bed * 0.9 + kick);
+    }
+    return [L, R];
+  }
+
+  test('heavy limiting still lands within 0.15 LU of a loud target in four passes or fewer', () => {
+    const ch = makeKicks(10);
+    const r = masterToTargetLoudness(ch, SR, -9.5, -1, { minCrestDb: 6 });
+    expect(r.stoppedBy).toBe('onTarget');
+    expect(r.iterations).toBeLessThanOrEqual(4);
+    expect(Math.abs(integratedLoudness(ch, SR) + 9.5)).toBeLessThan(0.15);
+  });
+
+  test('when louder would crush it, it settles just above the crest floor instead of backing far off', () => {
+    const ch = makeMusic(10, 0.05);
+    const r = masterToTargetLoudness(ch, SR, -6, -1);
+    const lufs = integratedLoudness(ch, SR);
+    expect(r.stoppedBy).toBe('crestFloor');
+    expect(r.crestDb).toBeGreaterThanOrEqual(8);
+    expect(r.crestDb).toBeLessThan(8.5);
+    expect(lufs).toBeLessThan(-6);
+    expect(lufs).toBeGreaterThan(-7.5);
+  });
+});

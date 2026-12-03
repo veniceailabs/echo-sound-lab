@@ -640,6 +640,10 @@ export const masterToTargetLoudness = (
   let bestCrest = samplePeakDbOf(original) - startRms;
   let stoppedBy = 'maxIterations';
   let iterations = 0;
+  // The last gain tried and the loudness it gave, to see how much of each extra dB the limiter takes back.
+  let previous: { gainDb: number; lufs: number } | null = null;
+  // The lowest gain found to crush the song (crest under the floor); later tries stay below it.
+  let crushesAtDb = Infinity;
 
   for (let it = 0; it < maxIter; it++) {
     iterations = it + 1;
@@ -658,7 +662,13 @@ export const masterToTargetLoudness = (
     const crest = samplePeakDbOf(work) - rmsDbOf(work);
 
     if (crest < minCrest && best) {
-      stoppedBy = 'crestFloor'; // louder would crush it: keep the previous, more dynamic result
+      // Louder would crush it. If the last step was a big one, try halfway back before settling.
+      crushesAtDb = Math.min(crushesAtDb, gainDb);
+      if (gainDb - bestGainDb > 0.3 && it < maxIter - 1) {
+        gainDb = (bestGainDb + gainDb) / 2;
+        continue;
+      }
+      stoppedBy = 'crestFloor'; // keep the previous, more dynamic result
       break;
     }
     const lufs = loudnessOf(work, sampleRate);
@@ -675,7 +685,17 @@ export const masterToTargetLoudness = (
       stoppedBy = 'crestFloor';
       break;
     }
-    gainDb += err; // the limiter took some back: add it again
+    // The limiter takes some of each extra dB back. Once two tries show how much, aim for the target in one
+    // step (a secant step) instead of creeping up on it; with heavy limiting that saves several slow passes.
+    let step = err;
+    if (previous && Math.abs(gainDb - previous.gainDb) > 0.05 && Math.abs(lufs - previous.lufs) > 0.05) {
+      const slope = (lufs - previous.lufs) / (gainDb - previous.gainDb);
+      step = err / Math.min(1, Math.max(0.2, slope));
+    }
+    previous = { gainDb, lufs };
+    let next = gainDb + Math.max(-6, Math.min(6, step));
+    if (next >= crushesAtDb) next = (gainDb + crushesAtDb) / 2;
+    gainDb = next;
   }
 
   if (best) {
@@ -726,23 +746,49 @@ function biquadLowShelf(f: number, gainDb: number, sr: number): Biquad {
 }
 function runBiquad(bq: Biquad, input: Float32Array): Float32Array {
   const out = new Float32Array(input.length);
+  const b0 = bq.b0; const b1 = bq.b1; const b2 = bq.b2; const a1 = bq.a1; const a2 = bq.a2;
   let x1 = 0; let x2 = 0; let y1 = 0; let y2 = 0;
   for (let i = 0; i < input.length; i++) {
     const x = input[i];
-    const y = bq.b0 * x + bq.b1 * x1 + bq.b2 * x2 - bq.a1 * y1 - bq.a2 * y2;
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
     out[i] = y; x2 = x1; x1 = x; y2 = y1; y1 = y;
   }
   return out;
 }
+/**
+ * Band level: two highpasses then two lowpasses, and the mean square of what is left. The four filters run in
+ * one loop with no buffers in between (finishing a song measures this dozens of times). Each stage's output is
+ * rounded to 32-bit exactly where the one-array-per-stage version stored it, so the result is identical.
+ */
 function bandRmsDb(channels: Float32Array[], sr: number, lo: number, hi: number): number {
+  const h = biquadHighpass(lo, 0.7071, sr);
+  const l = biquadLowpass(hi, 0.7071, sr);
+  const hb0 = h.b0; const hb1 = h.b1; const hb2 = h.b2; const ha1 = h.a1; const ha2 = h.a2;
+  const lb0 = l.b0; const lb1 = l.b1; const lb2 = l.b2; const la1 = l.a1; const la2 = l.a2;
+  const f32 = Math.fround;
   let sum = 0; let count = 0;
   for (const data of channels) {
-    let filtered = runBiquad(biquadHighpass(lo, 0.7071, sr), data);
-    filtered = runBiquad(biquadHighpass(lo, 0.7071, sr), filtered);
-    filtered = runBiquad(biquadLowpass(hi, 0.7071, sr), filtered);
-    filtered = runBiquad(biquadLowpass(hi, 0.7071, sr), filtered);
-    for (let i = 0; i < filtered.length; i++) sum += filtered[i] * filtered[i];
-    count += filtered.length;
+    let ax1 = 0; let ax2 = 0; let ay1 = 0; let ay2 = 0;
+    let bx1 = 0; let bx2 = 0; let by1 = 0; let by2 = 0;
+    let cx1 = 0; let cx2 = 0; let cy1 = 0; let cy2 = 0;
+    let dx1 = 0; let dx2 = 0; let dy1 = 0; let dy2 = 0;
+    for (let i = 0; i < data.length; i++) {
+      const x = data[i];
+      const ya = hb0 * x + hb1 * ax1 + hb2 * ax2 - ha1 * ay1 - ha2 * ay2;
+      ax2 = ax1; ax1 = x; ay2 = ay1; ay1 = ya;
+      const xb = f32(ya);
+      const yb = hb0 * xb + hb1 * bx1 + hb2 * bx2 - ha1 * by1 - ha2 * by2;
+      bx2 = bx1; bx1 = xb; by2 = by1; by1 = yb;
+      const xc = f32(yb);
+      const yc = lb0 * xc + lb1 * cx1 + lb2 * cx2 - la1 * cy1 - la2 * cy2;
+      cx2 = cx1; cx1 = xc; cy2 = cy1; cy1 = yc;
+      const xd = f32(yc);
+      const yd = lb0 * xd + lb1 * dx1 + lb2 * dx2 - la1 * dy1 - la2 * dy2;
+      dx2 = dx1; dx1 = xd; dy2 = dy1; dy1 = yd;
+      const v = f32(yd);
+      sum += v * v;
+    }
+    count += data.length;
   }
   return count > 0 && sum > 0 ? 10 * Math.log10(sum / count) : -Infinity;
 }
@@ -809,9 +855,15 @@ export const matchToneClosedLoop = (
   const before = measureToneProfile(channels, sr);
   let eqLow = 0; let eqMid = 0; let eqPres = 0; let eqHigh = 0; let excite = 0;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  // The profile of the audio as it stands, when nothing has changed it since it was measured. Measuring is most of
+  // the cost here, so the first pass reuses `before`, and a pass that changes nothing ends the loop: every later
+  // pass would measure the same audio and make the same (empty) decision.
+  let current: ToneProfile | null = before;
 
   for (let pass = 0; pass < passes; pass++) {
-    const p = measureToneProfile(channels, sr);
+    const p = current ?? measureToneProfile(channels, sr);
+    current = null;
+    let excited = false;
     const eMid = target.midDb - p.midDb;
     const eLow = target.lowDb - p.lowDb;
     const eHigh = target.highDb - p.highDb;
@@ -841,19 +893,25 @@ export const matchToneClosedLoop = (
           for (let i = 0; i < data.length; i++) data[i] += air[i] * g;
         }
         excite += mixAmt;
+        excited = true;
       }
     } else if (eHigh < -2) {
       const dHigh = Math.max(-3, eHigh * 0.5);
       filters.push(biquadHighShelf(5000, dHigh, sr)); eqHigh += dHigh;
     }
 
+    if (filters.length === 0 && !excited) {
+      current = p;
+      break;
+    }
     for (const data of channels) {
       let out: Float32Array = data;
       for (const bq of filters) out = runBiquad(bq, out);
       if (out !== data) data.set(out);
     }
   }
-  return { before, after: measureToneProfile(channels, sr), eqLow, eqMid, eqPres, eqHigh, excite };
+  const after = current ? { ...current } : measureToneProfile(channels, sr);
+  return { before, after, eqLow, eqMid, eqPres, eqHigh, excite };
 };
 
 /**

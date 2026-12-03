@@ -51,6 +51,33 @@ test('a new visitor makes a whole song from a starter beat, with no files', asyn
   await expect(download).toBeVisible({ timeout: 120_000 });
   const bytes = await download.evaluate(async (a) => (await (await fetch((a as HTMLAnchorElement).href)).arrayBuffer()).byteLength);
   expect(bytes).toBeGreaterThan(1_000_000);
+
+  // It says what it did, in plain words.
+  await expect(page.getByTestId('studio-why')).toBeVisible();
+  await expect(page.getByTestId('studio-why-balance')).toBeVisible();
+  await expect(page.getByTestId('studio-why-loudness')).toContainText('LUFS');
+  const tone = page.getByTestId('studio-why-tone');
+  await expect(tone).toContainText('We shaped the tone');
+
+  // Before and after play, and switch sides while playing, with the B key too.
+  const play = page.getByTestId('studio-ab-play');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', 'Stop');
+  await page.getByTestId('studio-ab-before').click();
+  await expect(page.getByTestId('studio-ab-before')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('b');
+  await expect(page.getByTestId('studio-ab-after')).toHaveAttribute('aria-checked', 'true');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', 'Play before and after');
+
+  // Undo the tone, then put it back: the same song comes back.
+  await page.getByTestId('studio-why-undo-tone').click();
+  await expect(tone).toContainText('Tone left as you made it', { timeout: 120_000 });
+  await expect(page.getByTestId('studio-why-undo-tone')).toHaveText('Put it back');
+  await page.getByTestId('studio-why-undo-tone').click();
+  await expect(tone).toContainText('We shaped the tone', { timeout: 120_000 });
+  await expect(page.getByTestId('studio-why-undo-tone')).toHaveText('Undo');
+  await expect(download).toBeVisible();
 });
 
 test('recording counts you in, lands the take where you started, and a new take replaces what it covers', async ({ page }) => {

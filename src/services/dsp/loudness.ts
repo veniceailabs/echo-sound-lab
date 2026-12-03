@@ -145,6 +145,21 @@ let fine: Interpolator | null = null;
 function gapPeak(data: Float32Array, i: number, interp: Interpolator): number {
   const n = data.length;
   let best = 0;
+  const start = i - (interp.halfTaps - 1);
+  const len = interp.halfTaps * 2;
+  if (start >= 0 && start + len <= n) {
+    // Away from the ends every tap lands inside the audio, so the bounds check can go. Same sums in the same
+    // order as below, so the result is the same to the last bit; this is the hot loop of a loud finish.
+    const phases = interp.phases;
+    for (let p = 0; p < phases.length; p++) {
+      const taps = phases[p];
+      let acc = 0;
+      for (let k = 0; k < len; k++) acc += data[start + k] * taps[k];
+      const abs = Math.abs(acc);
+      if (abs > best) best = abs;
+    }
+    return best;
+  }
   for (let p = 0; p < interp.phases.length; p++) {
     const taps = interp.phases[p];
     let acc = 0;
