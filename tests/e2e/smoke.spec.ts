@@ -54,6 +54,8 @@ test('a new visitor makes a whole song from a starter beat, with no files', asyn
 
   // It says what it did, in plain words.
   await expect(page.getByTestId('studio-why')).toBeVisible();
+  const vocal = page.getByTestId('studio-why-vocal');
+  await expect(vocal).toContainText('We polished your vocal');
   await expect(page.getByTestId('studio-why-balance')).toBeVisible();
   await expect(page.getByTestId('studio-why-loudness')).toContainText('LUFS');
   const tone = page.getByTestId('studio-why-tone');
@@ -77,6 +79,12 @@ test('a new visitor makes a whole song from a starter beat, with no files', asyn
   await page.getByTestId('studio-why-undo-tone').click();
   await expect(tone).toContainText('We shaped the tone', { timeout: 120_000 });
   await expect(page.getByTestId('studio-why-undo-tone')).toHaveText('Undo');
+
+  // The vocal polish undoes and comes back the same way.
+  await page.getByTestId('studio-why-undo-vocal').click();
+  await expect(vocal).toContainText('Vocal left as you recorded it', { timeout: 120_000 });
+  await page.getByTestId('studio-why-undo-vocal').click();
+  await expect(vocal).toContainText('We polished your vocal', { timeout: 120_000 });
   await expect(download).toBeVisible();
 });
 

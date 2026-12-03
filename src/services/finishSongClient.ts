@@ -7,7 +7,7 @@
 import { SongFinisher, type FinishChoices, type FinishInput, type FinishReport, type FinishStep } from './finishSong';
 
 export type FinishWorkerRequest =
-  | { type: 'load'; sampleRate: number; beat: Float32Array[] | null; vocal: Float32Array[] }
+  | { type: 'load'; sampleRate: number; beat: Float32Array[] | null; vocal: Float32Array[]; bpm?: number }
   | { type: 'finish'; requestId: number; choices: FinishChoices; wantPlain: boolean };
 
 export type FinishWorkerResponse =
@@ -77,7 +77,7 @@ export function createFinishClient(input: FinishInput): FinishClient {
     if (msg.type === 'step') { job.onStep(msg.step); return; }
     pending.delete(msg.requestId);
     if (msg.type === 'failed') { job.reject(new Error(msg.error)); return; }
-    console.info(`[Finish] finished in ${Math.round(msg.ms)} ms (${msg.report.kind}, balance ${msg.report.balance.applied ? 'on' : 'off'}, tone ${msg.report.tone.applied ? 'on' : 'off'})`);
+    console.info(`[Finish] finished in ${Math.round(msg.ms)} ms (${msg.report.kind}, vocal polish ${msg.report.vocal.applied ? 'on' : 'off'}, balance ${msg.report.balance.applied ? 'on' : 'off'}, tone ${msg.report.tone.applied ? 'on' : 'off'})`);
     job.resolve({ channels: msg.channels, plain: msg.plain, report: msg.report });
   };
   worker.onerror = (event) => {
@@ -88,7 +88,7 @@ export function createFinishClient(input: FinishInput): FinishClient {
     rejectAll('Something went wrong while finishing your song. Please press Finish again.');
   };
 
-  const load: FinishWorkerRequest = { type: 'load', sampleRate: input.sampleRate, beat: input.beat, vocal: input.vocal };
+  const load: FinishWorkerRequest = { type: 'load', sampleRate: input.sampleRate, beat: input.beat, vocal: input.vocal, bpm: input.bpm };
   worker.postMessage(load, transferList(input.beat, input.vocal));
 
   return {

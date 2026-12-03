@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeAutoBalance } from '../services/stemAutoBalance';
 import { applyTruePeakLimiter, masterToTargetLoudness } from '../services/postProcessing';
 import { integratedLoudness, truePeakDb } from '../services/dsp/loudness';
-import { explainFinish, fairLevels, fmtDb, SongFinisher, type FinishReport, type FinishStep } from '../services/finishSong';
+import { explainFinish, fairLevels, fmtDb, POLISHED_VOCAL_LEAD_LU, SongFinisher, type FinishReport, type FinishStep } from '../services/finishSong';
 
 const SR = 44100;
 const SECONDS = 12;
@@ -50,7 +50,7 @@ describe('finishing a song', () => {
   it('sounds exactly like the finish it replaces', () => {
     const { beat, vocal } = makeSong(0.05);
     const expected = oldStudioFinish(beat, vocal, -9.5);
-    const { channels } = new SongFinisher({ beat, vocal, sampleRate: SR }).finish({ kind: 'loud', balance: true, tone: true });
+    const { channels } = new SongFinisher({ beat, vocal, sampleRate: SR }).finish({ kind: 'loud', vocal: false, balance: true, tone: true });
     for (let c = 0; c < 2; c++) expect(channels[c]).toEqual(expected[c]);
   });
 
@@ -58,7 +58,7 @@ describe('finishing a song', () => {
     const { beat, vocal } = makeSong(0.05);
     const finisher = new SongFinisher({ beat, vocal, sampleRate: SR });
     for (const kind of ['loud', 'streaming'] as const) {
-      const { channels, report } = finisher.finish({ kind, balance: true, tone: true });
+      const { channels, report } = finisher.finish({ kind, vocal: false, balance: true, tone: true });
       const lufs = integratedLoudness(channels, SR);
       expect(Math.abs(lufs - report.targetLufs)).toBeLessThan(0.6);
       expect(truePeakDb(channels)).toBeLessThanOrEqual(-1);
@@ -82,16 +82,16 @@ describe('finishing a song', () => {
       steps.push(seen);
       return out;
     };
-    const first = run({ kind: 'loud', balance: true, tone: true });
-    run({ kind: 'streaming', balance: true, tone: true });
-    const noTone = run({ kind: 'loud', balance: true, tone: false });
-    const again = run({ kind: 'loud', balance: true, tone: true });
+    const first = run({ kind: 'loud', vocal: false, balance: true, tone: true });
+    run({ kind: 'streaming', vocal: false, balance: true, tone: true });
+    const noTone = run({ kind: 'loud', vocal: false, balance: true, tone: false });
+    const again = run({ kind: 'loud', vocal: false, balance: true, tone: true });
     expect(steps[0]).toEqual(['balance', 'tone', 'loudness', 'peaks']);
     expect(steps[1]).toEqual(['balance', 'loudness', 'peaks']);
     expect(steps[2]).toEqual(['balance', 'loudness', 'peaks']);
     expect(steps[3]).toEqual(['balance', 'loudness', 'peaks']);
     // undoing the balance changes the mix, so its tone is shaped afresh
-    const unbalanced = run({ kind: 'loud', balance: false, tone: true });
+    const unbalanced = run({ kind: 'loud', vocal: false, balance: false, tone: true });
     expect(steps[4]).toEqual(['balance', 'tone', 'loudness', 'peaks']);
     expect(unbalanced.report.balance.applied).toBe(false);
     expect(unbalanced.report.tone.applied).toBe(true);
@@ -103,7 +103,7 @@ describe('finishing a song', () => {
   it('undoing the balance plays the tracks at the volumes you set', () => {
     const { beat, vocal } = makeSong(0.05);
     const finisher = new SongFinisher({ beat, vocal, sampleRate: SR });
-    const { channels, report } = finisher.finish({ kind: 'loud', balance: false, tone: false });
+    const { channels, report } = finisher.finish({ kind: 'loud', vocal: false, balance: false, tone: false });
     expect(report.balance.found).toBe(true);
     expect(report.balance.applied).toBe(false);
     expect(report.balance.beatMoveDb).toBeLessThan(-0.3); // still says what it would do, for "put it back"
@@ -116,16 +116,61 @@ describe('finishing a song', () => {
 
   it('with no beat playing there is nothing to balance', () => {
     const { vocal } = makeSong(0.2);
-    const { report } = new SongFinisher({ beat: null, vocal, sampleRate: SR }).finish({ kind: 'loud', balance: true, tone: true });
+    const { report } = new SongFinisher({ beat: null, vocal, sampleRate: SR }).finish({ kind: 'loud', vocal: false, balance: true, tone: true });
     expect(report.balance.found).toBe(false);
     expect(report.balance.applied).toBe(false);
-    expect(explainFinish(report).map((l) => l.id)).toEqual(['tone', 'loudness']);
+    expect(explainFinish(report).map((l) => l.id)).toEqual(['vocal', 'tone', 'loudness']); // the polish, undone
+    expect(explainFinish(report)[0].applied).toBe(false);
+    const polished = new SongFinisher({ beat: null, vocal, sampleRate: SR }).finish({ kind: 'loud', vocal: true, balance: true, tone: true });
+    expect(explainFinish(polished.report).map((l) => l.id)).toEqual(['vocal', 'tone', 'loudness']);
+    expect(polished.report.vocal.beatDipDb).toBe(0);
+  });
+
+  it('polishes the vocal, sets it where released records put it, and keeps the slow work between runs', () => {
+    const { beat, vocal } = makeSong(0.05);
+    const finisher = new SongFinisher({ beat, vocal, sampleRate: SR, bpm: 120 });
+    const steps: FinishStep[][] = [];
+    const run = (choices: Parameters<SongFinisher['finish']>[0]) => {
+      const seen: FinishStep[] = [];
+      const out = finisher.finish(choices, (s) => seen.push(s));
+      steps.push(seen);
+      return out;
+    };
+    const polished = run({ kind: 'loud', vocal: true, balance: true, tone: true });
+    run({ kind: 'streaming', vocal: true, balance: true, tone: true });
+    const raw = run({ kind: 'loud', vocal: false, balance: true, tone: true });
+    const back = run({ kind: 'loud', vocal: true, balance: true, tone: true });
+    expect(steps[0]).toEqual(['vocal', 'balance', 'tone', 'loudness', 'peaks']);
+    expect(steps[1]).toEqual(['balance', 'loudness', 'peaks']);
+    expect(steps[2]).toEqual(['balance', 'tone', 'loudness', 'peaks']); // a different mix, so its own tone
+    expect(steps[3]).toEqual(['balance', 'tone', 'loudness', 'peaks']); // the polish itself is kept
+    expect(back.channels[0]).toEqual(polished.channels[0]);
+
+    const { report, channels } = polished;
+    expect(report.vocal.applied).toBe(true);
+    expect(report.vocal.chosen).toBe(true);
+    expect(raw.report.vocal.chosen).toBe(false);
+    expect(truePeakDb(channels)).toBeLessThanOrEqual(-1);
+    expect(Math.abs(integratedLoudness(channels, SR) - report.targetLufs)).toBeLessThan(0.6);
+    const stems = finisher.stems({ vocal: true, balance: true });
+    const lead = integratedLoudness(stems.vocal, SR) - integratedLoudness(stems.beat, SR);
+    expect(Math.abs(lead - POLISHED_VOCAL_LEAD_LU)).toBeLessThan(0.1);
+
+    const lines = explainFinish(report);
+    expect(lines.map((l) => l.id)).toEqual(['vocal', 'balance', 'tone', 'loudness']);
+    expect(lines[0].applied).toBe(true);
+    expect(lines[0].undoable).toBe(true);
+    expect(lines[0].chips.length).toBeGreaterThan(0);
+    const undone = explainFinish(raw.report)[0];
+    expect(undone.id).toBe('vocal');
+    expect(undone.applied).toBe(false);
+    expect(undone.title).toBe('Vocal left as you recorded it');
   });
 
   it('before and after play equally loud, and neither is ever turned up', () => {
     const { beat, vocal } = makeSong(0.05);
     const finisher = new SongFinisher({ beat, vocal, sampleRate: SR });
-    const { channels, report } = finisher.finish({ kind: 'loud', balance: true, tone: true });
+    const { channels, report } = finisher.finish({ kind: 'loud', vocal: false, balance: true, tone: true });
     const levels = fairLevels(report.plainLufs, report.loudness.finalLufs);
     expect(levels.before).toBeLessThanOrEqual(1);
     expect(levels.after).toBeLessThanOrEqual(1);
@@ -142,9 +187,13 @@ describe('finishing a song', () => {
 const baseReport = (over: Partial<FinishReport> = {}): FinishReport => ({
   kind: 'loud',
   targetLufs: -9.5,
+  vocal: {
+    applied: true, chosen: true, lowCutHz: 80, popsDb: 9, spreadBeforeLu: 12, spreadAfterLu: 9,
+    compressionDb: 4, deEssDb: 6.2, presenceDb: 1.04, airDb: 0.3, space: 'room', beatDipDb: 2.5,
+  },
   balance: { found: true, applied: true, vocalMoveDb: 0, beatMoveDb: -4.24 },
   tone: { applied: true, lowDb: 1.5, midDb: -2.04, presenceDb: 2, highDb: 0, air: 0.2 },
-  loudness: { beforeLufs: -21.32, finalLufs: -9.61, truePeakDb: -1.06, heldBack: false },
+  loudness: { beforeLufs: -21.32, finalLufs: -9.61, truePeakDb: -1.06, heldBack: false, lowsMono: false },
   plainLufs: -20,
   ...over,
 });
@@ -171,6 +220,13 @@ describe('saying what finishing did, in plain words', () => {
     expect(balance.undoable).toBe(false);
   });
 
+  it('the vocal polish says what it did in short labels, leaving out moves too small to hear', () => {
+    const vocal = explainFinish(baseReport()).find((l) => l.id === 'vocal')!;
+    expect(vocal.title).toBe('We polished your vocal');
+    expect(vocal.chips).toEqual(['No more pops', 'Steadier level', 'Softer “s” −6.2 dB', 'Clearer words +1.0 dB', 'A touch of room', 'Beat makes room for words']);
+    expect(vocal.undoable).toBe(true);
+  });
+
   it('tone moves become short labels with real minus signs', () => {
     const tone = explainFinish(baseReport()).find((l) => l.id === 'tone')!;
     expect(tone.chips).toEqual(['Warmer lows +1.5 dB', 'Less boxy −2.0 dB', 'Clearer words +2.0 dB', 'More sparkle']);
@@ -193,9 +249,12 @@ describe('saying what finishing did, in plain words', () => {
     expect(loud.title).toBe('Loud enough to release');
     expect(loud.detail).toContain('We raised it 11.7 dB to −9.6 LUFS, as loud as released songs');
     expect(loud.detail).toContain('under −1 dB');
-    const held = explainFinish(baseReport({ loudness: { beforeLufs: -20, finalLufs: -11.2, truePeakDb: -1.1, heldBack: true } })).find((l) => l.id === 'loudness')!;
+    const held = explainFinish(baseReport({ loudness: { beforeLufs: -20, finalLufs: -11.2, truePeakDb: -1.1, heldBack: true, lowsMono: false } })).find((l) => l.id === 'loudness')!;
     expect(held.detail).toContain('We stopped at −11.2 instead of −9.5');
-    const soft = explainFinish(baseReport({ kind: 'streaming', targetLufs: -14, loudness: { beforeLufs: -12, finalLufs: -14, truePeakDb: -2, heldBack: false } })).find((l) => l.id === 'loudness')!;
+    expect(loud.detail).not.toContain('deep bass');
+    const centred = explainFinish(baseReport({ loudness: { beforeLufs: -20, finalLufs: -9.5, truePeakDb: -1.1, heldBack: false, lowsMono: true } })).find((l) => l.id === 'loudness')!;
+    expect(centred.detail).toContain('We also centred the deep bass');
+    const soft = explainFinish(baseReport({ kind: 'streaming', targetLufs: -14, loudness: { beforeLufs: -12, finalLufs: -14, truePeakDb: -2, heldBack: false, lowsMono: false } })).find((l) => l.id === 'loudness')!;
     expect(soft.title).toBe('Ready for streaming');
     expect(soft.detail).toContain('We brought it down 2.0 dB to −14.0 LUFS, close to the level most streaming apps play songs at');
   });

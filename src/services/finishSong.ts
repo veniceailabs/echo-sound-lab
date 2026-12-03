@@ -1,9 +1,9 @@
 /**
- * Finishing a song in Make a Song: set the vocal against the beat, shape the tone, make it loud, keep every
- * peak safe. Pure number crunching (no Web Audio), so it runs in a worker and in tests.
+ * Finishing a song in Make a Song: polish the vocal, set it against the beat, shape the tone, make it loud, keep
+ * every peak safe. Pure number crunching (no Web Audio), so it runs in a worker and in tests.
  *
  * It also reports what it did, in numbers, so the screen can say each change in plain words, let you hear
- * before against after, and undo the balance or the tone on their own. The finisher keeps the tone-shaped mix
+ * before against after, and undo the vocal polish, the balance or the tone on their own. The finisher keeps the tone-shaped mix
  * between runs, so switching between loud and softer, or undoing the tone and putting it back, does not redo
  * the slow part.
  */
@@ -11,21 +11,30 @@
 import { computeAutoBalance, type BalanceResult } from './stemAutoBalance';
 import { applyTruePeakLimiter, masterToTargetLoudness, matchToneClosedLoop } from './postProcessing';
 import { integratedLoudness, truePeakDb } from './dsp/loudness';
+import { highpass, runBiquad } from './dsp/filters';
+import { carveBeatForVocal, polishVocal, type VocalPolishReport } from './vocalPolish';
 
 export type FinishKind = 'loud' | 'streaming';
 
-/** Which kind of finish, and which of the two optional changes to make. */
-export interface FinishChoices { kind: FinishKind; balance: boolean; tone: boolean }
+/** Which kind of finish, and which of the optional changes to make. */
+export interface FinishChoices { kind: FinishKind; vocal: boolean; balance: boolean; tone: boolean }
 
 export const FINISH_TARGET_LUFS: Record<FinishKind, number> = { loud: -9.5, streaming: -14 };
 export const FINISH_CEILING_DB = -1;
 
 /** The stages, in order, for a progress line on screen. */
-export type FinishStep = 'balance' | 'tone' | 'loudness' | 'peaks';
+export type FinishStep = 'vocal' | 'balance' | 'tone' | 'loudness' | 'peaks';
 
 export interface FinishReport {
   kind: FinishKind;
   targetLufs: number;
+  /** The vocal polish (clean bottom, steady level, soft "s", clarity, space) and the room it made in the beat. */
+  vocal: VocalPolishReport & {
+    /** The polish was asked for (it can be asked for and still not apply, to a take that is too short). */
+    chosen: boolean;
+    /** The deepest the beat's word range dipped while the vocal sang, on average (dB). */
+    beatDipDb: number;
+  };
   balance: {
     /** Both a vocal and a beat were playing, so there was something to balance. */
     found: boolean;
@@ -51,6 +60,8 @@ export interface FinishReport {
     truePeakDb: number;
     /** It stopped short of the target because going louder would have squashed the song. */
     heldBack: boolean;
+    /** The deep lows were made mono (they were wide enough to blur the bass on club systems and phones). */
+    lowsMono: boolean;
   };
   /** Loudness of the plain mix (the tracks as you set them), for a fair before and after. */
   plainLufs: number;
@@ -61,11 +72,67 @@ export interface FinishInput {
   beat: Float32Array[] | null;
   vocal: Float32Array[];
   sampleRate: number;
+  /** The song's tempo, for the vocal's echo. Without it the echo is left out. */
+  bpm?: number;
 }
 
 export interface FinishOutput { channels: Float32Array[]; report: FinishReport }
 
 const NO_TONE: FinishReport['tone'] = { applied: false, lowDb: 0, midDb: 0, presenceDb: 0, highDb: 0, air: 0 };
+
+const NO_POLISH: FinishReport['vocal'] = {
+  applied: false, lowCutHz: 0, popsDb: 0, spreadBeforeLu: 0, spreadAfterLu: 0,
+  compressionDb: 0, deEssDb: 0, presenceDb: 0, airDb: 0, space: 'dry', chosen: false, beatDipDb: 0,
+};
+
+/**
+ * Where a polished vocal sits: as loud as the beat, in integrated loudness (LUFS of the vocal minus LUFS of the
+ * beat, both as they play in the mix). Released records sit between about −1 and +4 LU (lead-to-accompaniment
+ * ratio, Gerdes & Siedenburg 2023), rap toward the top; 0 is the quiet end of that, because the first blind
+ * listening of ESL mixes (2026-10-28) preferred the quieter vocal renders. A blind A/B settles it per song.
+ */
+export const POLISHED_VOCAL_LEAD_LU = 0;
+
+/** Sets the polished vocal against the beat by integrated loudness, turning only the louder side down. */
+function leadBalance(vocal: Float32Array[], beat: Float32Array[], sr: number, leadLu: number, base: BalanceResult): BalanceResult {
+  const vocalLufs = integratedLoudness(vocal, sr);
+  const beatLufs = integratedLoudness(beat, sr);
+  if (!Number.isFinite(vocalLufs) || !Number.isFinite(beatLufs) || base.vocalLufs === null || base.beatLufs === null) return base;
+  const neededDb = Math.max(-18, Math.min(18, beatLufs + leadLu - vocalLufs));
+  const vocalMoveDb = neededDb < 0 ? neededDb : 0;
+  const beatMoveDb = neededDb > 0 ? -neededDb : 0;
+  const gains: Record<string, number> = {};
+  for (const id of base.vocalIds) gains[id] = 10 ** (vocalMoveDb / 20);
+  for (const id of base.beatIds) gains[id] = 10 ** (beatMoveDb / 20);
+  return { ...base, gains, vocalLufs, beatLufs, vocalMoveDb, beatMoveDb };
+}
+
+/** Below this, a song's lows are made mono: wide bass blurs on club systems and vanishes on one phone speaker. */
+const MONO_BELOW_HZ = 120;
+
+/**
+ * Makes everything under MONO_BELOW_HZ mono, in place, but only when the lows are actually wide (their side is
+ * within 20 dB of their middle). Returns whether it changed anything.
+ */
+export function monoLows(channels: Float32Array[], sr: number): boolean {
+  if (channels.length < 2) return false;
+  const [l, r] = channels;
+  const n = l.length;
+  const side = new Float32Array(n);
+  const mid = new Float32Array(n);
+  for (let i = 0; i < n; i++) { side[i] = (l[i] - r[i]) / 2; mid[i] = (l[i] + r[i]) / 2; }
+  const hp = highpass(MONO_BELOW_HZ, Math.SQRT1_2, sr);
+  const sideHigh = runBiquad(runBiquad(side, hp), hp);
+  let lowSide = 0; let lowMid = 0;
+  const midHigh = runBiquad(runBiquad(mid, hp), hp);
+  for (let i = 0; i < n; i++) {
+    lowSide += (side[i] - sideHigh[i]) ** 2;
+    lowMid += (mid[i] - midHigh[i]) ** 2;
+  }
+  if (!(lowSide > 0) || 10 * Math.log10(lowSide / (lowMid + 1e-20)) < -20) return false;
+  for (let i = 0; i < n; i++) { l[i] = mid[i] + sideHigh[i]; r[i] = mid[i] - sideHigh[i]; }
+  return true;
+}
 
 const stereo = (planes: Float32Array[] | null, frames: number): Float32Array[] =>
   [0, 1].map((c) => (planes && planes.length > 0 ? planes[Math.min(c, planes.length - 1)] : new Float32Array(frames)));
@@ -76,14 +143,17 @@ const copyOf = (channels: Float32Array[]) => channels.map((c) => Float32Array.fr
 const asBuffer = (channels: Float32Array[], sampleRate: number) =>
   ({ numberOfChannels: channels.length, sampleRate, length: channels[0]?.length ?? 0, getChannelData: (c: number) => channels[c] }) as unknown as AudioBuffer;
 
-interface Shaped { balanced: boolean; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number }
+interface Shaped { polished: boolean; balanced: boolean; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number }
+
+interface Polished { vocal: Float32Array[]; beat: Float32Array[]; report: FinishReport['vocal'] }
 
 export class SongFinisher {
   private readonly beat: Float32Array[];
   private readonly vocal: Float32Array[];
   private readonly hasBeat: boolean;
   private readonly frames: number;
-  private balanceResult: BalanceResult | null = null;
+  private readonly balanceResults = new Map<boolean, BalanceResult>();
+  private polishedStems: Polished | null = null;
   private plainMix: Float32Array[] | null = null;
   private plainLoudness: number | null = null;
   /**
@@ -101,22 +171,62 @@ export class SongFinisher {
 
   get sampleRate(): number { return this.input.sampleRate; }
 
-  private balance(): BalanceResult {
-    if (!this.balanceResult) {
+  /** The polished vocal, and the beat with room made for it. Slow, so it is done once per song. */
+  private polished(): Polished {
+    if (!this.polishedStems) {
       const sr = this.input.sampleRate;
-      this.balanceResult = computeAutoBalance([
-        { id: 'beat', name: 'Beat', channels: this.beat, sampleRate: sr },
-        { id: 'vocal', name: 'Lead Vocal', channels: this.vocal, sampleRate: sr },
-      ]);
+      const { channels, report } = polishVocal(this.vocal, sr, { bpm: this.input.bpm, space: 'room' });
+      const beat = copyOf(this.beat);
+      const beatDipDb = this.hasBeat && report.applied ? carveBeatForVocal(beat, this.vocal, sr) : 0;
+      this.polishedStems = { vocal: channels, beat, report: { ...report, chosen: true, beatDipDb } };
     }
-    return this.balanceResult;
+    return this.polishedStems;
   }
 
-  private mix(gainBeat: number, gainVocal: number): Float32Array[] {
+  private stemsFor(polish: boolean): { vocal: Float32Array[]; beat: Float32Array[] } {
+    return polish ? this.polished() : { vocal: this.vocal, beat: this.beat };
+  }
+
+  private balance(polish: boolean): BalanceResult {
+    let result = this.balanceResults.get(polish);
+    if (!result) {
+      const sr = this.input.sampleRate;
+      const { vocal, beat } = this.stemsFor(polish);
+      result = computeAutoBalance([
+        { id: 'beat', name: 'Beat', channels: beat, sampleRate: sr },
+        { id: 'vocal', name: 'Lead Vocal', channels: vocal, sampleRate: sr },
+      ]);
+      // The polished vocal is steady enough to sit where released records put it; the raw take keeps the old rule.
+      if (polish) result = leadBalance(vocal, beat, sr, POLISHED_VOCAL_LEAD_LU, result);
+      this.balanceResults.set(polish, result);
+    }
+    return result;
+  }
+
+  private gains(choices: Pick<FinishChoices, 'vocal' | 'balance'>): { polish: boolean; found: boolean; useBalance: boolean; beat: number; vocal: number; result: BalanceResult } {
+    const polish = choices.vocal;
+    const result = this.balance(polish);
+    const found = this.hasBeat && result.vocalLufs !== null && result.beatLufs !== null;
+    const useBalance = choices.balance && found;
+    return { polish, found, useBalance, beat: useBalance ? result.gains.beat ?? 1 : 1, vocal: useBalance ? result.gains.vocal ?? 1 : 1, result };
+  }
+
+  /**
+   * The vocal and the beat as they sit in the mix for these choices, before the tone and loudness stages (which
+   * work on the whole song). For measuring how far the vocal leads.
+   */
+  stems(choices: Pick<FinishChoices, 'vocal' | 'balance'>): { vocal: Float32Array[]; beat: Float32Array[] } {
+    const g = this.gains(choices);
+    const { vocal, beat } = this.stemsFor(g.polish);
+    return { vocal: vocal.map((c) => c.map((x) => x * g.vocal)), beat: beat.map((c) => c.map((x) => x * g.beat)) };
+  }
+
+  private mix(gainBeat: number, gainVocal: number, polish = false): Float32Array[] {
+    const stems = this.stemsFor(polish);
     return [0, 1].map((c) => {
       const out = new Float32Array(this.frames);
-      const b = this.beat[c];
-      const v = this.vocal[c];
+      const b = stems.beat[c];
+      const v = stems.vocal[c];
       for (let i = 0; i < this.frames; i++) out[i] = (b[i] ?? 0) * gainBeat + (v[i] ?? 0) * gainVocal;
       return out;
     });
@@ -135,32 +245,33 @@ export class SongFinisher {
 
   finish(choices: FinishChoices, onStep?: (step: FinishStep) => void): FinishOutput {
     const sr = this.input.sampleRate;
+    if (choices.vocal && !this.polishedStems) onStep?.('vocal');
+    const polish = choices.vocal ? this.polished() : null;
     onStep?.('balance');
-    const balance = this.balance();
-    const found = this.hasBeat && balance.vocalLufs !== null && balance.beatLufs !== null;
-    const useBalance = choices.balance && found;
-    const gainBeat = useBalance ? balance.gains.beat ?? 1 : 1;
-    const gainVocal = useBalance ? balance.gains.vocal ?? 1 : 1;
+    const g = this.gains(choices);
+    const { found, useBalance, result: balance } = g;
+    const plainMix = !useBalance && !g.polish;
 
     let shaped: Shaped;
     if (!choices.tone) {
       // Nothing here changes the mix in place, so the plain mix can be used as it is.
-      const channels = useBalance ? this.mix(gainBeat, gainVocal) : this.plain();
-      shaped = { balanced: useBalance, channels, tone: NO_TONE, lufs: useBalance ? integratedLoudness(channels, sr) : this.plainLufs() };
-    } else if (this.toned && this.toned.balanced === useBalance) {
+      const channels = plainMix ? this.plain() : this.mix(g.beat, g.vocal, g.polish);
+      shaped = { polished: g.polish, balanced: useBalance, channels, tone: NO_TONE, lufs: plainMix ? this.plainLufs() : integratedLoudness(channels, sr) };
+    } else if (this.toned && this.toned.balanced === useBalance && this.toned.polished === g.polish) {
       shaped = this.toned;
     } else {
       this.toned = null; // let the old one go before making the new one
-      const channels = useBalance ? this.mix(gainBeat, gainVocal) : copyOf(this.plain());
+      const channels = plainMix ? copyOf(this.plain()) : this.mix(g.beat, g.vocal, g.polish);
       onStep?.('tone');
       const t = matchToneClosedLoop(channels, sr);
       const tone = { applied: true, lowDb: t.eqLow, midDb: t.eqMid, presenceDb: t.eqPres, highDb: t.eqHigh, air: t.excite };
-      shaped = { balanced: useBalance, channels, tone, lufs: integratedLoudness(channels, sr) };
+      shaped = { polished: g.polish, balanced: useBalance, channels, tone, lufs: integratedLoudness(channels, sr) };
       this.toned = shaped;
     }
 
     onStep?.('loudness');
     const work = copyOf(shaped.channels);
+    const lowsMono = monoLows(work, sr);
     const targetLufs = FINISH_TARGET_LUFS[choices.kind];
     const loud = masterToTargetLoudness(work, sr, targetLufs, FINISH_CEILING_DB);
     onStep?.('peaks');
@@ -172,6 +283,7 @@ export class SongFinisher {
       report: {
         kind: choices.kind,
         targetLufs,
+        vocal: polish ? polish.report : NO_POLISH,
         balance: { found, applied: useBalance, vocalMoveDb: found ? balance.vocalMoveDb : 0, beatMoveDb: found ? balance.beatMoveDb : 0 },
         tone: shaped.tone,
         loudness: {
@@ -179,6 +291,7 @@ export class SongFinisher {
           finalLufs,
           truePeakDb: truePeakDb(work),
           heldBack: loud.stoppedBy === 'crestFloor' && finalLufs < targetLufs - 0.5,
+          lowsMono,
         },
         plainLufs: this.plainLufs(),
       },
@@ -199,7 +312,7 @@ export function fairLevels(plainLufs: number, finalLufs: number): { before: numb
 // ───────────────────────── plain words ─────────────────────────
 
 export interface FinishLine {
-  id: 'balance' | 'tone' | 'loudness';
+  id: 'vocal' | 'balance' | 'tone' | 'loudness';
   title: string;
   detail: string;
   /** Short labels for each tone move, like "Warmer lows +1.5 dB". */
@@ -223,7 +336,27 @@ const TONE_MIN_DB = 0.5;
 
 export function explainFinish(report: FinishReport): FinishLine[] {
   const lines: FinishLine[] = [];
-  const { balance, tone, loudness } = report;
+  const { vocal, balance, tone, loudness } = report;
+
+  if (!vocal.chosen) {
+    lines.push({
+      id: 'vocal', title: 'Vocal left as you recorded it', chips: [], undoable: true, applied: false,
+      detail: 'You undid this, so your vocal plays just as you recorded it.',
+    });
+  } else if (vocal.applied) {
+    const chips: string[] = [];
+    if (vocal.popsDb >= 3) chips.push('No more pops');
+    if (vocal.spreadBeforeLu - vocal.spreadAfterLu >= 1) chips.push('Steadier level');
+    if (vocal.deEssDb >= 2) chips.push(`Softer “s” ${fmtDb(-vocal.deEssDb, true)} dB`);
+    if (vocal.presenceDb >= TONE_MIN_DB) chips.push(`Clearer words ${fmtDb(vocal.presenceDb, true)} dB`);
+    if (vocal.airDb >= TONE_MIN_DB) chips.push(`More air ${fmtDb(vocal.airDb, true)} dB`);
+    if (vocal.space !== 'dry') chips.push('A touch of room');
+    if (vocal.beatDipDb >= TONE_MIN_DB) chips.push('Beat makes room for words');
+    lines.push({
+      id: 'vocal', title: 'We polished your vocal', chips, undoable: true, applied: true,
+      detail: 'The way an engineer gets a voice ready before it meets the beat:',
+    });
+  }
 
   if (balance.found) {
     const beatDown = -balance.beatMoveDb;
@@ -297,7 +430,7 @@ export function explainFinish(report: FinishReport): FinishLine[] {
   lines.push({
     id: 'loudness',
     title: report.kind === 'loud' ? 'Loud enough to release' : 'Ready for streaming',
-    detail: `${how}, and kept every peak under ${MINUS}1 dB so it will not crackle on phones or speakers.${held}`,
+    detail: `${how}, and kept every peak under ${MINUS}1 dB so it will not crackle on phones or speakers.${held}${loudness.lowsMono ? ' We also centred the deep bass, so it hits the same on every speaker.' : ''}`,
     chips: [], undoable: false, applied: true,
   });
   return lines;

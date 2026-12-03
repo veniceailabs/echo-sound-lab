@@ -17,7 +17,7 @@ let finisher: SongFinisher | null = null;
 scope.onmessage = (event) => {
   const msg = event.data;
   if (msg.type === 'load') {
-    finisher = new SongFinisher({ sampleRate: msg.sampleRate, beat: msg.beat, vocal: msg.vocal });
+    finisher = new SongFinisher({ sampleRate: msg.sampleRate, beat: msg.beat, vocal: msg.vocal, bpm: msg.bpm });
     return;
   }
   const { requestId, choices, wantPlain } = msg;

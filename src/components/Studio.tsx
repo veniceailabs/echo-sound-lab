@@ -65,6 +65,7 @@ interface FinishedSong {
 }
 
 const FINISH_STEP_WORDS: Record<FinishStep, string> = {
+  vocal: 'Polishing your vocal…',
   balance: 'Setting your vocal against the beat…',
   tone: 'Shaping the tone…',
   loudness: 'Making it loud…',
@@ -200,7 +201,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const [busy, setBusy] = useState<null | 'loud' | 'streaming'>(null);
   const [finished, setFinished] = useState<{ url: string; name: string } | null>(null);
   const [busyStep, setBusyStep] = useState<FinishStep | null>(null);
-  const [keep, setKeep] = useState({ balance: true, tone: true }); // the optional finishing changes you kept
+  const [keep, setKeep] = useState({ vocal: true, balance: true, tone: true }); // the optional finishing changes you kept
   const [result, setResult] = useState<FinishedSong | null>(null);
   const [abSide, setAbSide] = useState<'before' | 'after'>('after');
   const [abPlaying, setAbPlaying] = useState(false);
@@ -749,7 +750,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
    * Finish the song. The heavy part runs in the background; a finisher is kept for as long as the tracks stay the
    * same, so finishing softer, or undoing the tone, reuses the work already done.
    */
-  const finish = async (kind: FinishKind, choices: { balance: boolean; tone: boolean } = keep) => {
+  const finish = async (kind: FinishKind, choices: { vocal: boolean; balance: boolean; tone: boolean } = keep) => {
     if (busy) return;
     stopPlayback();
     stopAB();
@@ -771,7 +772,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
         const [beatBuf, vocalBuf] = await Promise.all([renderRole('beat', sr), renderRole('vocal', sr)]);
         if (!vocalBuf) throw new Error('No vocal is playing. Check that your vocal track is not muted.');
         const planes = (b: AudioBuffer) => [0, 1].map((c) => Float32Array.from(b.getChannelData(Math.min(c, b.numberOfChannels - 1))));
-        job = { tracks: snapshot, client: createFinishClient({ sampleRate: sr, beat: beatBuf ? planes(beatBuf) : null, vocal: planes(vocalBuf) }), before: null };
+        job = { tracks: snapshot, client: createFinishClient({ sampleRate: sr, beat: beatBuf ? planes(beatBuf) : null, vocal: planes(vocalBuf), bpm: tempo ?? undefined }), before: null };
         finisherRef.current = job;
       }
       const done = await job.client.finish({ kind, ...choices }, (step) => { if (mountedRef.current) setBusyStep(step); });
@@ -817,7 +818,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   };
 
   /** Undo one of the optional changes (or put it back), and finish again with everything else the same. */
-  const toggleKeep = (id: 'balance' | 'tone') => {
+  const toggleKeep = (id: 'vocal' | 'balance' | 'tone') => {
     if (!result || busy) return;
     void finish(result.report.kind, { ...keep, [id]: !keep[id] });
   };
@@ -1133,10 +1134,10 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
                       </div>
                     )}
                   </div>
-                  {line.undoable && (line.id === 'balance' || line.id === 'tone') && (
+                  {line.undoable && line.id !== 'loudness' && (
                     <button
                       data-testid={`studio-why-undo-${line.id}`}
-                      onClick={() => toggleKeep(line.id as 'balance' | 'tone')}
+                      onClick={() => toggleKeep(line.id as 'vocal' | 'balance' | 'tone')}
                       disabled={!!busy}
                       className={`${ctaGlass} ml-5 shrink-0 !px-4 !py-2 !text-xs sm:ml-0 sm:!px-3 sm:!py-1.5`}
                     >
