@@ -1,4 +1,11 @@
-import { postJson, requestJson } from './backendApi';
+import { BackendApiError, postJson, requestJson } from './backendApi';
+import {
+  acknowledgeLocalCoreRecovery,
+  autosaveLocalCoreSession,
+  loadLocalCoreSession,
+  recoverLocalCoreSession,
+  saveLocalCoreSession,
+} from './coreSessionLocalStore';
 import type { ProofTrainerSessionManifest } from './sessionAlignmentService';
 
 export interface CoreSessionPayload {
@@ -19,6 +26,8 @@ export interface CoreSessionResponse {
     workspace_archive_path?: string;
     output_path?: string;
     workspace_sandbox_delivery?: Record<string, unknown>;
+    /** 'device' when the session was kept in this browser instead of the Core API. */
+    storage?: 'device';
   };
 }
 
@@ -617,41 +626,133 @@ const buildLocalProofTrainerPreflightResponse = (formData: FormData): CoreProofT
   };
 };
 
+// ── Session storage: Core API first, this device when there is no Core API ──
+//
+// The web build usually has no Core API (see api/proxy/[...route].js, which
+// answers 503 configured:false). Session calls then use the on-device store in
+// coreSessionLocalStore.ts, which follows the same save / autosave / recover
+// rules. The first call that finds no Core API switches this tab to the device
+// store, so the 2-second autosave timers stop sending requests that will fail.
+
+export type CoreSessionStorageMode = 'unknown' | 'core' | 'device';
+
+let coreSessionStorageMode: CoreSessionStorageMode = 'unknown';
+const coreSessionStorageListeners = new Set<(mode: CoreSessionStorageMode) => void>();
+
+const setCoreSessionStorageMode = (mode: CoreSessionStorageMode): void => {
+  if (coreSessionStorageMode === mode) return;
+  coreSessionStorageMode = mode;
+  if (mode === 'device') {
+    console.info('[coreApi] No Core API on this deployment; sessions are saved on this device.');
+  }
+  for (const listener of coreSessionStorageListeners) {
+    try {
+      listener(mode);
+    } catch (error) {
+      console.warn('[coreApi] session storage listener failed:', error);
+    }
+  }
+};
+
+/** Where session saves go in this tab: the Core API, this device, or not known yet. */
+export const getCoreSessionStorageMode = (): CoreSessionStorageMode => coreSessionStorageMode;
+
+export const subscribeCoreSessionStorageMode = (listener: (mode: CoreSessionStorageMode) => void): (() => void) => {
+  coreSessionStorageListeners.add(listener);
+  return () => {
+    coreSessionStorageListeners.delete(listener);
+  };
+};
+
+/** For tests: forget what this tab learned about the Core API. */
+export const resetCoreSessionStorageMode = (): void => {
+  coreSessionStorageMode = 'unknown';
+};
+
+/**
+ * True when an error means "there is no reachable Core API here", as opposed
+ * to the Core API answering with a real error (such as a missing session).
+ */
+export const isCoreApiUnavailableError = (error: unknown): boolean => {
+  if (error instanceof BackendApiError) {
+    if (error.status === 502 || error.status === 503 || error.status === 504) return true;
+    if (error.status === 404) {
+      // The catch-all's "no such route" 404, from deployments without the core route.
+      const details = error.details as { error?: unknown } | null;
+      return Boolean(details && typeof details === 'object' && details.error === 'Route not found');
+    }
+    return false;
+  }
+  // fetch() network failures are TypeErrors. A SyntaxError means a 200 that was
+  // not JSON, such as a dev server answering with index.html.
+  return error instanceof TypeError || error instanceof SyntaxError;
+};
+
+const withDeviceFallback = async <T>(remote: () => Promise<T>, device: () => Promise<T>): Promise<T> => {
+  if (coreSessionStorageMode === 'device') {
+    return device();
+  }
+  try {
+    const result = await remote();
+    setCoreSessionStorageMode('core');
+    return result;
+  } catch (error) {
+    if (!isCoreApiUnavailableError(error)) throw error;
+    setCoreSessionStorageMode('device');
+    return device();
+  }
+};
+
+const withSessionDefaults = (payload: CoreSessionPayload): Required<CoreSessionPayload> => ({
+  audio_paths: {},
+  dsp_state: {},
+  ...payload,
+} as Required<CoreSessionPayload>);
+
 export const saveCoreSession = (payload: CoreSessionPayload): Promise<CoreSessionResponse> => {
-  return postJson<CoreSessionResponse>('/api/proxy/core/api/v1/session/save', {
-    audio_paths: {},
-    dsp_state: {},
-    ...payload,
-  });
+  const body = withSessionDefaults(payload);
+  return withDeviceFallback(
+    () => postJson<CoreSessionResponse>('/api/proxy/core/api/v1/session/save', body),
+    () => saveLocalCoreSession(body),
+  );
 };
 
 export const autosaveCoreSession = (payload: CoreSessionPayload): Promise<CoreSessionResponse> => {
-  return requestJson<CoreSessionResponse>('/api/proxy/core/api/v1/session/autosave', {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      audio_paths: {},
-      dsp_state: {},
-      ...payload,
+  const body = withSessionDefaults(payload);
+  return withDeviceFallback(
+    () => requestJson<CoreSessionResponse>('/api/proxy/core/api/v1/session/autosave', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
     }),
-  });
+    () => autosaveLocalCoreSession(body),
+  );
 };
 
 export const loadCoreSession = (jobId: string): Promise<CoreSessionResponse> => {
-  return requestJson<CoreSessionResponse>(`/api/proxy/core/api/v1/session/load/${encodeURIComponent(jobId)}`);
+  return withDeviceFallback(
+    () => requestJson<CoreSessionResponse>(`/api/proxy/core/api/v1/session/load/${encodeURIComponent(jobId)}`),
+    () => loadLocalCoreSession(jobId),
+  );
 };
 
 export const recoverCoreSession = (jobId?: string): Promise<CoreRecoveryResponse> => {
   const query = jobId ? `?job_id=${encodeURIComponent(jobId)}` : '';
-  return requestJson<CoreRecoveryResponse>(`/api/proxy/core/api/v1/session/recover${query}`);
+  return withDeviceFallback(
+    () => requestJson<CoreRecoveryResponse>(`/api/proxy/core/api/v1/session/recover${query}`),
+    () => recoverLocalCoreSession(jobId),
+  );
 };
 
 export const acknowledgeCoreRecovery = (jobId: string): Promise<CoreRecoveryAckResponse> => {
-  return postJson<CoreRecoveryAckResponse>('/api/proxy/core/api/v1/session/recover/ack', {
-    job_id: jobId,
-  });
+  return withDeviceFallback(
+    () => postJson<CoreRecoveryAckResponse>('/api/proxy/core/api/v1/session/recover/ack', {
+      job_id: jobId,
+    }),
+    () => acknowledgeLocalCoreRecovery(jobId),
+  );
 };
 
 export const getCoreAdminQueue = (): Promise<CoreAdminQueueResponse> => {
