@@ -246,12 +246,18 @@ class VocalProcessor:
         sr = 48000  # Assume 48kHz
         delay_samples = int(delay_ms * sr / 1000)
 
-        # Create delayed copy with slight pitch shift
-        delayed = np.pad(audio, (delay_samples, 0), mode='constant')[:len(audio)]
+        # Delay along the time axis only (the last axis; stereo arrives as
+        # channels x samples), so a stereo take is not padded across channels.
+        n = audio.shape[-1]
+        lead = [(0, 0)] * (audio.ndim - 1)
+        delayed = np.pad(audio, lead + [(delay_samples, 0)], mode='constant')[..., :n]
 
-        # Apply slight pitch variation
+        # Apply slight pitch variation. A rate above 1 makes the copy shorter
+        # than the take, so pad it back to length before blending.
         stretched = librosa.effects.time_stretch(delayed, rate=1.005)
-        stretched = stretched[:len(audio)]  # Trim to length
+        if stretched.shape[-1] < n:
+            stretched = np.pad(stretched, lead + [(0, n - stretched.shape[-1])], mode='constant')
+        stretched = stretched[..., :n]
 
         # Blend with original
         return audio + stretched * amount
@@ -373,8 +379,11 @@ class VocalEnhancementEngine:
         Enhance vocal with professional chain
         """
 
-        # Analyze input vocal
-        analysis = self.analyzer.analyze(vocal, self.sr)
+        # Stereo arrives as channels x samples (librosa mono=False). The analyzer
+        # and the chain work on one channel, so analyze the mid signal once and
+        # run the same chain on each channel, which keeps the stereo image.
+        stereo = vocal.ndim == 2
+        analysis = self.analyzer.analyze(vocal.mean(axis=0) if stereo else vocal, self.sr)
 
         # Select profile based on voice characteristics
         profile_name = f"{gender}_{voice_type}" if gender != 'unknown' else voice_type
@@ -391,11 +400,25 @@ class VocalEnhancementEngine:
 
         # Learn from reference if provided
         if reference is not None:
-            params = self._blend_with_reference(params, reference)
+            mono_reference = reference.mean(axis=0) if reference.ndim == 2 else reference
+            params = self._blend_with_reference(params, mono_reference)
 
         # ========== VOCAL PROCESSING CHAIN ==========
 
-        output = vocal.copy()
+        if stereo:
+            output = np.stack([self._run_chain(channel, params) for channel in vocal])
+        else:
+            output = self._run_chain(vocal, params)
+
+        # Normalize output
+        output = output / (np.max(np.abs(output)) + 1e-10) * 0.95
+
+        return output, analysis
+
+    def _run_chain(self, channel: np.ndarray, params: Dict) -> np.ndarray:
+        """The vocal chain on one channel of audio."""
+
+        output = channel.copy()
 
         # Stage 1: De-esser (remove sibilance)
         output = VocalProcessor.apply_desesser(
@@ -447,10 +470,7 @@ class VocalEnhancementEngine:
                 self.sr
             )
 
-        # Normalize output
-        output = output / (np.max(np.abs(output)) + 1e-10) * 0.95
-
-        return output, analysis
+        return output
 
     def _blend_with_reference(self, params: Dict, reference: np.ndarray) -> Dict:
         """Learn from reference vocal"""

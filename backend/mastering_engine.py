@@ -71,14 +71,17 @@ class ITULoudnessMeter:
         filtered = signal.sosfilt(sos, audio)
 
         # RMS measurement in chunks (400ms)
+        # Time is the last axis; stereo arrives as channels x samples, and
+        # BS.1770 adds the channels' mean-square power together.
         chunk_size = int(0.4 * sr)
-        chunks = [filtered[i:i+chunk_size] for i in range(0, len(filtered), chunk_size)]
+        n = filtered.shape[-1]
+        chunks = [filtered[..., i:i+chunk_size] for i in range(0, n, chunk_size)]
 
         loudness_values = []
         for chunk in chunks:
-            if len(chunk) > 0:
-                rms = np.sqrt(np.mean(chunk**2))
-                loudness = -0.691 + 10 * np.log10(max(rms**2, 1e-10))  # Convert to LUFS
+            if chunk.shape[-1] > 0:
+                power = float(np.sum(np.mean(chunk**2, axis=-1)))
+                loudness = -0.691 + 10 * np.log10(max(power, 1e-10))  # Convert to LUFS
                 loudness_values.append(loudness)
 
         integrated_loudness = -0.691 + 10 * np.log10(max(np.mean([10**(l/10) for l in loudness_values]), 1e-10))
@@ -124,6 +127,18 @@ class EQProcessor:
 
         return output
 
+def _linked_peak(audio: np.ndarray) -> np.ndarray:
+    """Absolute level per sample; for stereo (channels x samples), the louder channel."""
+    magnitude = np.abs(audio)
+    return magnitude.max(axis=0) if magnitude.ndim == 2 else magnitude
+
+
+def _forward_window_max(values: np.ndarray, window: int) -> np.ndarray:
+    """max(values[i:i + window]) for every i, with the window cut short at the end."""
+    padded = np.concatenate([values, np.zeros(window - 1, dtype=values.dtype)])
+    return np.lib.stride_tricks.sliding_window_view(padded, window).max(axis=-1)
+
+
 class CompressorProcessor:
     """Dynamic range compressor with makeup gain"""
 
@@ -143,17 +158,14 @@ class CompressorProcessor:
         attack_samples = int(attack_ms * sr / 1000)
         release_samples = int(release_ms * sr / 1000)
 
-        # Convert to dB
+        # Convert to dB. Stereo (channels x samples) uses one linked detector,
+        # the louder channel at each sample, so both channels get the same gain
+        # and the stereo image does not shift.
         eps = 1e-10
-        x_db = 20 * np.log10(np.abs(audio) + eps)
+        x_db = 20 * np.log10(_linked_peak(audio) + eps)
 
         # Calculate gain reduction
-        gain_reduction = np.zeros_like(x_db)
-        for i in range(len(x_db)):
-            if x_db[i] > threshold:
-                gain_reduction[i] = threshold + (x_db[i] - threshold) / ratio - x_db[i]
-            else:
-                gain_reduction[i] = 0
+        gain_reduction = np.where(x_db > threshold, threshold + (x_db - threshold) / ratio - x_db, 0.0)
 
         # Envelope follower (smooth with attack/release)
         smoothed_gr = np.zeros_like(gain_reduction)
@@ -218,18 +230,14 @@ class LimiterProcessor:
         Prevent clipping while minimizing distortion
         """
         # Peak detection with look-ahead
-        lookahead = int(0.01 * sr)  # 10ms lookahead
+        lookahead = max(1, int(0.01 * sr))  # 10ms lookahead
 
-        output = audio.copy()
+        # The loudest sample in [i, i + lookahead), linked across channels.
+        # Same result as scanning each window in Python, without the per-sample loop.
+        future_max = _forward_window_max(_linked_peak(audio), lookahead)
+        reduction = np.where(future_max > threshold, threshold / (future_max + 1e-10), 1.0)
 
-        for i in range(len(audio)):
-            future_max = np.max(np.abs(audio[i:min(i+lookahead, len(audio))]))
-
-            if future_max > threshold:
-                reduction = threshold / (future_max + 1e-10)
-                output[i] *= reduction
-
-        return output
+        return audio * reduction
 
 # ============================================================================
 # ANALYSIS ENGINE
@@ -253,9 +261,10 @@ class AudioAnalyzer:
         crest_factor = peak / (rms + 1e-10)
         dynamic_range = 20 * np.log10(peak / (np.std(audio) + 1e-10))
 
-        # Spectral analysis
+        # Spectral analysis runs on the mid signal, so stereo and mono read the same way.
+        mid = audio.mean(axis=0) if audio.ndim == 2 else audio
         n_fft = 4096
-        stft = librosa.stft(audio, n_fft=n_fft)
+        stft = librosa.stft(mid, n_fft=n_fft)
         magnitude = np.abs(stft)
         freqs = librosa.fft_frequencies(sr=self.sr, n_fft=n_fft)
 
@@ -268,14 +277,14 @@ class AudioAnalyzer:
             freq_content_log
         )
 
-        spectral_centroid = librosa.feature.spectral_centroid(y=audio, sr=self.sr)[0][0]
-        spectral_spread = librosa.feature.spectral_rolloff(y=audio, sr=self.sr)[0][0]
-        zcr = np.mean(librosa.feature.zero_crossing_rate(audio)[0])
+        spectral_centroid = librosa.feature.spectral_centroid(y=mid, sr=self.sr)[0][0]
+        spectral_spread = librosa.feature.spectral_rolloff(y=mid, sr=self.sr)[0][0]
+        zcr = np.mean(librosa.feature.zero_crossing_rate(mid)[0])
 
         # Artifact detection
         artifacts = self._detect_artifacts(audio, self.sr)
 
-        loudness_range = self._estimate_loudness_range(audio, self.sr)
+        loudness_range = self._estimate_loudness_range(mid, self.sr)
 
         return AudioAnalysis(
             integrated_loudness=integrated_loudness,
@@ -295,12 +304,14 @@ class AudioAnalyzer:
         eps = 1e-10
 
         # Detect clipping (samples at -1 or 1)
+        # Clipping counts every channel's samples; the noise floor reads the mid signal.
         clipped_samples = np.sum((np.abs(audio) > 0.99))
-        clipping_percent = 100 * clipped_samples / len(audio)
+        clipping_percent = 100 * clipped_samples / audio.size
+        mid = audio.mean(axis=0) if audio.ndim == 2 else audio
 
         # Detect noise floor (RMS of quietest 1%)
         frame_size = int(0.1 * sr)
-        frames = [audio[i:i+frame_size] for i in range(0, len(audio)-frame_size, frame_size)]
+        frames = [mid[i:i+frame_size] for i in range(0, len(mid)-frame_size, frame_size)]
         frame_rms = [np.sqrt(np.mean(f**2)) for f in frames]
         noise_floor = 20 * np.log10(np.percentile(frame_rms, 10) + eps)
 

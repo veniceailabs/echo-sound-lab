@@ -32,6 +32,25 @@ app.add_middleware(
 mastering_engine = MasteringEngine(sr=48000)
 vocal_engine = VocalEnhancementEngine(sr=48000)
 
+
+def _json_safe(value):
+    """
+    Numbers the engines measure are numpy types, which FastAPI cannot turn into
+    JSON, so a finished job failed with a bare 500. NaN and infinity have no JSON
+    form either; they become null.
+    """
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return _json_safe(value.tolist())
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
+
 @app.get("/health")
 async def health():
     """Health check endpoint"""
@@ -103,7 +122,7 @@ async def master_audio(
 
         return {
             "audio_base64": audio_data.hex(),
-            "metadata": metadata,
+            "metadata": _json_safe(metadata),
             "status": "success"
         }
 
@@ -178,7 +197,7 @@ async def enhance_vocal(
 
         return {
             "audio_base64": audio_data.hex(),
-            "analysis": {
+            "analysis": _json_safe({
                 "sibilance_level": analysis.sibilance_level,
                 "nasality_level": analysis.nasality_level,
                 "breathiness_level": analysis.breathiness_level,
@@ -187,7 +206,7 @@ async def enhance_vocal(
                 "clarity_level": analysis.clarity_level,
                 "voice_type": analysis.voice_type,
                 "voice_gender": analysis.voice_gender,
-            },
+            }),
             "status": "success"
         }
 
