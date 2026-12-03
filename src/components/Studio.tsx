@@ -2,27 +2,94 @@
  * Studio: a small multitrack timeline, in the spirit of GarageBand.
  *
  * You see your beat and your vocals as waveforms on tracks. Press Record to add a vocal on the armed track
- * while the beat plays. Drag a clip to move it, drag its edges to trim it, split it at the playhead, delete it,
- * mute or solo a track, change its volume, and undo. When it sounds right, press Finish: the song is balanced,
- * made loud, and ready to download.
+ * while the beat plays: a one-bar count-in first, and the take lands exactly in time. Recording over an older
+ * take replaces the part it covers. Drag a clip to move it, drag its edges to trim it, split it at the playhead,
+ * delete it, mute or solo a track, change its volume, and undo. When it sounds right, press Finish: the song is
+ * balanced, made loud, and ready to download.
  *
- * All the editing rules live in services/timelineProject.ts (pure and tested). This file is the screen and the audio.
+ * The mic is read on the same audio clock as the beat (services/takeCapture.ts), so a take is lined up to the
+ * sample. When the mic can hear the beat (no headphones), the real delay of the speakers, room and mic is
+ * measured from the take itself; otherwise the browser's own figures are used.
+ *
+ * All the editing and timing rules live in services/timelineProject.ts and services/takeTiming.ts (pure and
+ * tested). This file is the screen and the audio.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRecorder } from '../hooks/useRecorder';
 import { computeAutoBalance } from '../services/stemAutoBalance';
 import { applyTruePeakLimiter, masterToTargetLoudness } from '../services/postProcessing';
+import { estimateBpm } from '../services/genreDetector';
 import {
   clipEnd, computePeaks, isAudible, moveClip, projectLength, rulerStep, scheduleClip, splitClip,
   trimClipEnd, trimClipStart, type TLClip, type TLTrack,
 } from '../services/timelineProject';
+import {
+  countIn, findBleedLag, gridBeats, isTrustworthyLag, placeTake, renderWhatPlayed, takeClip, takeStartSample, type BleedLag,
+} from '../services/takeTiming';
+import { estimatedRoundTrip, micErrorMessage, openMicrophone, startTake, type LiveTake } from '../services/takeCapture';
+import { CLICK_LEVEL, clickWave, scheduleClick } from '../services/clickTrack';
 import { appleCard, ctaGlass, ctaQuiet, ctaRecord, ctaSuccess } from '../utils/secondLightStyles';
 
 interface StudioProps {
-  beat: { name: string; buffer: AudioBuffer };
+  /** `bpm` is known for a starter beat (its bars start at zero, so a click can follow it). */
+  beat: { name: string; buffer: AudioBuffer; bpm?: number };
   onStartOver: () => void;
 }
+
+type TakePhase = 'idle' | 'opening' | 'counting' | 'recording' | 'saving';
+
+interface ActiveTake {
+  live: LiveTake;
+  stream: MediaStream;
+  trackId: string;
+  /** Timeline position where the take begins. */
+  startAt: number;
+  /** Audio-clock time when `startAt` is sent to the speakers. */
+  startTime: number;
+  /** Audio-clock times of each count-in number. */
+  countTimes: number[];
+  clicks: { time: number; accent: boolean }[];
+}
+
+// remembered choices, per browser
+const HEADPHONES_KEY = 'esl.studio.headphones.v1';
+const COUNT_IN_KEY = 'esl.studio.countIn.v1';
+const CLICK_KEY = 'esl.studio.click.v1';
+const readSetting = (key: string): string | null => {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+};
+const writeSetting = (key: string, value: string) => {
+  try { window.localStorage.setItem(key, value); } catch { /* private mode: remembered for this visit only */ }
+};
+
+/** Everything you hear goes through this before the speakers, so nothing can clip harshly or jump out loud. */
+const MONITOR_LIMITER_DELAY = 0.006; // the browser's limiter looks 6 ms ahead
+/** How far behind the beat the mic's copy can arrive and still be measured (Bluetooth can be 0.3 s). */
+const MAX_MEASURED_DELAY = 0.35;
+
+/** A beat file's tempo, from the middle of the song where the groove has settled. */
+function estimateTempo(buffer: AudioBuffer): number | null {
+  const sr = buffer.sampleRate;
+  if (buffer.duration < 6) return null;
+  const from = Math.floor(buffer.length * 0.25);
+  const data = buffer.getChannelData(0).subarray(from, Math.min(buffer.length, from + sr * 8));
+  if (data.length < sr * 3) return null;
+  const bpm = estimateBpm(data, sr);
+  return Number.isFinite(bpm) && bpm >= 60 && bpm <= 200 ? Math.round(bpm * 10) / 10 : null;
+}
+
+const scaled = (x: Float32Array, k: number) => x.map((v) => v * k);
+
+/** A mic peak (0..1) as a meter position (0..1), on a decibel scale like a real meter. */
+const meterOf = (peak: number) => Math.max(0, Math.min(1, (20 * Math.log10(Math.max(peak, 1e-5)) + 48) / 48));
+
+const HeadphonesIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto h-10 w-10 text-orange-300" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4.5" height="7" rx="1.6" />
+    <rect x="16.5" y="14" width="4.5" height="7" rx="1.6" />
+  </svg>
+);
 
 const HEADER_W = 132;
 const LANE_H = 92;
@@ -114,16 +181,31 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const [finished, setFinished] = useState<{ url: string; name: string } | null>(null);
   const [drag, setDrag] = useState<null | { mode: 'move' | 'left' | 'right'; clipId: string; startX: number; orig: TLClip }>(null);
 
-  const recorder = useRecorder();
-  const isRecording = recorder.recordingState === 'recording';
-  const level = Math.max(0, Math.min(1, recorder.inputLevel ?? 0));
+  // ── recording state ──
+  const [phase, setPhase] = useState<TakePhase>('idle');
+  const [countBeat, setCountBeat] = useState<number | null>(null);
+  const [micPeak, setMicPeak] = useState(0);
+  const [askHeadphones, setAskHeadphones] = useState(false);
+  const [countInOn, setCountInOn] = useState(() => readSetting(COUNT_IN_KEY) !== '0');
+  const [clickOn, setClickOn] = useState(() => readSetting(CLICK_KEY) === '1');
+  const isRecording = phase !== 'idle';
+  const tempo = useMemo(() => beat.bpm ?? estimateTempo(beat.buffer), [beat.bpm, beat.buffer]);
+  const gridKnown = beat.bpm != null;
 
   const ctxRef = useRef<AudioContext | null>(null);
+  const masterRef = useRef<AudioNode | null>(null);
   const sourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const gainsRef = useRef<Map<string, GainNode>>(new Map());
   const rafRef = useRef(0);
   const playStartRef = useRef({ ctxTime: 0, head: 0 });
-  const recordingRef = useRef<{ trackId: string; startAt: number; latency: number } | null>(null);
+  const recordingRef = useRef<ActiveTake | null>(null);
+  const phaseRef = useRef<TakePhase>('idle');
+  phaseRef.current = phase;
+  const headphonesRef = useRef<string | null>(readSetting(HEADPHONES_KEY));
+  const bleedTipShownRef = useRef(false);
+  const mountedRef = useRef(true);
+  const clickFromRef = useRef(0); // the click follows the grid from this timeline position (the count-in covers the bar before it)
+  const clickUntilRef = useRef(0); // and has been scheduled up to here
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const tracksRef = useRef(tracks);
   const playheadRef = useRef(0);
@@ -139,8 +221,25 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     if (!ctxRef.current || ctxRef.current.state === 'closed') {
       const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctxRef.current = new Ctor();
+      masterRef.current = null;
+      gainsRef.current = new Map();
     }
     return ctxRef.current;
+  }, []);
+
+  /** The Studio's output: a safety limiter just under full scale, then the speakers. */
+  const getMaster = useCallback((ctx: AudioContext): AudioNode => {
+    if (!masterRef.current) {
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -2;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      limiter.connect(ctx.destination);
+      masterRef.current = limiter;
+    }
+    return masterRef.current;
   }, []);
 
   // ── history ──
@@ -183,16 +282,21 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   }, []);
   useEffect(() => { applyGains(); }, [tracks, applyGains]);
 
-  const startPlayback = useCallback(async (from: number) => {
+  /**
+   * Play from timeline position `from`, sent to the speakers at audio-clock time `at` (soon, if not given).
+   * The click (if on) follows the grid from `clickFrom` (when recording, the count-in covers the bar before).
+   */
+  const startPlayback = useCallback(async (from: number, at?: number, clickFrom?: number) => {
     const ctx = getCtx();
     await ctx.resume();
     stopPlayback();
-    const t0 = ctx.currentTime + 0.06;
+    const t0 = at ?? ctx.currentTime + 0.06;
+    const master = getMaster(ctx);
     for (const track of tracksRef.current) {
       let gain = gainsRef.current.get(track.id);
       if (!gain) {
         gain = ctx.createGain();
-        gain.connect(ctx.destination);
+        gain.connect(master);
         gainsRef.current.set(track.id, gain);
       }
       gain.gain.value = isAudible(track, tracksRef.current) ? track.volume : 0;
@@ -207,18 +311,31 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       }
     }
     playStartRef.current = { ctxTime: t0, head: from };
+    clickFromRef.current = clickFrom ?? from;
+    clickUntilRef.current = clickFromRef.current;
     setIsPlaying(true);
     const tick = () => {
-      const head = playStartRef.current.head + Math.max(0, ctx.currentTime - playStartRef.current.ctxTime);
+      const now = ctx.currentTime;
+      const head = playStartRef.current.head + Math.max(0, now - playStartRef.current.ctxTime);
       const end = Math.max(projectLength(tracksRef.current), beatLength);
       setPlayhead(head);
+      const take = recordingRef.current;
+      if (take) {
+        if (now < take.startTime) {
+          const k = take.countTimes.filter((t) => t <= now + 0.01).length;
+          setCountBeat(k >= 1 ? k : null);
+        } else if (phaseRef.current === 'counting') {
+          setPhase('recording');
+          setCountBeat(null);
+        }
+      }
       const box = scrollRef.current;
       if (box) {
         const x = HEADER_W + head * zoomRef.current;
         if (x > box.scrollLeft + box.clientWidth - 40) box.scrollLeft = x - HEADER_W - 40;
       }
       if (head >= end + 0.2) {
-        if (recordingRef.current) recorder.stopRecording();
+        if (recordingRef.current) { void stopTakeRef.current(); return; }
         stopPlayback();
         setPlayhead(Math.min(head, end));
         return;
@@ -226,7 +343,29 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, [beatLength, getCtx, recorder, stopPlayback]);
+  }, [beatLength, getCtx, getMaster, stopPlayback]);
+
+  // the click: scheduled a little ahead on the audio clock, so it never drifts from the beat
+  useEffect(() => {
+    if (!isPlaying || !clickOn || !gridKnown || !tempo) return undefined;
+    const ctx = ctxRef.current;
+    if (!ctx) return undefined;
+    const scheduleAhead = () => {
+      const { ctxTime, head } = playStartRef.current;
+      const position = head + Math.max(0, ctx.currentTime - ctxTime);
+      const until = position + 0.2;
+      const from = Math.max(clickUntilRef.current, clickFromRef.current);
+      if (until <= from) return;
+      for (const b of gridBeats(tempo, from, until)) {
+        const when = ctxTime + (b.time - head);
+        if (when >= ctx.currentTime) sourcesRef.current.push(scheduleClick(ctx, getMaster(ctx), when, b.accent));
+      }
+      clickUntilRef.current = until;
+    };
+    scheduleAhead();
+    const id = window.setInterval(scheduleAhead, 40);
+    return () => window.clearInterval(id);
+  }, [isPlaying, clickOn, gridKnown, tempo, getMaster]);
 
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -248,12 +387,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   };
 
   // ── recording ──
-  const toggleRecord = async () => {
-    if (isRecording) {
-      recorder.stopRecording();
-      stopPlayback();
-      return;
-    }
+  const beginTake = async () => {
     const armed = tracksRef.current.find((t) => t.armed && t.kind === 'vocal');
     if (!armed) {
       setMessage('Choose a vocal track to record on. Press the red dot on a track.');
@@ -261,51 +395,160 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     }
     setMessage(null);
     setFinished(null);
+    stopPlayback();
+    setPhase('opening');
     const ctx = getCtx();
-    await ctx.resume();
-    await recorder.startRecording({ channelCount: 1 });
-    recordingRef.current = {
-      trackId: armed.id,
-      startAt: playheadRef.current >= beatLength - 0.1 ? 0 : playheadRef.current,
-      // the beat reaches the ears a moment after we ask for it and the mic hears it a moment later still
-      latency: (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.012,
-    };
-    await startPlayback(recordingRef.current.startAt);
+    let stream: MediaStream | null = null;
+    let live: LiveTake | null = null;
+    try {
+      await ctx.resume();
+      stream = await openMicrophone();
+      live = await startTake(ctx, stream);
+    } catch (error) {
+      stream?.getTracks().forEach((t) => t.stop());
+      if (mountedRef.current) {
+        setMessage(micErrorMessage(error));
+        setPhase('idle');
+      }
+      return;
+    }
+    if (!mountedRef.current) {
+      void live.stop();
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    const startAt = playheadRef.current >= beatLength - 0.1 ? 0 : playheadRef.current;
+    const lead = countInOn && tempo ? countIn(tempo) : null;
+    const leadSeconds = lead?.seconds ?? 0;
+    const startTime = ctx.currentTime + 0.2 + leadSeconds;
+    // with room before the start point, the beat plays through the count-in too, so you hear where you come in
+    const playFrom = Math.max(0, startAt - leadSeconds);
+    const atTime = (position: number) => startTime - (startAt - position);
+    let clicks: { time: number; accent: boolean }[] = [];
+    if (lead && tempo) {
+      if (gridKnown) {
+        // on the song's own grid, so the clicks sit on the beat even when you start mid-bar
+        clicks = gridBeats(tempo, startAt - leadSeconds, startAt).map((b) => ({ time: atTime(b.time), accent: b.accent }));
+      } else if (playFrom === startAt) {
+        // nothing plays before the take, so the clicks set the tempo
+        clicks = lead.beats.map((b) => ({ time: startTime - leadSeconds + b.time, accent: b.accent }));
+      }
+      // a beat file already playing under the count-in is its own count-in; clicks off its grid would clash
+    }
+    const countTimes = clicks.length ? clicks.map((c) => c.time) : (lead?.beats ?? []).map((b) => startTime - leadSeconds + b.time);
+    recordingRef.current = { live, stream, trackId: armed.id, startAt, startTime, countTimes, clicks };
+    setCountBeat(null);
+    setPhase(lead ? 'counting' : 'recording');
+    await startPlayback(playFrom, atTime(playFrom), startAt);
+    for (const c of clicks) sourcesRef.current.push(scheduleClick(ctx, getMaster(ctx), c.time, c.accent));
   };
 
-  useEffect(() => {
-    if (recorder.recordingState !== 'stopped' || !recorder.audioBlob) return;
-    const blob = recorder.audioBlob;
-    const info = recordingRef.current;
+  const stopTake = async () => {
+    const take = recordingRef.current;
+    if (!take) return;
     recordingRef.current = null;
-    recorder.resetRecording();
-    if (!info) return;
-    void (async () => {
-      try {
-        const ctx = getCtx();
-        const raw = await ctx.decodeAudioData(await blob.arrayBuffer());
-        const trim = Math.min(Math.round(info.latency * raw.sampleRate), Math.max(0, raw.length - 1));
-        const aligned = ctx.createBuffer(raw.numberOfChannels, raw.length - trim, raw.sampleRate);
-        for (let ch = 0; ch < raw.numberOfChannels; ch++) aligned.getChannelData(ch).set(raw.getChannelData(ch).subarray(trim));
-        let peak = 0;
-        for (let i = 0; i < aligned.length; i += 7) peak = Math.max(peak, Math.abs(aligned.getChannelData(0)[i]));
-        if (peak < 0.003) {
-          setMessage('We could not hear anything. Check that the right microphone is selected, then try again.');
-          return;
-        }
-        const clip: TLClip = { id: newId('clip'), trackId: info.trackId, buffer: aligned, start: info.startAt, offset: 0, duration: aligned.duration };
-        remember();
-        setTracks((prev) => prev.map((t) => (t.id === info.trackId ? { ...t, clips: [...t.clips, clip] } : t)));
-        setSelectedClipId(clip.id);
-        setMessage(peak > 0.97 ? 'That take is very loud and may have distorted. Step back from the mic, or turn the mic volume down, and try again.' : null);
-      } catch {
-        setMessage('That recording could not be read. Please try again.');
+    const ctx = getCtx();
+    const stoppedAt = ctx.currentTime;
+    const played = tracksRef.current;
+    const playback = { ...playStartRef.current };
+    stopPlayback();
+    setPhase('saving');
+    setCountBeat(null);
+    setMicPeak(0);
+    try {
+      const captured = await take.live.stop();
+      take.stream.getTracks().forEach((t) => t.stop());
+      if (!mountedRef.current) return;
+      if (stoppedAt < take.startTime + 0.25) {
+        setMessage('Stopped before your part began. Press Record when you are ready.');
+        return;
       }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recorder.recordingState, recorder.audioBlob]);
+      const sr = captured.sampleRate;
 
-  useEffect(() => { if (recorder.error) setMessage(recorder.error.message); }, [recorder.error]);
+      // How long from the speakers to the mic? Measure it from the beat the mic heard, if it heard it clearly.
+      const estimate = estimatedRoundTrip(ctx, take.stream) + MONITOR_LIMITER_DELAY;
+      let measured: BleedLag | null = null;
+      const fromTime = take.clicks[0]?.time ?? playback.ctxTime;
+      const measureAt = Math.max(0, Math.round(fromTime * sr) - captured.firstFrame);
+      const span = Math.min(captured.samples.length - measureAt, Math.round(8 * sr));
+      if (span > sr) {
+        const reference = renderWhatPlayed(
+          played, playback,
+          take.clicks.map((c) => ({ time: c.time, samples: scaled(clickWave(sr, c.accent), CLICK_LEVEL) })),
+          captured.firstFrame + measureAt, span, sr,
+        );
+        measured = findBleedLag(captured.samples.subarray(measureAt, measureAt + span + Math.round(MAX_MEASURED_DELAY * sr)), reference, sr, MAX_MEASURED_DELAY);
+      }
+      const trusted = isTrustworthyLag(measured);
+      const roundTrip = trusted ? measured!.seconds : estimate;
+      console.info(
+        `[Take] lined up ${trusted ? `by measuring the beat in the mic: ${(roundTrip * 1000).toFixed(1)} ms` : `by the browser's figures: ${(roundTrip * 1000).toFixed(1)} ms`}`
+        + ` (${captured.clock} clock${measured ? `, beat heard at strength ${measured.strength.toFixed(1)}` : ''})`,
+      );
+
+      const startSample = takeStartSample({ sampleRate: sr, firstFrame: captured.firstFrame, startTime: take.startTime, roundTrip });
+      const buffer = ctx.createBuffer(1, Math.max(1, captured.samples.length), sr);
+      buffer.copyToChannel(captured.samples, 0);
+      const clip = takeClip(buffer, startSample, take.startAt, newId('clip'), take.trackId);
+      if (!clip) {
+        setMessage('That take was too short to keep. Press Record and sing a little longer.');
+        return;
+      }
+      let peak = 0;
+      for (let i = Math.max(0, Math.round(clip.offset * sr)); i < captured.samples.length; i += 3) peak = Math.max(peak, Math.abs(captured.samples[i]));
+      if (peak < 0.003) {
+        setMessage('We could not hear anything. Check that the right microphone is selected, then try again.');
+        return;
+      }
+      remember();
+      setTracks((prev) => prev.map((t) => (t.id === take.trackId ? { ...t, clips: placeTake(t.clips, clip, () => newId('clip')) } : t)));
+      setSelectedClipId(clip.id);
+      const notes: string[] = [];
+      if (peak > 0.97) notes.push('That take is very loud and may have distorted. Step back from the mic, or turn the mic volume down, and try again.');
+      if (trusted && measured!.strength >= 15 && !bleedTipShownRef.current) {
+        bleedTipShownRef.current = true;
+        notes.push('Your mic picked up the beat, so we used it to line your vocal up exactly. Headphones keep the beat out of your vocal for a cleaner song.');
+      }
+      setMessage(notes.length ? notes.join(' ') : null);
+    } catch {
+      if (mountedRef.current) setMessage('That take could not be saved. Please try again.');
+    } finally {
+      if (mountedRef.current) setPhase('idle');
+    }
+  };
+  const stopTakeRef = useRef(stopTake);
+  stopTakeRef.current = stopTake;
+
+  const toggleRecord = () => {
+    if (phase === 'counting' || phase === 'recording') { void stopTake(); return; }
+    if (phase !== 'idle') return;
+    if (!tracksRef.current.some((t) => t.armed && t.kind === 'vocal')) {
+      setMessage('Choose a vocal track to record on. Press the red dot on a track.');
+      return;
+    }
+    if (!headphonesRef.current) { setAskHeadphones(true); return; }
+    void beginTake();
+  };
+
+  const answerHeadphones = (answer: 'yes' | 'no') => {
+    headphonesRef.current = answer;
+    writeSetting(HEADPHONES_KEY, answer);
+    setAskHeadphones(false);
+    void beginTake(); // still inside the tap, so phones let the mic and sound start
+  };
+
+  const toggleRecordRef = useRef(toggleRecord);
+  toggleRecordRef.current = toggleRecord;
+
+  const toggleCountIn = () => setCountInOn((on) => { writeSetting(COUNT_IN_KEY, on ? '0' : '1'); return !on; });
+  const toggleClick = () => setClickOn((on) => { writeSetting(CLICK_KEY, on ? '0' : '1'); return !on; });
+
+  // the mic meter, while counting in and recording
+  useEffect(() => {
+    if (phase !== 'counting' && phase !== 'recording') return undefined;
+    const id = window.setInterval(() => setMicPeak(recordingRef.current?.live.level() ?? 0), 80);
+    return () => window.clearInterval(id);
+  }, [phase]);
 
   // ── editing ──
   const splitAtPlayhead = useCallback(() => {
@@ -398,19 +641,31 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (askHeadphones) { if (e.key === 'Escape') setAskHeadphones(false); return; }
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); toggleRecordRef.current(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
       else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) { splitAtPlayhead(); }
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [deleteSelected, splitAtPlayhead, togglePlay, undo]);
+  }, [askHeadphones, deleteSelected, splitAtPlayhead, togglePlay, undo]);
 
-  useEffect(() => () => {
-    cancelAnimationFrame(rafRef.current);
-    for (const s of sourcesRef.current) { try { s.stop(); } catch { /* ignore */ } }
-    void ctxRef.current?.close();
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelAnimationFrame(rafRef.current);
+      const take = recordingRef.current;
+      recordingRef.current = null;
+      if (take) {
+        void take.live.stop();
+        take.stream.getTracks().forEach((t) => t.stop());
+      }
+      for (const s of sourcesRef.current) { try { s.stop(); } catch { /* ignore */ } }
+      void ctxRef.current?.close();
+    };
   }, []);
 
   // ── finish: mix the tracks, balance vocal against beat, make it loud ──
@@ -491,6 +746,11 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const vocalColor = (index: number) => TRACK_COLORS[index % TRACK_COLORS.length];
   let vocalIndex = -1;
 
+  const pill = (on: boolean) =>
+    `rounded-full border px-3 py-1.5 font-semibold transition-colors disabled:opacity-40 ${
+      on ? 'border-orange-400/60 bg-orange-500/20 text-orange-100' : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+    }`;
+
   const iconBtn = (active: boolean, tone: 'amber' | 'sky' | 'rose') =>
     `flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-[11px] font-bold transition-colors ${
       active
@@ -510,12 +770,15 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
             {isPlaying && !isRecording ? 'Pause' : 'Play'}
           </button>
           <button
-            onClick={() => { void toggleRecord(); }}
+            onClick={toggleRecord}
+            disabled={phase === 'opening' || phase === 'saving'}
             data-testid="studio-record"
-            className={`${ctaRecord} !w-auto !px-5 !py-2 !text-base ${isRecording ? 'animate-pulse' : ''}`}
+            aria-pressed={phase === 'counting' || phase === 'recording'}
+            title="Record (R)"
+            className={`${ctaRecord} !w-auto !px-5 !py-2 !text-base ${phase === 'recording' ? 'animate-pulse' : ''}`}
           >
-            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${isRecording ? 'bg-white' : 'bg-white/90'}`} />
-            {isRecording ? 'Stop' : 'Record'}
+            <span aria-hidden="true" className={`h-2.5 w-2.5 ${phase === 'counting' || phase === 'recording' ? 'rounded-sm bg-white' : 'rounded-full bg-white/90'}`} />
+            {phase === 'opening' ? 'Starting…' : phase === 'saving' ? 'Saving…' : phase === 'idle' ? 'Record' : 'Stop'}
           </button>
           <div className="ml-auto flex items-center gap-3">
             <span className="font-mono text-lg tabular-nums text-white" data-testid="studio-time">{fmt(playhead)}</span>
@@ -526,13 +789,70 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
             </label>
           </div>
         </div>
-        {isRecording && (
-          <div className="mt-3" role="img" aria-label="Microphone level">
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className={`h-full rounded-full transition-[width] duration-100 ${level > 0.85 ? 'bg-red-500' : level > 0.6 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${Math.max(3, level * 100)}%` }} />
-            </div>
+
+        {/* recording options */}
+        {tempo && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              data-testid="studio-count-in-toggle"
+              onClick={toggleCountIn}
+              disabled={isRecording}
+              aria-pressed={countInOn}
+              title="Four clicks before you record, so you know when to come in"
+              className={pill(countInOn)}
+            >
+              Count in
+            </button>
+            {gridKnown && (
+              <button
+                type="button"
+                data-testid="studio-click-toggle"
+                onClick={toggleClick}
+                aria-pressed={clickOn}
+                title="Hear a click on every beat while it plays"
+                className={pill(clickOn)}
+              >
+                Click
+              </button>
+            )}
+            <span className="text-slate-500">{gridKnown ? `${tempo} BPM` : `About ${Math.round(tempo)} BPM`}</span>
           </div>
         )}
+
+        {phase === 'counting' && (
+          <div data-testid="studio-count-in" className="mt-3 flex items-center justify-center gap-2 sm:gap-3" aria-live="polite">
+            <span className="mr-1 text-sm text-slate-300">Get ready</span>
+            {Array.from({ length: recordingRef.current?.countTimes.length || 4 }, (_, i) => i + 1).map((k) => (
+              <span
+                key={k}
+                aria-hidden={countBeat !== k}
+                className={`flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold transition-all duration-75 ${
+                  countBeat === k ? 'scale-110 bg-orange-500 text-white shadow-[0_0_16px_rgba(249,115,22,0.6)]'
+                    : countBeat !== null && k < countBeat ? 'bg-white/15 text-white' : 'bg-white/5 text-slate-500'
+                }`}
+              >
+                {k}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {(phase === 'counting' || phase === 'recording') && (() => {
+          const meter = meterOf(micPeak);
+          const hot = micPeak > 0.89;
+          return (
+            <div className="mt-3 flex items-center gap-3" data-testid="studio-mic-level">
+              <span className="w-8 shrink-0 text-xs text-slate-500">Mic</span>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(meter * 100)}>
+                <div className={`h-full rounded-full transition-[width] duration-75 ${hot ? 'bg-red-500' : meter > 0.8 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${Math.max(2, meter * 100)}%` }} />
+              </div>
+              <span className={`w-24 shrink-0 text-right text-xs ${hot ? 'text-red-300' : 'text-slate-500'}`}>
+                {hot ? 'Too loud' : phase === 'counting' && meter < 0.25 ? 'Sing to test' : ''}
+              </span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* timeline */}
@@ -649,6 +969,31 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
         )}
         <button onClick={onStartOver} className={`${ctaQuiet} mt-5`}>Use a different beat</button>
       </div>
+
+      {askHeadphones && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 p-4 backdrop-blur-sm sm:items-center" onClick={() => setAskHeadphones(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="studio-headphones-title"
+            data-testid="studio-headphones"
+            className={`${appleCard} w-full max-w-sm text-center`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <HeadphonesIcon />
+            <h2 id="studio-headphones-title" className="mt-3 text-xl font-semibold tracking-tight text-white">Headphones on?</h2>
+            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-slate-400">
+              With headphones, the mic hears only you. Without them it hears the beat too, and your vocal can sound muddy.
+            </p>
+            <button data-testid="studio-headphones-yes" autoFocus onClick={() => answerHeadphones('yes')} className={`${ctaSuccess} mt-5 py-3`}>
+              I have headphones on
+            </button>
+            <button data-testid="studio-headphones-no" onClick={() => answerHeadphones('no')} className={`${ctaGlass} mt-3 w-full`}>
+              Record without them
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

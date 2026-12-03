@@ -142,7 +142,7 @@ export const CreatorMode: React.FC = () => {
             </p>
           </div>
         </header>
-        <Studio key={beat.name} beat={beat} onStartOver={() => setBeat(null)} />
+        <Studio key={beat.name} beat={{ name: beat.name, buffer: beat.buffer, bpm: beat.starter?.bpm }} onStartOver={() => setBeat(null)} />
       </div>
     );
   }

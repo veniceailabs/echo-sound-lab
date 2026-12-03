@@ -149,7 +149,7 @@ function transientDensity(samples: Float32Array, sr: number): number {
 /**
  * Estimate BPM via onset autocorrelation (fast version for genre detection).
  */
-function estimateBpm(samples: Float32Array, sr: number): number {
+export function estimateBpm(samples: Float32Array, sr: number): number {
   const frameSamples = Math.max(1, Math.floor(0.01 * sr));
   const nFrames = Math.min(800, Math.floor(samples.length / frameSamples)); // 8 seconds max
   const onset = new Float32Array(nFrames);

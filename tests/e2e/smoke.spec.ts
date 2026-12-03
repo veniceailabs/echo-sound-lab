@@ -41,6 +41,8 @@ test('a new visitor makes a whole song from a starter beat, with no files', asyn
 
   // Record a few seconds over the beat (the test browser's microphone is a steady tone), then finish.
   await page.getByTestId('studio-record').click();
+  await page.getByTestId('studio-headphones-yes').click();
+  await expect(page.getByTestId('studio-count-in')).toBeVisible();
   await page.waitForTimeout(4000);
   await page.getByTestId('studio-record').click();
   await expect(page.getByTestId('studio-clip')).toHaveCount(2, { timeout: 15_000 });
@@ -49,6 +51,57 @@ test('a new visitor makes a whole song from a starter beat, with no files', asyn
   await expect(download).toBeVisible({ timeout: 120_000 });
   const bytes = await download.evaluate(async (a) => (await (await fetch((a as HTMLAnchorElement).href)).arrayBuffer()).byteLength);
   expect(bytes).toBeGreaterThan(1_000_000);
+});
+
+test('recording counts you in, lands the take where you started, and a new take replaces what it covers', async ({ page }) => {
+  test.setTimeout(120_000);
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(String(e)));
+  await page.goto('/');
+  await page.getByTestId('starter-beat-use-night-drive').click();
+  const record = page.getByTestId('studio-record');
+  await expect(record).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('studio-count-in-toggle')).toHaveAttribute('aria-pressed', 'true');
+  const click = page.getByTestId('studio-click-toggle');
+  await click.click();
+  await expect(click).toHaveAttribute('aria-pressed', 'true');
+
+  // first take, from the start: the headphones question comes once, then one bar of count-in with the mic meter showing
+  await record.click();
+  await expect(page.getByTestId('studio-headphones')).toBeVisible();
+  await page.getByTestId('studio-headphones-yes').click();
+  await expect(page.getByTestId('studio-count-in')).toBeVisible();
+  await expect(page.getByTestId('studio-mic-level')).toBeVisible();
+  await expect(page.getByTestId('studio-count-in')).toBeHidden({ timeout: 6_000 });
+  await expect(page.getByTestId('studio-mic-level')).toBeVisible();
+  await page.waitForTimeout(3000);
+  await record.click();
+  const clips = page.getByTestId('studio-clip');
+  await expect(clips).toHaveCount(2, { timeout: 15_000 });
+  const beatBox = (await clips.nth(0).boundingBox())!;
+  const takeBox = (await clips.nth(1).boundingBox())!;
+  expect(Math.abs(takeBox.x - beatBox.x)).toBeLessThan(1.5); // the take starts exactly where recording began
+  await expect(record).toHaveText(/Record/);
+
+  // second, shorter take over the start of the first: it replaces only what it covers
+  await page.getByRole('button', { name: 'Back to the start' }).click();
+  await record.click();
+  await expect(page.getByTestId('studio-headphones')).toHaveCount(0);
+  await expect(page.getByTestId('studio-count-in')).toBeVisible();
+  await expect(page.getByTestId('studio-count-in')).toBeHidden({ timeout: 6_000 });
+  await page.waitForTimeout(1200);
+  await record.click();
+  await expect(clips).toHaveCount(3, { timeout: 15_000 });
+  const parts = await Promise.all([1, 2].map(async (i) => (await clips.nth(i).boundingBox())!));
+  expect(Math.abs(parts[0].x - beatBox.x)).toBeLessThan(1.5);
+  expect(Math.abs(parts[0].x + parts[0].width - parts[1].x)).toBeLessThan(1.5); // the rest of the first take follows on, no gap, no overlap
+
+  // undo brings the first take back whole
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(clips).toHaveCount(2);
+  const restored = (await clips.nth(1).boundingBox())!;
+  expect(Math.abs(restored.width - takeBox.width)).toBeLessThan(1.5);
+  expect(problems).toEqual([]);
 });
 
 test('studio onboarding tour does not cover the upload card', async ({ page }) => {
