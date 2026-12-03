@@ -178,3 +178,18 @@ body.esl-scrolling .esl-floating-chrome {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Starter beat tiles: the bars bounce at the beat's own tempo while it plays. */
+.esl-beat-bar {
+  transform-origin: bottom;
+  transition: opacity 200ms ease;
+}
+@keyframes esl-beat-bounce {
+  0%, 100% { transform: scaleY(0.35); }
+  14% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esl-beat-bars[data-on='true'] .esl-beat-bar {
+    animation: esl-beat-bounce var(--esl-beat, 0.5s) cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+  }
+}

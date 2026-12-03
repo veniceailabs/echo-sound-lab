@@ -231,4 +231,4 @@ export const appleCard =
   'shadow-[0_24px_60px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.09)]';
 
 /** Big friendly page title. */
-export const appleTitle = 'bg-gradient-to-b from-white to-slate-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl';
+export const appleTitle = 'text-4xl font-semibold tracking-tight text-white sm:text-5xl';

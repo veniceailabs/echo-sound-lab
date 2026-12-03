@@ -41,7 +41,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="text-4xl sm:text-5xl md:text-7xl font-semibold tracking-[-0.04em] text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-400 leading-[1.05] pb-2"
+          className="text-4xl sm:text-5xl md:text-7xl font-semibold tracking-[-0.04em] text-white leading-[1.05] pb-2"
         >
           Make your song sound finished.
         </motion.h1>

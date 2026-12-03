@@ -26,6 +26,36 @@ const Spinner = () => (
   <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-white" />
 );
 
+/** Each starter beat has its own colour, so a beat is easy to find again and to tell apart at a glance. */
+const BEAT_LOOK: Record<StarterBeatId, { tile: string; card: string; bar: string }> = {
+  'night-drive': { tile: 'border-indigo-300/35 bg-indigo-500/35 text-indigo-50', card: 'border-indigo-300/40 bg-indigo-400/[0.07]', bar: 'bg-indigo-200' },
+  'golden-hour': { tile: 'border-amber-200/35 bg-amber-400/30 text-amber-50', card: 'border-amber-300/40 bg-amber-400/[0.07]', bar: 'bg-amber-200' },
+  'sunny-side': { tile: 'border-lime-200/35 bg-lime-400/25 text-lime-50', card: 'border-lime-200/40 bg-lime-300/[0.06]', bar: 'bg-lime-200' },
+  'dance-floor': { tile: 'border-fuchsia-300/35 bg-fuchsia-500/35 text-fuchsia-50', card: 'border-fuchsia-300/40 bg-fuchsia-400/[0.07]', bar: 'bg-fuchsia-200' },
+};
+
+/** Resting heights of the four little bars on a beat's tile (out of 1). */
+const BAR_REST = [0.45, 0.8, 0.6, 0.95];
+
+/**
+ * Four bars along the bottom of a beat's tile. While the beat plays they bounce at its own tempo (each bar a
+ * sixteenth later than the last), so you can see how fast it goes. Still when the device asks for less motion.
+ */
+const BeatBars: React.FC<{ bpm: number; on: boolean; className: string }> = ({ bpm, on, className }) => {
+  const beat = 60 / bpm;
+  return (
+    <span aria-hidden="true" data-on={on} className="esl-beat-bars pointer-events-none absolute inset-x-0 bottom-2 flex h-3.5 items-end justify-center gap-[3px]">
+      {BAR_REST.map((rest, i) => (
+        <span
+          key={i}
+          className={`esl-beat-bar w-[3px] rounded-full ${className} ${on ? 'opacity-95' : 'opacity-50'}`}
+          style={{ height: `${Math.round(rest * 100)}%`, ['--esl-beat' as string]: `${beat}s`, animationDelay: `${(i * beat) / 4}s` }}
+        />
+      ))}
+    </span>
+  );
+};
+
 export const CreatorMode: React.FC = () => {
   const [beat, setBeat] = useState<ChosenBeat | null>(null);
   const [beatError, setBeatError] = useState<string | null>(null);
@@ -149,7 +179,7 @@ export const CreatorMode: React.FC = () => {
 
   return (
     <div className="relative mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-56 w-[28rem] max-w-full -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-48 w-[24rem] max-w-full -translate-x-1/2 rounded-full bg-orange-500/[0.08] blur-3xl" />
       <header className="relative mb-9 text-center">
         <h1 className={appleTitle}>Make a song</h1>
         <p className="mx-auto mt-3 max-w-sm text-base leading-relaxed text-slate-400">
@@ -167,7 +197,7 @@ export const CreatorMode: React.FC = () => {
               <li
                 key={info.id}
                 data-testid={`starter-beat-${info.id}`}
-                className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${playing ? 'border-orange-400/40 bg-orange-500/[0.08]' : 'border-white/10 bg-white/[0.03]'}`}
+                className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors duration-300 sm:gap-4 sm:p-4 ${playing ? BEAT_LOOK[info.id].card : 'border-white/10 bg-white/[0.03] hover:border-white/20'}`}
               >
                 <button
                   type="button"
@@ -176,9 +206,10 @@ export const CreatorMode: React.FC = () => {
                   disabled={makingId !== null && !making}
                   aria-label={playing ? `Stop ${info.name}` : `Play a bit of ${info.name}`}
                   aria-pressed={playing}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white transition hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-40"
+                  className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border pb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-200 hover:brightness-125 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-40 ${BEAT_LOOK[info.id].tile}`}
                 >
                   {making ? <Spinner /> : playing ? <StopIcon /> : <PlayIcon />}
+                  <BeatBars bpm={info.bpm} on={playing} className={BEAT_LOOK[info.id].bar} />
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-white">{info.name}</p>

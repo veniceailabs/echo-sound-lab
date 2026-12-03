@@ -981,7 +981,9 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       {/* transport */}
       <div className={`${appleCard} !p-3 sm:!p-4`}>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button onClick={rewind} className={`${ctaGlass} !px-3 !py-2`} aria-label="Back to the start" title="Back to the start">⏮</button>
+          <button onClick={rewind} className={`${ctaGlass} !px-3 !py-2`} aria-label="Back to the start" title="Back to the start">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><rect x="5" y="5.5" width="2.4" height="13" rx="1" /><path d="M19 6.4v11.2a1 1 0 0 1-1.53.85l-8.9-5.6a1 1 0 0 1 0-1.7l8.9-5.6A1 1 0 0 1 19 6.4Z" /></svg>
+          </button>
           <button onClick={togglePlay} disabled={isRecording} className={`${ctaGlass} !px-5 !py-2 min-w-[96px]`} data-testid="studio-play">
             {isPlaying && !isRecording ? 'Pause' : 'Play'}
           </button>

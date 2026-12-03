@@ -4612,12 +4612,13 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
             <button
               data-testid="demo-launch-button"
               onClick={() => setShowDemoMode(true)}
-              className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 hover:from-purple-500/30 hover:to-pink-500/30 border border-purple-400/50 hover:border-purple-400 transition-all"
+              className="p-2 sm:px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all"
               title="Watch a 90-second demo"
+              aria-label="Watch a 90-second demo"
             >
-              <span className="flex items-center gap-1.5 text-sm font-bold text-purple-300 hover:text-purple-200">
-                <span>🎬</span>
-                <span className="hidden sm:inline text-xs">Watch demo</span>
+              <span className="flex items-center gap-1.5 text-slate-300 hover:text-white">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="9" /><path fill="currentColor" stroke="none" d="M10 8.6v6.8a.6.6 0 0 0 .9.52l5.6-3.4a.6.6 0 0 0 0-1.04l-5.6-3.4a.6.6 0 0 0-.9.52Z" /></svg>
+                <span className="hidden sm:inline text-xs font-medium">Watch demo</span>
               </span>
             </button>
             {engineMode !== 'FRIENDLY' && (

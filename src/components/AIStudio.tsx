@@ -98,7 +98,7 @@ const AIStudio: React.FC<AIStudioProps> = ({ onSongGenerated, onSongOpenSingleTr
             <div className={cn(consolePanel, "relative p-8 sm:p-12 overflow-hidden")}>
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                     <div>
-                        <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-400 mb-3">AI Voice</h2>
+                        <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-white mb-3">AI Voice</h2>
                         <p className="text-sm sm:text-base text-slate-400 font-medium">
                             Teach the app your voice from your own recordings, then make songs with it. This is a beta feature.
                         </p>
