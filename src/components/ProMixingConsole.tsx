@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { describeServerAudioNetworkError, readServerAudioResult } from '../services/serverAudioResult';
 import './ProMixingConsole.css';
 
 interface ChannelStrip {
@@ -159,6 +160,7 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
   const [isMixing, setIsMixing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [mixResult, setMixResult] = useState<any>(null);
+  const [mixError, setMixError] = useState<string | null>(null);
   const [changeRequest, setChangeRequest] = useState('');
   const consoleRef = useRef<HTMLDivElement>(null);
 
@@ -192,37 +194,38 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
   const handleMix = async () => {
     setIsMixing(true);
     setProgress(0);
+    setMixError(null);
+
+    // Progress is an estimate while the server works; it never claims more than 85%.
+    const progressInterval = setInterval(() => {
+      setProgress((p) => Math.min(p + 20, 85));
+    }, 500);
 
     try {
-      // Simulate mixing progress
-      const progressInterval = setInterval(() => {
-        setProgress((p) => Math.min(p + 20, 85));
-      }, 500);
-
       const mix_state = buildMixState(session.channels);
-      const response = await fetch('/api/proxy/mixing/process', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, mix_state, request_text: changeRequest.trim() || undefined }),
-      });
-
-      clearInterval(progressInterval);
-
-      if (!response.ok) {
-        throw new Error(`Mixing failed: ${response.statusText}`);
+      let response: Response;
+      try {
+        response = await fetch('/api/proxy/mixing/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session, mix_state, request_text: changeRequest.trim() || undefined }),
+        });
+      } catch (networkError) {
+        setMixError(describeServerAudioNetworkError(networkError, 'mixing'));
+        return;
       }
 
-      const data = await response.json();
+      const result = await readServerAudioResult(response, 'mixing');
+      if (!result.ok) {
+        setMixError(result.message);
+        return;
+      }
+
       setProgress(100);
-      setMixResult(data);
-
-      if (onMixComplete) {
-        onMixComplete(data.downloadUrl);
-      }
-    } catch (error) {
-      console.error('Mixing error:', error);
-      alert(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setMixResult({ downloadUrl: result.downloadUrl, metadata: result.metadata });
+      onMixComplete?.(result.downloadUrl);
     } finally {
+      clearInterval(progressInterval);
       setIsMixing(false);
       setProgress(0);
     }
@@ -400,7 +403,7 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
 
               {/* Effects Sends */}
               <details>
-                <summary className="section-title">âœEffects Sends</summary>
+                <summary className="section-title">Effects Sends</summary>
                 <div className="effects-sends">
                   <div className="send-group">
                     <label>Reverb</label>
@@ -443,7 +446,7 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
       ) : (
         // Results screen
         <div className="mixing-results">
-          <h2>âœMix Complete</h2>
+          <h2>✓ Mix Complete</h2>
           <p>Your multi-track mix is ready to master</p>
 
           <div className="result-actions">
@@ -478,6 +481,12 @@ export const ProMixingConsole: React.FC<{ onMixComplete?: (url: string) => void 
           'MIX NOW'
         )}
       </button>
+
+      {mixError && !isMixing && (
+        <p role="alert" className="mt-3 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {mixError}
+        </p>
+      )}
 
       {isMixing && (
         <div className="progress-bar">

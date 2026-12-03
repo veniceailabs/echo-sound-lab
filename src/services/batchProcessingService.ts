@@ -4,6 +4,8 @@
  * Essential for professional workflow (e.g., master entire album)
  */
 
+import { describeServerAudioNetworkError, readServerAudioResult } from './serverAudioResult';
+
 export interface BatchJob {
   id: string;
   name: string;
@@ -108,6 +110,9 @@ export class BatchProcessingService {
 
       // Fetch audio file
       const response = await fetch(file.url);
+      if (!response.ok) {
+        throw new Error(`Could not read ${file.name}: the file answered ${response.status}.`);
+      }
       const arrayBuffer = await response.arrayBuffer();
 
       // Call mastering/mixing/enhancement API
@@ -122,16 +127,22 @@ export class BatchProcessingService {
       });
 
       const endpoint = this.getEndpoint(job.processingType);
-      const processResponse = await fetch(endpoint, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!processResponse.ok) {
-        throw new Error(`Processing failed: ${processResponse.statusText}`);
+      const label = this.getLabel(job.processingType);
+      let processResponse: Response;
+      try {
+        processResponse = await fetch(endpoint, {
+          method: 'POST',
+          body: formData,
+        });
+      } catch (networkError) {
+        throw new Error(describeServerAudioNetworkError(networkError, label));
       }
 
-      const result = await processResponse.json();
+      // Only a real file counts as done; a "not set up" or empty answer is a failure with its reason.
+      const result = await readServerAudioResult(processResponse, label);
+      if (!result.ok) {
+        throw new Error(result.message);
+      }
 
       // Store result
       file.status = 'completed';
@@ -160,6 +171,17 @@ export class BatchProcessingService {
         return '/api/proxy/vocal-enhancement/process';
       default:
         return '/api/proxy/mastering/process';
+    }
+  }
+
+  private getLabel(processingType: string): string {
+    switch (processingType) {
+      case 'mixing':
+        return 'mixing';
+      case 'enhancement':
+        return 'vocal enhancement';
+      default:
+        return 'mastering';
     }
   }
 
