@@ -1,5 +1,4 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-// @ts-expect-error plain JS server module
 import { createExecutionSession, consumeExecutionNonce } from '../../api/_lib/security-session.js';
 
 const FINGERPRINT = 'a'.repeat(64);

@@ -109,4 +109,22 @@ describe('AudioEngine playback safety', () => {
     expect((engine as any).source).not.toBeNull();
     expect(engine.getEngineSnapshot().isPlaying).toBe(true);
   });
+
+  test('skipping past the end finishes the song instead of looping it', async () => {
+    const { AudioEngine } = await import('../services/audioEngine');
+    const engine = new AudioEngine();
+    const ended = vi.fn();
+    engine.onPlaybackEnded(ended);
+
+    (engine as any).buffer = { duration: 8 } as AudioBuffer;
+    await engine.play(5);
+    const source = (engine as any).source as FakeBufferSourceNode;
+
+    engine.skipForward(10);
+
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(source.stop).toHaveBeenCalled();
+    expect((engine as any).source).toBeNull();
+    expect(engine.getEngineSnapshot().isPlaying).toBe(false);
+  });
 });

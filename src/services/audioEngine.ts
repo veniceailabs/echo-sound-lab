@@ -840,6 +840,13 @@ export class AudioEngine {
       if (!this.buffer) return;
       const safeTime = clamp(time, 0, this.buffer.duration);
       if (this.isPlaying) {
+          // Skipping to (or past) the end finishes the song, the same as playing through to it.
+          // Restarting here would loop the song from 0:00 with the button still on Pause.
+          if (safeTime >= this.buffer.duration) {
+              this.stopSource();
+              this.handlePlaybackEnded();
+              return;
+          }
           this.play(safeTime);
       } else {
           this.pausedAt = safeTime;
