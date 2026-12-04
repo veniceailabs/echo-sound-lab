@@ -107,10 +107,10 @@ export const SidechainCompressorPanel: React.FC<Props> = ({ buffer, onClose }) =
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Sidechain Compressor</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Trigger-driven ducking ¬lookahead ¬soft-knee ¬RMS detection</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Trigger-driven ducking ¬∑ lookahead ¬∑ soft-knee ¬∑ RMS detection</p>
           </div>
           <div className="flex gap-2">
-            {result && <button onClick={exportWav} className="text-[9px] text-orange-400 border border-orange-500/30 px-2 py-1 rounded-lg hover:bg-orange-500/10 transition-all">‚ÜWAV</button>}
+            {result && <button onClick={exportWav} className="text-[9px] text-orange-400 border border-orange-500/30 px-2 py-1 rounded-lg hover:bg-orange-500/10 transition-all">WAV</button>}
             <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
           </div>
         </div>
@@ -139,7 +139,7 @@ export const SidechainCompressorPanel: React.FC<Props> = ({ buffer, onClose }) =
                 {scBuffer && (
                   <button onClick={() => { setScBuffer(null); setScName('Same track (self-ducking)'); }}
                     className="text-[8px] px-2 py-1 rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10 transition-all">
-                    ‚úClear
+                    Clear
                   </button>
                 )}
                 <input ref={fileRef} type="file" accept="audio/*" className="hidden" onChange={loadScFile} />
@@ -163,7 +163,7 @@ export const SidechainCompressorPanel: React.FC<Props> = ({ buffer, onClose }) =
 
               <button onClick={process} disabled={processing}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/15 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {processing ? '‚è≥ Compressing‚Ä¶' : '‚¨Apply Sidechain Compression'}
+                {processing ? '‚è≥ Compressing‚Ä¶' : 'Apply Sidechain Compression'}
               </button>
 
               <AnimatePresence>

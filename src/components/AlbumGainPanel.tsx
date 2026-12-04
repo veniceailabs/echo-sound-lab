@@ -100,16 +100,16 @@ export const AlbumGainPanel: React.FC<Props> = ({ tracks, albumTitle = 'Untitled
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
-            <h2 className="text-sm font-bold text-white">Album Gain â€ReplayGain 2.0</h2>
+            <h2 className="text-sm font-bold text-white">Album Gain â€” ReplayGain 2.0</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              BS.1770-4 K-weighted gated LUFS Â{tracks.length} track{tracks.length !== 1 ? 's' : ''} Âtarget {targetLufs} LUFS
+              BS.1770-4 K-weighted gated LUFS Â· {tracks.length} track{tracks.length !== 1 ? 's' : ''} Â· target {targetLufs} LUFS
             </p>
           </div>
           <div className="flex gap-2 items-center">
             {result && (
               <>
-                <button onClick={exportReport} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">â†TXT Report</button>
-                <button onClick={exportJson}   className="text-[9px] text-purple-400 border border-purple-500/30 px-2 py-1 rounded-lg hover:bg-purple-500/10 transition-all">â†JSON</button>
+                <button onClick={exportReport} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">TXT Report</button>
+                <button onClick={exportJson}   className="text-[9px] text-purple-400 border border-purple-500/30 px-2 py-1 rounded-lg hover:bg-purple-500/10 transition-all">JSON</button>
               </>
             )}
             <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -212,7 +212,7 @@ export const AlbumGainPanel: React.FC<Props> = ({ tracks, albumTitle = 'Untitled
                           </span>
                           <span className="text-[9px] font-mono text-slate-500 text-right">{t.peakDb.toFixed(1)} dBFS</span>
                           <span className="text-[8px] text-center">
-                            {t.clipsAfterGain ? <span className="text-red-400 font-bold">âšCLIP</span> : <span className="text-emerald-700">OK</span>}
+                            {t.clipsAfterGain ? <span className="text-red-400 font-bold">CLIP</span> : <span className="text-emerald-700">OK</span>}
                           </span>
                         </div>
                       ))}
@@ -221,10 +221,10 @@ export const AlbumGainPanel: React.FC<Props> = ({ tracks, albumTitle = 'Untitled
                     {/* Legend */}
                     <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3 space-y-1">
                       <p className="text-[8px] text-slate-600 leading-relaxed">
-                        <span className="text-emerald-500 font-semibold">Track Gain</span> â€apply per-track for shuffle / single play. Each track hits {targetLufs} LUFS independently.
+                        <span className="text-emerald-500 font-semibold">Track Gain</span> â€” apply per-track for shuffle / single play. Each track hits {targetLufs} LUFS independently.
                       </p>
                       <p className="text-[8px] text-slate-600 leading-relaxed">
-                        <span className="text-cyan-500 font-semibold">Album Gain</span> â€apply for sequential album play. Preserves relative dynamics between tracks; quieter tracks stay quieter.
+                        <span className="text-cyan-500 font-semibold">Album Gain</span> â€” apply for sequential album play. Preserves relative dynamics between tracks; quieter tracks stay quieter.
                       </p>
                       <p className="text-[8px] text-slate-600 leading-relaxed">
                         Embed both as <span className="text-slate-400 font-mono">TXXX:REPLAYGAIN_TRACK_GAIN</span> and <span className="text-slate-400 font-mono">TXXX:REPLAYGAIN_ALBUM_GAIN</span> ID3v2.3 frames.

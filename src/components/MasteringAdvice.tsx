@@ -20,10 +20,10 @@ export const MasteringAdvice: React.FC<MasteringAdviceProps> = ({ lufs, defaultG
   };
 
   const getPercentileLabel = (percentile: number) => {
-    if (percentile >= 75) return 'ğŸ”Loud';
-    if (percentile >= 50) return 'ğŸ“Balanced';
-    if (percentile >= 25) return 'ğŸšï¸Conservative';
-    return 'ğŸ”Quiet';
+    if (percentile >= 75) return 'Loud';
+    if (percentile >= 50) return 'Balanced';
+    if (percentile >= 25) return 'ğŸšï¸ Conservative';
+    return 'Quiet';
   };
 
   return (
@@ -135,7 +135,7 @@ export const MasteringAdvice: React.FC<MasteringAdviceProps> = ({ lufs, defaultG
         transition={{ delay: 0.2 }}
       >
         <p className="text-xs leading-relaxed">
-          {advice.isOptimal ? 'âœ' : 'ğŸ’'}
+          {advice.isOptimal ? '' : ''}
           {advice.recommendation}
         </p>
       </motion.div>
@@ -148,7 +148,7 @@ export const MasteringAdvice: React.FC<MasteringAdviceProps> = ({ lufs, defaultG
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
         >
-          <p className="font-semibold mb-1">ğŸ’Suggestion:</p>
+          <p className="font-semibold mb-1">Suggestion:</p>
           {advice.adjustment === 'loud' && (
             <p>Your track is quieter than the genre average. Consider adding +0.5 to +1.5 dB for competitive loudness.</p>
           )}

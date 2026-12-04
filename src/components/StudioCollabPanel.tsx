@@ -159,7 +159,7 @@ export const StudioCollabPanel: React.FC<Props> = ({ audioCtx, onStateReceived, 
           {panel === 'menu' && (
             <motion.div key="menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 flex flex-col gap-3">
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Record, mix, and master together in real time. Host shares your session â€guests hear your mix live as you work.
+                Record, mix, and master together in real time. Host shares your session â€” guests hear your mix live as you work.
               </p>
               <motion.button
                 onClick={() => setPanel('host')}
@@ -176,7 +176,7 @@ export const StudioCollabPanel: React.FC<Props> = ({ audioCtx, onStateReceived, 
                 Join a Session
               </motion.button>
               <p className="text-[10px] text-slate-700 text-center mt-1">
-                Peer-to-peer ÂNo latency servers ÂAudio streams directly
+                Peer-to-peer Â· No latency servers Â· Audio streams directly
               </p>
             </motion.div>
           )}
@@ -249,7 +249,7 @@ export const StudioCollabPanel: React.FC<Props> = ({ audioCtx, onStateReceived, 
                 )}
                 {session.role === 'guest' && (
                   <div className="text-[9px] text-slate-500">
-                    {status === 'connected' ? 'ğŸReceiving audio' : status === 'connecting' ? 'âWaiting for hostâ€¦' : 'âšDisconnected'}
+                    {status === 'connected' ? 'Receiving audio' : status === 'connecting' ? 'Waiting for hostâ€¦' : 'Disconnected'}
                   </div>
                 )}
               </div>

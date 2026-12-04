@@ -267,7 +267,7 @@ export const BatchExportPanel: React.FC<BatchExportPanelProps> = ({ tracks, sess
           <div>
             <h2 className="text-sm font-bold text-white">Batch Export</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              {tracksWithTakes.length} track{tracksWithTakes.length !== 1 ? 's' : ''} ready Â{emptyTracks.length} empty
+              {tracksWithTakes.length} track{tracksWithTakes.length !== 1 ? 's' : ''} ready Â· {emptyTracks.length} empty
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -358,7 +358,7 @@ export const BatchExportPanel: React.FC<BatchExportPanelProps> = ({ tracks, sess
                 <div key={track.id} className="flex items-center gap-3 rounded-xl border border-white/[0.04] bg-white/[0.01] px-3 py-2">
                   <span className={`text-[10px] font-mono ${STATUS_COLORS[status]}`}>{STATUS_ICONS[status]}</span>
                   <span className="text-[9px] text-slate-400 flex-1 truncate">
-                    {settings.prefixNumber ? `${String(i + 1).padStart(2, '0')} â€` : ''}{track.name}
+                    {settings.prefixNumber ? `${String(i + 1).padStart(2, '0')} â€” ` : ''}{track.name}
                   </span>
                   <span className={`text-[8px] ${hasTake ? 'text-slate-600' : 'text-slate-800'}`}>
                     {hasTake ? 'WAV' : 'empty'}
@@ -381,7 +381,7 @@ export const BatchExportPanel: React.FC<BatchExportPanelProps> = ({ tracks, sess
             disabled={exporting || tracksWithTakes.length === 0}
             className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 border border-cyan-500/25 text-[11px] font-bold uppercase tracking-widest text-slate-200 hover:text-white hover:from-cyan-500/30 hover:to-emerald-500/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {exporting ? `Exportingâ€${doneCount}/${tracksWithTakes.length}` : `â†Export ${tracksWithTakes.length} Track${tracksWithTakes.length !== 1 ? 's' : ''}`}
+            {exporting ? `Exportingâ€¦ ${doneCount}/${tracksWithTakes.length}` : `Export ${tracksWithTakes.length} Track${tracksWithTakes.length !== 1 ? 's' : ''}`}
           </button>
 
           <AnimatePresence>
@@ -390,7 +390,7 @@ export const BatchExportPanel: React.FC<BatchExportPanelProps> = ({ tracks, sess
                 className={`rounded-2xl border p-4 text-center space-y-1 ${errCount > 0 ? 'border-amber-500/20 bg-amber-500/[0.04]' : 'border-emerald-500/20 bg-emerald-500/[0.04]'}`}>
                 <p className="text-2xl">{errCount > 0 ? 'âš ' : 'ðŸŽ‰'}</p>
                 <p className="text-[11px] font-bold text-white">{doneCount} track{doneCount !== 1 ? 's' : ''} exported</p>
-                {errCount > 0 && <p className="text-[9px] text-amber-400">{errCount} failed â€check console</p>}
+                {errCount > 0 && <p className="text-[9px] text-amber-400">{errCount} failed â€” check console</p>}
                 <p className="text-[8px] text-slate-500">Check your Downloads folder</p>
               </motion.div>
             )}

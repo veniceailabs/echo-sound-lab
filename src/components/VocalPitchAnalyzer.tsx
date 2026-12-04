@@ -207,12 +207,12 @@ export const VocalPitchAnalyzer: React.FC<VocalPitchAnalyzerProps> = ({ buffer, 
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Vocal Pitch Analyzer</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Autocorrelation pitch detection ¬note histogram ¬CSV export</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Autocorrelation pitch detection ¬∑ note histogram ¬∑ CSV export</p>
           </div>
           <div className="flex items-center gap-2">
             {frames.length > 0 && (
               <button onClick={exportCsv} className="text-[9px] text-slate-600 border border-white/[0.06] px-2 py-1 rounded-lg hover:text-slate-400 hover:border-white/10 transition-all">
-                ‚ÜCSV
+                CSV
               </button>
             )}
             <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
@@ -226,14 +226,14 @@ export const VocalPitchAnalyzer: React.FC<VocalPitchAnalyzerProps> = ({ buffer, 
             <>
               <button onClick={analyze} disabled={analyzing}
                 className="w-full py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white hover:bg-cyan-500/15 transition-all disabled:opacity-40">
-                {analyzing ? '‚èAnalyzing pitch‚Ä¶' : 'üéAnalyze Pitch'}
+                {analyzing ? 'Analyzing pitch‚Ä¶' : 'Analyze Pitch'}
               </button>
 
               {/* Pitch track canvas */}
               <div className="rounded-xl overflow-hidden border border-white/[0.06]">
                 <canvas ref={canvasRef} width={460} height={140} className="w-full" style={{ background: '#0a0f1a' }} />
               </div>
-              {frames.length > 0 && <p className="text-[7px] text-slate-700 text-center -mt-2">Pitch track ‚Ätime ‚Üfrequency (log scale) ¬color = confidence</p>}
+              {frames.length > 0 && <p className="text-[7px] text-slate-700 text-center -mt-2">Pitch track ‚Äî time ‚Üí frequency (log scale) ¬∑ color = confidence</p>}
 
               {/* Summary */}
               <AnimatePresence>
@@ -278,9 +278,9 @@ export const VocalPitchAnalyzer: React.FC<VocalPitchAnalyzerProps> = ({ buffer, 
                     {/* Pitch range */}
                     <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
                       <p className="text-[8px] text-slate-600 leading-relaxed">
-                        {frames.length} pitched frames detected ¬{(frames.length * 1024 / (buffer.sampleRate || 44100)).toFixed(1)}s of pitched content
-                        ¬Dominant: <span className="text-cyan-400">{topNote}</span>
-                        {sortedNotes[1] && <> ¬Secondary: <span className="text-purple-400">{sortedNotes[1][0]}</span></>}
+                        {frames.length} pitched frames detected ¬∑ {(frames.length * 1024 / (buffer.sampleRate || 44100)).toFixed(1)}s of pitched content
+                        Dominant: <span className="text-cyan-400">{topNote}</span>
+                        {sortedNotes[1] && <> ¬∑ Secondary: <span className="text-purple-400">{sortedNotes[1][0]}</span></>}
                       </p>
                     </div>
                   </motion.div>

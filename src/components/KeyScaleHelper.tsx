@@ -77,11 +77,11 @@ function getRelative(rootIdx: number, mode: 'major' | 'minor'): { root: string; 
 function getModulationTargets(rootIdx: number, mode: 'major' | 'minor'): Array<{ root: string; mode: 'major' | 'minor'; relationship: string }> {
   const results = [];
   // Dominant (5th)
-  results.push({ root: NOTES[(rootIdx + 7) % 12], mode, relationship: 'Dominant (V) â€most common modulation' });
+  results.push({ root: NOTES[(rootIdx + 7) % 12], mode, relationship: 'Dominant (V) â€” most common modulation' });
   // Subdominant (4th)
-  results.push({ root: NOTES[(rootIdx + 5) % 12], mode, relationship: 'Subdominant (IV) â€feels warmer, more relaxed' });
+  results.push({ root: NOTES[(rootIdx + 5) % 12], mode, relationship: 'Subdominant (IV) â€” feels warmer, more relaxed' });
   // Parallel mode (same root, opposite mode)
-  results.push({ root: NOTES[rootIdx], mode: mode === 'major' ? 'minor' : 'major', relationship: `Parallel ${mode === 'major' ? 'minor' : 'major'} â€dramatic contrast` });
+  results.push({ root: NOTES[rootIdx], mode: mode === 'major' ? 'minor' : 'major', relationship: `Parallel ${mode === 'major' ? 'minor' : 'major'} â€” dramatic contrast` });
   return results;
 }
 
@@ -130,7 +130,7 @@ export const KeyScaleHelper: React.FC<KeyScaleHelperProps> = ({
           <div>
             <h2 className="text-sm font-bold text-white">Key & Scale Reference</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Diatonic chords Âprogressions Âmodulation targets Âcircle of fifths
+              Diatonic chords Â· progressions Â· modulation targets Â· circle of fifths
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -198,7 +198,7 @@ export const KeyScaleHelper: React.FC<KeyScaleHelperProps> = ({
               ))}
             </div>
             <p className="text-[8px] text-slate-700 px-1">
-              Scale notes: {scaleNotes.map(displayNote).join(' â€')}
+              Scale notes: {scaleNotes.map(displayNote).join(' â€” ')}
             </p>
           </div>
 

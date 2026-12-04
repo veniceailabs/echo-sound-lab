@@ -174,7 +174,7 @@ export const CollabSharePanel: React.FC<CollabSharePanelProps> = ({
   }, [tracks, sessionName, lastMaster, markers.length]);
 
   const sessionText = `
-Echo Sound Lab â€Session Summary
+Echo Sound Lab â€” Session Summary
 ==================================
 Session: ${sessionName}
 Date: ${new Date().toLocaleDateString()}
@@ -188,9 +188,9 @@ ${lastMaster ? `Last Mastering Run:
   LUFS: ${lastMaster.appliedLUFS?.toFixed(1) ?? 'â€”'} LUFS
   Gain: ${lastMaster.gainApplied != null ? (lastMaster.gainApplied > 0 ? '+' : '') + lastMaster.gainApplied.toFixed(1) + ' dB' : 'â€”'}
 ` : ''}
-Markers: ${markers.length > 0 ? markers.map(m => `  ${Math.floor(m.time / 60)}:${String(Math.floor(m.time % 60)).padStart(2, '0')} â€${m.label}`).join('\n') : 'None'}
+Markers: ${markers.length > 0 ? markers.map(m => `  ${Math.floor(m.time / 60)}:${String(Math.floor(m.time % 60)).padStart(2, '0')} â€” ${m.label}`).join('\n') : 'None'}
 
-Powered by Echo Sound Lab Âhttps://echo-sound-lab.vercel.app
+Powered by Echo Sound Lab Â· https://echo-sound-lab.vercel.app
   `.trim();
 
   const copyText = useCallback(async () => {
@@ -253,7 +253,7 @@ Powered by Echo Sound Lab Âhttps://echo-sound-lab.vercel.app
               onClick={downloadCard}
               className="py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] text-[10px] text-slate-300 hover:bg-white/[0.06] transition-all font-semibold uppercase tracking-widest"
             >
-              â†Download card (PNG)
+              Download card (PNG)
             </button>
             <button
               onClick={copyText}
@@ -263,7 +263,7 @@ Powered by Echo Sound Lab Âhttps://echo-sound-lab.vercel.app
                   : 'border-cyan-500/20 bg-cyan-500/[0.06] text-cyan-300 hover:bg-cyan-500/10'
               }`}
             >
-              {copied ? 'âœCopied!' : 'ðŸ“Copy text summary'}
+              {copied ? 'Copied!' : 'Copy text summary'}
             </button>
           </div>
 

@@ -313,7 +313,7 @@ export const HistoryTimeline: React.FC<HistoryTimelineProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex animate-fade-in ${
+      className={`fixed inset-0 bg-black/90 backdrop-blur-md z-[120] flex animate-fade-in ${
         isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-6'
       }`}
     >
@@ -329,7 +329,7 @@ export const HistoryTimeline: React.FC<HistoryTimelineProps> = ({
           <div>
             <h2 className={cn(sectionHeader, 'text-3xl mb-2')}>Processing History</h2>
             <p className="text-sm text-slate-400 mt-2">
-              {timeline.length} total entries â€{filteredTimeline.length} visible
+              {timeline.length} total entries Â· {filteredTimeline.length} visible
             </p>
           </div>
           <button
@@ -362,7 +362,7 @@ export const HistoryTimeline: React.FC<HistoryTimelineProps> = ({
                   : 'bg-slate-800/50 text-slate-400 hover:bg-slate-700/60 hover:text-slate-200 border border-slate-700/30 shadow-[2px_2px_4px_#050710,-2px_-2px_4px_#0f1828]'
               )}
             >
-              {filter.icon} {filter.label}
+              {filter.label}
             </button>
           ))}
         </div>

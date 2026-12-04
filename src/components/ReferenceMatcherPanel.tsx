@@ -275,10 +275,10 @@ export const ReferenceMatcherPanel: React.FC<ReferenceMatcherPanelProps> = ({ bu
             {bands && (
               <>
                 <button onClick={exportPreset} className="text-[9px] text-purple-400 border border-purple-500/30 px-2 py-1 rounded-lg hover:bg-purple-500/10 transition-all">
-                  ‚ÜEQ Preset
+                  EQ Preset
                 </button>
                 <button onClick={exportCsv} className="text-[9px] text-slate-600 border border-white/[0.06] px-2 py-1 rounded-lg hover:text-slate-400 transition-all">
-                  ‚ÜCSV
+                  CSV
                 </button>
               </>
             )}
@@ -318,7 +318,7 @@ export const ReferenceMatcherPanel: React.FC<ReferenceMatcherPanelProps> = ({ bu
 
               <button onClick={analyze} disabled={analyzing || !refBuffer}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-cyan-500/15 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {analyzing ? '‚èComparing tracks‚Ä¶' : refBuffer ? 'üéCompare vs Reference' : 'Load a reference track first'}
+                {analyzing ? 'Comparing tracks‚Ä¶' : refBuffer ? 'Compare vs Reference' : 'Load a reference track first'}
               </button>
 
               <AnimatePresence>
@@ -366,7 +366,7 @@ export const ReferenceMatcherPanel: React.FC<ReferenceMatcherPanelProps> = ({ bu
                                     background: tooMuch ? 'rgba(245,158,11,0.1)' : 'rgba(34,211,238,0.1)',
                                     color: tooMuch ? '#f59e0b' : '#22d3ee',
                                   }}>
-                                    {tooMuch ? `‚Ücut ${actionDb.startsWith('-') ? actionDb.slice(1) : actionDb} dB` : `‚Üë boost ${actionDb.replace('-', '')} dB`}
+                                    {tooMuch ? `cut ${actionDb.startsWith('-') ? actionDb.slice(1) : actionDb} dB` : `‚Üë boost ${actionDb.replace('-', '')} dB`}
                                   </span>
                                 )}
                                 <span className="text-[8px] font-mono w-12 text-right" style={{
@@ -394,7 +394,7 @@ export const ReferenceMatcherPanel: React.FC<ReferenceMatcherPanelProps> = ({ bu
                           </div>
                         );
                       })}
-                      <p className="text-[7px] text-slate-700 pt-1">Cyan = your mix ¬Purple = reference</p>
+                      <p className="text-[7px] text-slate-700 pt-1">Cyan = your mix ¬∑ Purple = reference</p>
                     </div>
 
                     {/* Summary actions */}
@@ -402,24 +402,24 @@ export const ReferenceMatcherPanel: React.FC<ReferenceMatcherPanelProps> = ({ bu
                       <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 space-y-1.5">
                         <p className="text-[9px] text-slate-600 uppercase tracking-widest mb-2">Suggested actions</p>
                         {mixAnalysis.lufs - refAnalysis.lufs > 1.5 && (
-                          <p className="text-[8px] text-amber-400">‚ÜYour mix is {(mixAnalysis.lufs - refAnalysis.lufs).toFixed(1)} LUFS louder ‚Äreduce master gain</p>
+                          <p className="text-[8px] text-amber-400">Your mix is {(mixAnalysis.lufs - refAnalysis.lufs).toFixed(1)} LUFS louder ‚Äî reduce master gain</p>
                         )}
                         {refAnalysis.lufs - mixAnalysis.lufs > 1.5 && (
-                          <p className="text-[8px] text-cyan-400">‚Üë Your mix is {(refAnalysis.lufs - mixAnalysis.lufs).toFixed(1)} LUFS quieter ‚Äincrease master gain</p>
+                          <p className="text-[8px] text-cyan-400">‚Üë Your mix is {(refAnalysis.lufs - mixAnalysis.lufs).toFixed(1)} LUFS quieter ‚Äî increase master gain</p>
                         )}
                         {bands.filter(b => Math.abs(b.deltaDb) >= ACTION_THRESHOLD).map(b => (
                           <p key={b.name} className="text-[8px] text-slate-500 leading-relaxed">
                             <span style={{ color: b.color }}>{b.name}</span>
                             {b.deltaDb > 0
-                              ? ` is ${b.deltaDb.toFixed(1)} dB too present ‚Ätry cutting ~${(-b.deltaDb * 0.7).toFixed(1)} dB around ${b.low < 1000 ? `${b.low}‚Äì${b.high}Hz` : `${(b.low / 1000).toFixed(0)}‚Äì${(b.high / 1000).toFixed(0)}kHz`}`
-                              : ` is ${Math.abs(b.deltaDb).toFixed(1)} dB too thin ‚Ätry boosting ~${(b.deltaDb * -0.7).toFixed(1)} dB around ${b.low < 1000 ? `${b.low}‚Äì${b.high}Hz` : `${(b.low / 1000).toFixed(0)}‚Äì${(b.high / 1000).toFixed(0)}kHz`}`
+                              ? ` is ${b.deltaDb.toFixed(1)} dB too present ‚Äî try cutting ~${(-b.deltaDb * 0.7).toFixed(1)} dB around ${b.low < 1000 ? `${b.low}‚Äì${b.high}Hz` : `${(b.low / 1000).toFixed(0)}‚Äì${(b.high / 1000).toFixed(0)}kHz`}`
+                              : ` is ${Math.abs(b.deltaDb).toFixed(1)} dB too thin ‚Äî try boosting ~${(b.deltaDb * -0.7).toFixed(1)} dB around ${b.low < 1000 ? `${b.low}‚Äì${b.high}Hz` : `${(b.low / 1000).toFixed(0)}‚Äì${(b.high / 1000).toFixed(0)}kHz`}`
                             }
                           </p>
                         ))}
                       </div>
                     ) : (
                       <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-center">
-                        <p className="text-[10px] text-emerald-400 font-semibold">‚úExcellent match ‚Äspectral balance within ¬±{ACTION_THRESHOLD} dB of reference</p>
+                        <p className="text-[10px] text-emerald-400 font-semibold">Excellent match ‚Äî spectral balance within ¬±{ACTION_THRESHOLD} dB of reference</p>
                       </div>
                     )}
                   </motion.div>

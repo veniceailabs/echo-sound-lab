@@ -675,7 +675,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             <div className="flex items-center justify-between gap-3">
               <div className="text-slate-200 font-semibold">
                 {autoMixProgress
-                  ? `${autoMixLabel} Pass ${autoMixProgress.iteration}/${autoMixProgress.maxIterations} Â${autoMixProgress.stage}`
+                  ? `${autoMixLabel} Pass ${autoMixProgress.iteration}/${autoMixProgress.maxIterations} Â· ${autoMixProgress.stage}`
                   : autoMixLabel}
               </div>
               {isAutoMixing && onCancelAutoMix && (

@@ -244,7 +244,7 @@ export const AudioIntelligencePanel: React.FC<AudioIntelligencePanelProps> = ({ 
           <div>
             <h2 className="text-sm font-bold text-white">Audio Intelligence</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              BPM ÂMusical key ÂLoudness map â€extracted from the audio, no guessing
+              BPM Â· Musical key Â· Loudness map â€” extracted from the audio, no guessing
             </p>
           </div>
           <button
@@ -331,7 +331,7 @@ export const AudioIntelligencePanel: React.FC<AudioIntelligencePanelProps> = ({ 
                     {result.key.root}
                   </motion.p>
                   <p className="text-[11px] text-slate-400 capitalize">
-                    {result.key.mode === 'major' ? 'â–Major' : 'âˆMinor'}
+                    {result.key.mode === 'major' ? 'Major' : 'Minor'}
                   </p>
 
                   {/* Relative key */}
@@ -347,7 +347,7 @@ export const AudioIntelligencePanel: React.FC<AudioIntelligencePanelProps> = ({ 
                       [3, 5, 7, -5, -3].map(offset => {
                         const idx = (NOTE_NAMES.indexOf(result.key.root) + offset + 12) % 12;
                         return NOTE_NAMES[idx];
-                      }).join(' Â')
+                      }).join(' Â· ')
                     }
                   </p>
                 </div>
@@ -356,7 +356,7 @@ export const AudioIntelligencePanel: React.FC<AudioIntelligencePanelProps> = ({ 
               {/* Chromagram */}
               <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
                 <p className="text-[9px] text-slate-600 uppercase tracking-widest">
-                  Pitch class energy (chromagram) â€highlighted: root note {result.key.root}
+                  Pitch class energy (chromagram) â€” highlighted: root note {result.key.root}
                 </p>
                 <Chromagram chroma={result.key.chromagram} root={result.key.root} />
                 <p className="text-[9px] text-slate-700 leading-relaxed">
@@ -370,7 +370,7 @@ export const AudioIntelligencePanel: React.FC<AudioIntelligencePanelProps> = ({ 
                 <LoudnessTimeline blocks={result.loudnessTimeline} duration={result.duration} />
                 <p className="text-[9px] text-slate-700 leading-relaxed">
                   Each bar is 400ms of audio. Streaming platforms normalize tracks to around âˆ’14 LUFS (cyan zone).
-                  Red bars are louder than most platforms allow â€they'll be turned down automatically.
+                  Red bars are louder than most platforms allow â€” they'll be turned down automatically.
                 </p>
               </div>
 

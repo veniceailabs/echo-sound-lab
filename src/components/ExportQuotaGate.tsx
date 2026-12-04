@@ -45,7 +45,7 @@ export const ExportQuotaGate: React.FC<ExportQuotaGateProps> = ({ onUpgrade }) =
               onClick={onUpgrade}
               className="px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-semibold hover:bg-orange-600 transition-colors"
             >
-              Upgrade to Artist â€${artistPlan.price}/mo
+              Upgrade to Artist â€” ${artistPlan.price}/mo
             </motion.button>
             <button className="px-3 py-1.5 rounded-lg bg-white/10 text-orange-200 text-xs font-semibold hover:bg-white/15 transition-colors">
               Learn more

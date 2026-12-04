@@ -26,14 +26,14 @@ export const BatchMasteringDashboard: React.FC<BatchMasteringDashboardProps> = (
 
   return (
     <motion.div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[119]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
     >
       <motion.div
-        className="fixed inset-4 md:inset-12 bg-slate-900 border border-cyan-500/30 rounded-xl overflow-auto z-50"
+        className="fixed inset-4 md:inset-12 bg-slate-900 border border-cyan-500/30 rounded-xl overflow-auto z-[120]"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
@@ -131,7 +131,7 @@ export const BatchMasteringDashboard: React.FC<BatchMasteringDashboardProps> = (
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  ğŸ“Export JSON
+                  Export JSON
                 </motion.button>
 
                 <motion.button
@@ -140,7 +140,7 @@ export const BatchMasteringDashboard: React.FC<BatchMasteringDashboardProps> = (
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  ğŸ—‘ï¸Clear All
+                  ğŸ—‘ï¸ Clear All
                 </motion.button>
               </motion.div>
             </>

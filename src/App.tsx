@@ -163,6 +163,8 @@ const ListeningPassCard = React.lazy(() => import('./components/ListeningPassCar
 const SettingsPanel = React.lazy(() => import('./components/SettingsPanel'));
 const EnhancedControlPanel = React.lazy(() => import('./components/EnhancedControlPanel').then((module) => ({ default: module.EnhancedControlPanel })));
 const HistoryTimeline = React.lazy(() => import('./components/HistoryTimeline').then((module) => ({ default: module.HistoryTimeline })));
+// The guided demo tour drives the page by old element ids that the current layout no longer has, so its button stays hidden until the tour is rebuilt.
+const DEMO_TOUR_READY = false;
 const DemoDashboard = React.lazy(() => import('./components/demo').then((module) => ({ default: module.DemoDashboard })));
 const BridgeTest = React.lazy(() => import('./components/BridgeTest').then((module) => ({ default: module.BridgeTest })));
 const EngineerStylePanel = React.lazy(() => import('./components/EngineerStylePanel'));
@@ -398,6 +400,9 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   const [meterReadout, setMeterReadout] = useState<{ original: MeterReading | null; mastered: MeterReading | null; measuringMastered: boolean }>({ original: null, mastered: null, measuringMastered: false });
   const meterFileTokenRef = useRef(0); // bumps per loaded file, so a late reading never lands on the next song
   const masteredMeterTokenRef = useRef(0); // bumps per mastered render, so only the newest master is shown
+  const presetGainBaselineRef = useRef<{ source: AudioBuffer | null; trackId: string; gainDb: number } | null>(null);
+  const masteredPreviewBufferRef = useRef<AudioBuffer | null>(null); // the last one-tap preset render
+  const historyRestoreRef = useRef<(entry: HistoryEntry) => void>(() => {}); // set once handleHistoryRestore exists
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [currentFileName, setCurrentFileName] = useState<string>('');
 
@@ -1232,7 +1237,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         : `${t('ab.processed')}${pitchTag ? ` · ${pitchTag}` : ''}`);
   const abFloatingLabel = snapshotABActive
     ? (isAbComparing ? 'Snapshot A' : 'Snapshot B')
-    : pitchTag ? pitchTag : (isAbComparing ? 'Original' : 'Processed');
+    : !hasAppliedChanges ? 'No changes' : pitchTag ? pitchTag : (isAbComparing ? 'Original' : 'Processed');
   const abDisabled = snapshotABActive ? false : !hasAppliedChanges;
   const friendlyTourSteps = [
     {
@@ -1347,6 +1352,40 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       generatorId: `service-template/${template.templateId}`,
     });
 
+    // Picking a result replaces the last one instead of stacking on it. Earlier presets' inserts (instance
+    // ids starting "tpl-") come out, and the track gain goes back to where it was before the first preset,
+    // so "Make it loud" after "Polish my vocal" is the loud master alone, not both chains plus double gain.
+    const presetCleanupSteps: Array<{ actionType: 'REMOVE_PLUGIN' | 'GAIN_ADJUSTMENT'; description: string; parameters: Record<string, unknown> }> = [];
+    {
+      const incomingIds = new Set(
+        template.actions
+          .map((action) => (action.parameters as Record<string, unknown> | undefined)?.instanceId)
+          .filter((id): id is string => typeof id === 'string'),
+      );
+      for (const insert of targetTrack.inserts || []) {
+        if (insert.instanceId.startsWith('tpl-') && !incomingIds.has(insert.instanceId)) {
+          presetCleanupSteps.push({
+            actionType: 'REMOVE_PLUGIN',
+            description: `[${template.name}] Remove earlier preset insert ${insert.instanceId}`,
+            parameters: { instanceId: insert.instanceId },
+          });
+        }
+      }
+      const baseline = presetGainBaselineRef.current;
+      if (!baseline || baseline.source !== originalBuffer || baseline.trackId !== targetTrack.trackId) {
+        presetGainBaselineRef.current = { source: originalBuffer, trackId: targetTrack.trackId, gainDb: targetTrack.gainDb };
+      } else {
+        const gainDelta = Math.round((baseline.gainDb - targetTrack.gainDb) * 1e6) / 1e6;
+        if (gainDelta !== 0) {
+          presetCleanupSteps.push({
+            actionType: 'GAIN_ADJUSTMENT',
+            description: `[${template.name}] Reset gain from the earlier preset`,
+            parameters: { gainDb: gainDelta },
+          });
+        }
+      }
+    }
+
     setAplProposals((prev) => {
       const deduped = new Map(prev.map((proposal) => [proposal.proposalId, proposal]));
       for (const proposal of proposals) {
@@ -1359,6 +1398,19 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
     setIsApplyingServiceTemplate(true);
     try {
+      for (const step of presetCleanupSteps) {
+        const ok = await handleTimelineDispatchAction({
+          // Same cast the template steps below use: the engine takes gain steps the editor UI does not offer.
+          actionType: step.actionType as TimelineActionRequest['actionType'],
+          trackId: targetTrack.trackId,
+          trackName: targetTrack.trackName,
+          description: step.description,
+          parameters: { ...step.parameters, trackId: targetTrack.trackId, trackName: targetTrack.trackName },
+        });
+        if (!ok) {
+          throw new Error(`clearing the earlier preset was rejected, so ${template.name} was not applied`);
+        }
+      }
       let stepNumber = 0;
       for (const proposal of proposals) {
         stepNumber += 1;
@@ -1390,6 +1442,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     handleTimelineDispatchAction,
     isApplyingServiceTemplate,
     isTimelineDispatching,
+    originalBuffer,
     serviceTemplates,
     showNotification,
     timelineScrubIndex,
@@ -1489,6 +1542,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
           });
           const decoded = await new OfflineAudioContext(2, 1, originalBuffer.sampleRate)
             .decodeAudioData(await result.audioBlob.arrayBuffer());
+          masteredPreviewBufferRef.current = decoded;
           audioEngine.setProcessedBuffer(decoded);
           audioEngine.enableProcessedSignal();
           setHasAppliedChanges(true);
@@ -1594,6 +1648,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       });
       audioEngine.setProcessedBuffer(result.processedBuffer);
       audioEngine.enableProcessedSignal();
+      setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
       setHasAppliedChanges(true);
       setCurrentFileName('Synthetic Stress Stem');
       setAppState(AppState.READY);
@@ -1938,10 +1993,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       if (e.metaKey && !e.shiftKey && e.key === 'z') {
         e.preventDefault();
         const entry = historyManager.undo();
-        if (entry) {
-          setCurrentConfig(entry.config);
-          audioEngine.applyProcessingConfig(entry.config);
-        }
+        if (entry) void historyRestoreRef.current(entry);
         return;
       }
 
@@ -1949,10 +2001,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       if (e.metaKey && e.shiftKey && e.key === 'z') {
         e.preventDefault();
         const entry = historyManager.redo();
-        if (entry) {
-          setCurrentConfig(entry.config);
-          audioEngine.applyProcessingConfig(entry.config);
-        }
+        if (entry) void historyRestoreRef.current(entry);
         return;
       }
 
@@ -2170,10 +2219,12 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     });
   };
 
+  const pauseAplSessionRef = useRef<() => void>(() => {});
   const pauseAplSession = () => {
     if (!FEATURE_FLAGS.APL_ENABLED) return;
     audioPerceptionLayer.pause();
   };
+  pauseAplSessionRef.current = pauseAplSession;
 
   const stopAplSession = () => {
     if (!FEATURE_FLAGS.APL_ENABLED) return;
@@ -2656,12 +2707,11 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
           const analysis = await runVocalAnalysisPipeline(buffer, genreResult.genre);
           setVocalAnalysisResult(analysis);
 
-          // Step 3: auto-apply the DSP config
+          // Step 3: keep the suggested vocal chain as a suggestion. It used to be applied to playback on
+          // upload (EQ, reverb, delay and up to 70% pitch correction), so "your original" played processed
+          // before you picked anything, and that sound was never in the export. The Voice Intel card applies it.
           if (analysis.config && Object.keys(analysis.config).length > 0) {
-            setCurrentConfig(analysis.config);
-            audioEngine.applyProcessingConfig(analysis.config);
-            setVocalAnalysisApplied(true);
-            console.log('[VocalPipeline] DSP auto-configured:', analysis.summary);
+            console.log('[VocalPipeline] Suggested vocal chain ready:', analysis.summary);
           }
         } catch (_err) {
           // Non-fatal
@@ -2886,6 +2936,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         // Update audio engine
         audioEngine.setProcessedBuffer(result.processedBuffer);
         audioEngine.enableProcessedSignal();
+        setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
         setCurrentConfig({});
 
         setProcessedMetrics(newMetrics);
@@ -2991,6 +3042,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         audioEngine.setProcessedBuffer(result.processedBuffer);
         audioEngine.applyProcessingConfig({}); // Config already applied via pipeline
         audioEngine.enableProcessedSignal();
+        setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
 
         setProcessedMetrics(newMetrics);
         setHasAppliedChanges(true);
@@ -3219,6 +3271,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         if (mode === 'STANDARD') {
           audioEngine.setProcessedBuffer(result.processedBuffer);
           audioEngine.enableProcessedSignal();
+          setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
         }
 
         setAppliedSuggestionIds(accumulatedActions.map(action => action.id));
@@ -3426,6 +3479,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         audioEngine.setProcessedBuffer(processedBuffer);
         audioEngine.applyProcessingConfig(actionConfig);
         audioEngine.enableProcessedSignal(); // Switch to processed audio
+        setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
         setCurrentConfig(actionConfig);
 
         // Update metrics
@@ -3485,6 +3539,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
             const processedBuffer = await audioEngine.renderProcessedAudio(config);
             audioEngine.setProcessedBuffer(processedBuffer);
             audioEngine.enableProcessedSignal(); // Switch to processed audio
+            setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
 
             // Analyze the processed result
             const newMetrics = mixAnalysisService.analyzeStaticMetrics(processedBuffer);
@@ -3637,6 +3692,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         const processedBuffer = await audioEngine.renderProcessedAudio(config);
         audioEngine.setProcessedBuffer(processedBuffer);
         audioEngine.enableProcessedSignal();
+        setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
         setHasAppliedChanges(true);
         console.log('[App] Real-time config rendered and applied');
       } catch (error) {
@@ -3727,7 +3783,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   }, [currentFileName, currentConfig, originalMetrics, echoReport]);
 
   // Handle config apply from Enhanced Control Panel
-  const handleEnhancedConfigApply = async (config: ProcessingConfig) => {
+  const handleEnhancedConfigApply = async (config: ProcessingConfig, options: { fromHistory?: boolean } = {}) => {
     setCurrentConfig(config);
     audioEngine.applyProcessingConfig(config);
     if (config.pitch?.enabled && !audioEngine.canPreviewPitchRealtime()) {
@@ -3749,21 +3805,48 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       const processedBuffer = await audioEngine.renderProcessedAudio(config);
       audioEngine.setProcessedBuffer(processedBuffer);
       audioEngine.enableProcessedSignal();
+      setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
 
       // Update metrics
       const newMetrics = audioEngine.analyzeStaticMetrics(processedBuffer);
       setProcessedMetrics(newMetrics);
       setHasAppliedChanges(true);
 
-      if (originalMetrics) {
+      if (originalMetrics && !options.fromHistory) {
         historyManager.addEntry('preset_apply', 'Applied preset/config', config, newMetrics, true);
       }
 
       console.log('[App] Enhanced config applied and rendered successfully');
+      if (!options.fromHistory) showNotification('Preset applied. Press Play to hear it.', 'success', 2500);
     } catch (error) {
       console.error('[App] Failed to render enhanced config:', error);
+      showNotification('That preset could not be applied. Your song is unchanged.', 'error', 4000);
     }
   };
+
+  // Undo, Redo and the History list put a saved step back exactly as it sounded, using the audio kept with
+  // that step. Re-rendering the step's settings is not enough: one-tap results live in the timeline, so their
+  // saved settings are empty and re-rendering them wiped the result.
+  const handleHistoryRestore = async (entry: HistoryEntry) => {
+    const snapshot = historyManager.getBufferSnapshot(entry.id);
+    if (snapshot && entry.action !== 'upload') {
+      setCurrentConfig(entry.config);
+      audioEngine.setProcessedBuffer(snapshot);
+      audioEngine.enableProcessedSignal();
+      setIsAbComparing(audioEngine.getBypassState());
+      setProcessedMetrics(entry.metrics);
+      setHasAppliedChanges(true);
+      showNotification(`Back to: ${entry.description}`, 'info', 2400);
+      return;
+    }
+    if (entry.action !== 'upload' && isNoOpProcessingConfig(entry.config)) {
+      showNotification('That step can only be restored before the page is reloaded. Your song is unchanged.', 'warning', 4000);
+      return;
+    }
+    await handleEnhancedConfigApply(entry.config, { fromHistory: true });
+    showNotification(`Back to: ${entry.description}`, 'info', 2400);
+  };
+  historyRestoreRef.current = handleHistoryRestore;
 
   // Playback controls
   const requestStartPlayback = useCallback(async () => {
@@ -3794,6 +3877,13 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     }
     void requestStartPlayback();
   }, [isPlaying, playIntent, requestStartPlayback, requestStopPlayback]);
+
+  // When a song plays through to the end, the engine stops by itself: put the play button back to Play.
+  useEffect(() => audioEngine.onPlaybackEnded(() => {
+    setPlayIntent(false);
+    setIsPlaying(false);
+    pauseAplSessionRef.current();
+  }), []);
 
   // iOS/mobile hardening: avoid "UI says playing but audio is dead" after backgrounding or tab switches.
   const wasPlayingBeforeHideRef = useRef(false);
@@ -3928,7 +4018,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     audioEngine.resetToOriginal();
     setIsPlaying(false);
     setPlayIntent(false);
-    setIsAbComparing(false);
+    // RAW plays the original file, so A/B, the labels and the meters must say Original, not Processed.
+    setIsAbComparing(Boolean(audioEngine.getProcessedBuffer()));
     void requestStartPlayback();
   };
 
@@ -4123,6 +4214,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         const processedBuffer = await audioEngine.renderProcessedAudio(entry.config);
         audioEngine.setProcessedBuffer(processedBuffer);
         audioEngine.enableProcessedSignal();
+        setIsAbComparing(audioEngine.getBypassState()); // keep the A/B labels and meters on what is actually playing
 
         // Update metrics
         const newMetrics = audioEngine.analyzeStaticMetrics(processedBuffer);
@@ -4346,9 +4438,12 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     return batchMasterService.buildHarmonizePlan(cohesionTracks, batchState.profile, preservationMode);
   }, [batchState.profile, cohesionTracks, preservationMode]);
 
-  const currentExportBuffer = useMemo(() => {
-    return audioEngine.getProcessedBuffer() ?? originalBuffer ?? audioEngine.getBuffer();
-  }, [originalBuffer, processedMetrics]);
+  // Read the engine at click time. This was a memo keyed on processedMetrics, which the one-tap presets
+  // never set, so after "Make it loud" the Export buttons here still wrote the untouched original.
+  const getCurrentExportBuffer = useCallback(
+    () => audioEngine.getProcessedBuffer() ?? originalBuffer ?? audioEngine.getBuffer(),
+    [originalBuffer],
+  );
 
   const downloadJsonFile = useCallback((fileName: string, payload: unknown) => {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -4361,7 +4456,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   }, []);
 
   const handleExportCurrentMaster = useCallback(async (format: 'wav' | 'mp3') => {
-    const buffer = currentExportBuffer;
+    const buffer = getCurrentExportBuffer();
     if (!buffer) {
       showNotification('Load a track first before exporting masters.', 'info', 2400);
       return;
@@ -4387,10 +4482,23 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     } catch (error) {
       showNotification(`Master export failed: ${(error as Error).message}`, 'error', 3600);
     }
-  }, [currentExportBuffer, currentFileName, showNotification]);
+  }, [getCurrentExportBuffer, currentFileName, showNotification]);
+
+  // "Download your song" gives you what you are hearing. After a one-tap preset that is the timeline render
+  // (signed, same as before). After Improve My Mix or Quick Polish the engine holds a different processed
+  // file, which the timeline export never contained, so that file is what downloads.
+  const handleDownloadYourSong = useCallback(() => {
+    const processed = audioEngine.getProcessedBuffer();
+    // processed is null after Undo back to the original, while the timeline still holds the last one-tap result.
+    if ((processed && processed !== masteredPreviewBufferRef.current) || (!processed && masteredPreviewBufferRef.current)) {
+      void handleExportCurrentMaster('wav');
+      return;
+    }
+    void handleTimelineExportOffline();
+  }, [handleExportCurrentMaster, handleTimelineExportOffline]);
 
   const handleExportAltLoudnessVariants = useCallback(async () => {
-    const buffer = currentExportBuffer;
+    const buffer = getCurrentExportBuffer();
     if (!buffer) {
       showNotification('Load a track first before exporting variants.', 'info', 2400);
       return;
@@ -4412,7 +4520,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     } catch (error) {
       showNotification(`Variant export failed: ${(error as Error).message}`, 'error', 3600);
     }
-  }, [currentExportBuffer, currentFileName, showNotification]);
+  }, [getCurrentExportBuffer, currentFileName, showNotification]);
 
   const handleExportComplianceReport = useCallback(() => {
     const report = {
@@ -4654,7 +4762,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               </svg>
             </button>
             )}
-            {/* Ghost Demo Mode Button */}
+            {/* Ghost Demo Mode Button: hidden until the guided tour points at today's page (it waits for parts that no longer exist and always times out). */}
+            {DEMO_TOUR_READY && (
             <button
               data-testid="demo-launch-button"
               onClick={() => setShowDemoMode(true)}
@@ -4667,6 +4776,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 <span className="hidden sm:inline text-xs font-medium">Watch demo</span>
               </span>
             </button>
+            )}
             {engineMode !== 'FRIENDLY' && (
             <div className="hidden lg:flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/60 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
               <span className="font-semibold text-emerald-300">RC 1.0</span>
@@ -4771,7 +4881,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
       {/* Session Restore Dialog */}
       {showRestoreDialog && pendingSession && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-slate-900 rounded-3xl border border-slate-700/50 shadow-[8px_8px_24px_#000000,-4px_-4px_12px_#0f1828] p-8 max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-orange-500/30 flex items-center justify-center shadow-[inset_2px_2px_4px_#050710,inset_-2px_-2px_4px_#0f1828]">
@@ -4946,7 +5056,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       {appState === AppState.READY && !isBooting && activeMode === 'SINGLE' && (
         <SessionShell
           friendlyMode={isFriendlyMode}
-          downloadAction={(hasAppliedChanges || timelineActionHistory.length > 0) ? { onDownload: () => { void handleTimelineExportOffline(); }, busy: isTimelineExporting } : null}
+          downloadAction={(hasAppliedChanges || timelineActionHistory.length > 0) ? { onDownload: handleDownloadYourSong, busy: isTimelineExporting } : null}
           serviceTemplateBar={{
             templates: serviceTemplates,
             isBusy: isApplyingServiceTemplate || isTimelineDispatching,
@@ -5006,7 +5116,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                       ? 'bg-white/5 text-slate-600 border border-white/5 cursor-not-allowed opacity-50'
                       : isAbComparing
                         ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                        : 'bg-white/5 text-slate-500 border border-white/5 hover:border-white/10'
+                        : 'bg-orange-500/20 text-orange-300 border border-orange-500/30 hover:border-orange-500/50'
                   }`}
                 >
                   {!hasAppliedChanges ? t('ab.noChanges') : isAbComparing ? t('ab.original') : t('ab.processed')}
@@ -5250,6 +5360,20 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
           
           </div>
           <div style={{ display: activeRackTab === 'rack' ? 'block' : 'none' }} className="w-full space-y-6">
+          {/* Every rack tool is a Pro tool, so in Simple mode this tab used to open onto nothing. */}
+          {isFriendlyMode && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-center" data-testid="rack-simple-note">
+              <p className="text-sm font-semibold text-slate-200">The hardware rack is part of Pro mode.</p>
+              <p className="mt-1 text-xs text-slate-400">Compressors, EQ, the beat studio and the full mastering chain live there.</p>
+              <button
+                type="button"
+                onClick={() => setEngineMode('ADVANCED')}
+                className="mt-4 rounded-full border border-orange-500/40 bg-orange-500/10 px-5 py-2 text-xs font-bold uppercase tracking-widest text-orange-300 hover:bg-orange-500/20"
+              >
+                Switch to Pro
+              </button>
+            </div>
+          )}
 
           {/* Beat Creation Studio — build backing tracks from loop library */}
           {!isFriendlyMode && (
@@ -5749,7 +5873,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
       {/* Advanced Tools Modal */}
       {showAdvancedTools && (
-        <div data-testid="advanced-tools-modal" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div data-testid="advanced-tools-modal" className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-slate-900 rounded-3xl border border-slate-700/50 shadow-[8px_8px_24px_#000000,-4px_-4px_12px_#0f1828] w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
               <div className="flex items-center gap-3">
@@ -5777,6 +5901,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               <Suspense fallback={shellFallback}>
                 <EnhancedControlPanel
                   onConfigApply={handleEnhancedConfigApply}
+                  onHistoryRestore={handleHistoryRestore}
                   onPluginChange={handlePluginChange}
                   currentConfig={currentConfig}
                   eqSettings={eqSettings}
@@ -5819,7 +5944,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
       {/* Echo Chat Modal */}
       {showEchoChat && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-slate-900 rounded-3xl border border-slate-700/50 shadow-[8px_8px_24px_#000000,-4px_-4px_12px_#0f1828] w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
             {/* Chat Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
@@ -5836,6 +5961,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               </div>
               <button
                 onClick={() => setShowEchoChat(false)}
+                aria-label="Close Echo Chat"
+                title="Close Echo Chat"
                 className="w-8 h-8 rounded-lg bg-slate-800/50 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-all flex items-center justify-center"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -5863,9 +5990,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                       showNotification('There is no earlier processing change to undo.', 'info', 2400);
                       return false;
                     }
-                    setCurrentConfig(entry.config);
-                    audioEngine.applyProcessingConfig(entry.config);
-                    showNotification('Restored the previous processing configuration.', 'success', 2400);
+                    void handleHistoryRestore(entry);
                     return true;
                   }}
                   onExportMaster={handleExportCurrentMaster}
@@ -5980,7 +6105,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
 
       {/* Evidence Lab */}
       {showEvidenceLab && (
-        <div className="fixed inset-0 z-[100] bg-black overflow-y-auto">
+        <div className="fixed inset-0 z-[120] bg-black overflow-y-auto">
           <EvidenceDashboard onClose={() => setShowEvidenceLab(false)} />
         </div>
       )}

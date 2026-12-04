@@ -430,7 +430,7 @@ export const BeatMachine: React.FC<Props> = ({ bpm, onBounce, onClose }) => {
           {/* Bounce to track */}
           <motion.button onClick={handleBounce} disabled={isBouncing} whileTap={{ scale: 0.95 }}
             className={`px-2 py-1 rounded text-[8px] font-bold uppercase tracking-wider border transition-all disabled:opacity-40 ${bounced ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/25 hover:bg-cyan-500/25'}`}>
-            {isBouncing ? '‚è≥' : bounced ? '‚úSent' : '‚ÜAdd to Track'}
+            {isBouncing ? '‚è≥' : bounced ? 'Sent' : 'Add to Track'}
           </motion.button>
 
           <button onClick={onClose} className="text-slate-700 hover:text-slate-400 text-xs ml-1 transition-colors">‚úï</button>
@@ -500,11 +500,11 @@ export const BeatMachine: React.FC<Props> = ({ bpm, onBounce, onClose }) => {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 pt-2 border-t border-white/[0.04]">
           <span className="text-[8px] text-slate-600 font-semibold uppercase tracking-widest">How to use</span>
           <span className="text-[8px] text-slate-600"><span className="text-slate-400">Left-click</span> a square = toggle on/off</span>
-          <span className="text-[8px] text-slate-600"><span className="text-slate-400">Right-click</span> = cycle velocity: soft ‚Ümedium ‚Ühard ‚Üoff</span>
+          <span className="text-[8px] text-slate-600"><span className="text-slate-400">Right-click</span> = cycle velocity: soft ‚Üí medium ‚Üí hard ‚Üí off</span>
           <span className="text-[8px] text-slate-600"><span className="text-slate-400">Colored square</span> = hit; faint = soft, bright = hard</span>
           <span className="text-[8px] text-slate-600"><span className="text-slate-400">Swing</span> = push off-beats slightly late for groove</span>
           <span className="text-[8px] text-slate-600"><span className="text-slate-400">Bars</span> = how many times the pattern repeats in the clip</span>
-          <span className="text-[8px] text-slate-600"><span className="text-orange-400">‚ÜAdd to Track</span> = renders {bars} bar{bars>1?'s':''} of audio and drops it into your Album Studio Drums track</span>
+          <span className="text-[8px] text-slate-600"><span className="text-orange-400">Add to Track</span> = renders {bars} bar{bars>1?'s':''} of audio and drops it into your Album Studio Drums track</span>
         </div>
 
         {/* Velocity legend */}

@@ -188,7 +188,7 @@ export const StereoImagerPanel: React.FC<StereoImagerPanelProps> = ({ buffer, on
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Stereo Imager</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Mid/Side width control ¬Lissajous phase meter</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Mid/Side width control ¬∑ Lissajous phase meter</p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
         </div>
@@ -255,19 +255,19 @@ export const StereoImagerPanel: React.FC<StereoImagerPanelProps> = ({ buffer, on
                 disabled={processing}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40"
               >
-                {processing ? '‚èProcessing‚Ä¶' : '‚ñApply M/S Processing'}
+                {processing ? 'Processing‚Ä¶' : 'Apply M/S Processing'}
               </button>
 
               <AnimatePresence>
                 {result && resultUrl && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
-                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">‚úProcessed</p>
+                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">Processed</p>
                     <audio ref={audioRef} src={resultUrl} onEnded={() => setPlaying(false)} />
                     <div className="flex gap-2">
                       <button onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all">
-                        {playing ? '‚èPause' : '‚ñPreview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button
                         onClick={() => {
@@ -275,7 +275,7 @@ export const StereoImagerPanel: React.FC<StereoImagerPanelProps> = ({ buffer, on
                           a.href = resultUrl; a.download = `stereo_imaged_w${Math.round(width*100)}.wav`; a.click();
                         }}
                         className="flex-1 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-cyan-500/20 transition-all">
-                        ‚ÜExport WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>

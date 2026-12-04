@@ -155,10 +155,10 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
           </div>
           <div className="flex flex-col gap-1">
             {[
-              'Enable the tools that match your problem â€each one fixes a different type of audio damage.',
+              'Enable the tools that match your problem â€” each one fixes a different type of audio damage.',
               'Adjust the sliders if needed (defaults are good starting points for most recordings).',
-              'Hit Apply â€it renders a new clean version. You\'ll hear the result immediately.',
-              'You can apply multiple tools in one pass â€they run in sequence: NR first, then De-Click, then De-Ess.',
+              'Hit Apply â€” it renders a new clean version. You\'ll hear the result immediately.',
+              'You can apply multiple tools in one pass â€” they run in sequence: NR first, then De-Click, then De-Ess.',
             ].map((s, i) => (
               <p key={i} className="text-[9px] text-slate-500 flex gap-2">
                 <span className="text-cyan-500 font-bold">{i + 1}.</span>{s}
@@ -174,7 +174,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
         onToggle={v => updateNR({ enabled: v })}
         title="Noise Reduction"
         tagline="Removes constant background hiss, hum, air conditioning, or room noise"
-        whenToUse="Home recordings with mic noise or room hiss. Fan noise, AC hum, laptop fan captured in the mic. The tool samples the first 0.5 seconds of your audio as a 'noise profile' â€so make sure the first half-second has only noise, no music."
+        whenToUse="Home recordings with mic noise or room hiss. Fan noise, AC hum, laptop fan captured in the mic. The tool samples the first 0.5 seconds of your audio as a 'noise profile' so make sure the first half-second has only noise, no music."
         color="cyan"
         icon="ã€°"
       >
@@ -198,7 +198,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
           onChange={v => updateNR({ smoothFrames: v })}
         />
         <div className="rounded-lg bg-cyan-950/30 border border-cyan-500/10 p-2">
-          <p className="text-[9px] text-slate-500">ðŸ’<span className="text-cyan-400">Tip:</span> Record 1â€“2 seconds of silence before playing anything. The tool uses that silence to learn what 'noise' sounds like and remove it.</p>
+          <p className="text-[9px] text-slate-500"><span className="text-cyan-400">Tip:</span> Record 1â€“2 seconds of silence before playing anything. The tool uses that silence to learn what 'noise' sounds like and remove it.</p>
         </div>
       </ToolCard>
 
@@ -207,7 +207,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
         enabled={cfg.deClicker.enabled}
         onToggle={v => updateDC({ enabled: v })}
         title="De-Clicker"
-        tagline="Removes clicks, pops, and crackles â€common in vinyl rips and condenser mics"
+        tagline="Removes clicks, pops, and crackles â€” common in vinyl rips and condenser mics"
         whenToUse="Vinyl record rips or tapes with crackle. Condenser microphone pops from plosives (P, B, T sounds). Electrical interference causing clicks. Mouth sounds between words. It detects sudden amplitude spikes and smoothly interpolates over them."
         color="amber"
         icon="âœ¦"
@@ -223,7 +223,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
         />
         <Slider
           label="Max Click Width"
-          tip="The longest click that will be repaired, measured in audio samples. 64 samples â‰1.3ms at 48kHz. Small values fix thin clicks. Larger values fix broader pops. Don't go too high or it will smooth real transients."
+          tip="The longest click that will be repaired, measured in audio samples. 64 samples â‰ˆ 1.3ms at 48kHz. Small values fix thin clicks. Larger values fix broader pops. Don't go too high or it will smooth real transients."
           value={cfg.deClicker.maxWidth ?? 64}
           min={8} max={256} step={8}
           unit=" samples"
@@ -232,7 +232,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
           onChange={v => updateDC({ maxWidth: v })}
         />
         <div className="rounded-lg bg-amber-950/30 border border-amber-500/10 p-2">
-          <p className="text-[9px] text-slate-500">ðŸ’<span className="text-amber-400">Tip:</span> If the de-clicker is dulling your drum transients, raise the Sensitivity value â€it will only catch obvious pops and leave the drums alone.</p>
+          <p className="text-[9px] text-slate-500"><span className="text-amber-400">Tip:</span> If the de-clicker is dulling your drum transients, raise the Sensitivity value â€” it will only catch obvious pops and leave the drums alone.</p>
         </div>
       </ToolCard>
 
@@ -241,8 +241,8 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
         enabled={cfg.deEsser.enabled}
         onToggle={v => updateDE({ enabled: v })}
         title="De-Esser"
-        tagline="Tames harsh S, SH, and T sounds in vocals â€the sibilance problem"
-        whenToUse="Vocals that make listeners wince on headphones. Harsh 'S' and 'SH' sounds that are fatiguing to listen to. Budget condenser microphones that over-emphasize high frequencies. The de-esser only reduces sibilance when it gets too loud â€it doesn't affect the rest of the frequency range."
+        tagline="Tames harsh S, SH, and T sounds in vocals â€” the sibilance problem"
+        whenToUse="Vocals that make listeners wince on headphones. Harsh 'S' and 'SH' sounds that are fatiguing to listen to. Budget condenser microphones that over-emphasize high frequencies. The de-esser only reduces sibilance when it gets too loud â€” it doesn't affect the rest of the frequency range."
         color="purple"
         icon="S"
       >
@@ -285,7 +285,7 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
           onChange={v => updateDE({ ratio: v })}
         />
         <div className="rounded-lg bg-purple-950/30 border border-purple-500/10 p-2">
-          <p className="text-[9px] text-slate-500">ðŸ’<span className="text-purple-400">Tip:</span> Play your audio, find the exact moment a harsh 'S' hits, then adjust the Frequency until the de-esser targets that specific sound. Then set Threshold so it only fires on the harshest ones.</p>
+          <p className="text-[9px] text-slate-500"><span className="text-purple-400">Tip:</span> Play your audio, find the exact moment a harsh 'S' hits, then adjust the Frequency until the de-esser targets that specific sound. Then set Threshold so it only fires on the harshest ones.</p>
         </div>
       </ToolCard>
 
@@ -294,9 +294,9 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
         <div className="rounded-xl bg-white/[0.02] border border-white/[0.05] p-3 text-[9px] text-slate-500">
           <p className="mb-1 text-slate-400 font-semibold">What will happen</p>
           <div className="flex flex-col gap-0.5">
-            {cfg.noiseReduction.enabled && <p>â†Noise Reduction: samples first 0.5s as noise profile, removes throughout</p>}
-            {cfg.deClicker.enabled && <p>â†De-Clicker: scans for amplitude spikes &gt;{(cfg.deClicker.threshold ?? 3.5).toFixed(1)}Ãneighbors, smooths them</p>}
-            {cfg.deEsser.enabled && <p>â†De-Esser: reduces sibilance around {cfg.deEsser.frequency ?? 7500} Hz below {cfg.deEsser.thresholdDb ?? -28} dB threshold</p>}
+            {cfg.noiseReduction.enabled && <p>Noise Reduction: samples first 0.5s as noise profile, removes throughout</p>}
+            {cfg.deClicker.enabled && <p>De-Clicker: scans for amplitude spikes &gt;{(cfg.deClicker.threshold ?? 3.5).toFixed(1)}neighbors, smooths them</p>}
+            {cfg.deEsser.enabled && <p>De-Esser: reduces sibilance around {cfg.deEsser.frequency ?? 7500} Hz below {cfg.deEsser.thresholdDb ?? -28} dB threshold</p>}
           </div>
         </div>
       )}
@@ -314,8 +314,8 @@ export const AudioRestorationPanel: React.FC<Props> = ({ inputBuffer, onProcesse
             : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25'
         }`}
       >
-        {isProcessing ? 'Restoring â€this may take a few secondsâ€¦'
-          : processed ? 'âœApplied â€enable tools and click again to re-process'
+        {isProcessing ? 'Restoring â€” this may take a few secondsâ€¦'
+          : processed ? 'Applied â€” enable tools and click again to re-process'
           : noneEnabled ? 'Enable at least one tool above'
           : 'Apply Restoration'}
       </motion.button>

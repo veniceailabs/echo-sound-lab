@@ -273,7 +273,7 @@ export const ClickRepairPanel: React.FC<ClickRepairPanelProps> = ({ buffer, onCl
 
               <button onClick={analyze} disabled={processing}
                 className="w-full py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white hover:bg-red-500/15 transition-all disabled:opacity-40">
-                {processing ? '‚èAnalyzing & repairing‚Ä¶' : 'üîDetect & Repair Clicks'}
+                {processing ? 'Analyzing & repairing‚Ä¶' : 'Detect & Repair Clicks'}
               </button>
 
               {/* Click list */}
@@ -299,7 +299,7 @@ export const ClickRepairPanel: React.FC<ClickRepairPanelProps> = ({ buffer, onCl
 
               {clicks.length === 0 && result && (
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-center">
-                  <p className="text-[10px] text-emerald-300">‚úNo clicks detected at this sensitivity level</p>
+                  <p className="text-[10px] text-emerald-300">No clicks detected at this sensitivity level</p>
                 </div>
               )}
 
@@ -308,19 +308,19 @@ export const ClickRepairPanel: React.FC<ClickRepairPanelProps> = ({ buffer, onCl
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
                     <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">
-                      ‚ú{clicks.length} click{clicks.length !== 1 ? 's' : ''} repaired
+                      {clicks.length} click{clicks.length !== 1 ? 's' : ''} repaired
                     </p>
                     <audio ref={audioRef} src={resultUrl} onEnded={() => setPlaying(false)} />
                     <div className="flex gap-2">
                       <button onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all">
-                        {playing ? '‚èPause' : '‚ñPreview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button onClick={() => {
                         const a = document.createElement('a');
                         a.href = resultUrl; a.download = `click_repaired_${clicks.length}fixes.wav`; a.click();
                       }} className="flex-1 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-cyan-500/20 transition-all">
-                        ‚ÜExport WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>

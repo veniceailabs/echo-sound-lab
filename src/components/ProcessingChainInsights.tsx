@@ -155,7 +155,7 @@ export const ProcessingChainInsights: React.FC<ProcessingChainInsightsProps> = (
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
       >
-        ðŸ’Each stage is optimized to do one thing well. The combination creates the final result.
+        Each stage is optimized to do one thing well. The combination creates the final result.
       </motion.div>
     </motion.div>
   );

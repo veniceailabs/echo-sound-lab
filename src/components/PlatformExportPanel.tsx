@@ -99,7 +99,7 @@ const PlatformCard: React.FC<PlatformCardProps> = ({
               animate={{ scale: 1 }}
               className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-medium"
             >
-              âœDone
+              Done
             </motion.span>
           )}
         </div>
@@ -122,7 +122,7 @@ const PlatformCard: React.FC<PlatformCardProps> = ({
               {DELTA_LABEL(delta!)}
             </span>
             {compliant && (
-              <span className="text-[9px] text-emerald-400/70 ml-1">Âcompliant</span>
+              <span className="text-[9px] text-emerald-400/70 ml-1">compliant</span>
             )}
           </div>
         ) : (
@@ -149,7 +149,7 @@ const PlatformCard: React.FC<PlatformCardProps> = ({
                 : 'border-white/10 text-white/60 bg-white/[0.06] hover:bg-white/[0.12] hover:text-white/90'}
           `}
         >
-          {isDone ? 'âœSaved' : isExporting ? 'Normalizingâ€¦' : 'Export'}
+          {isDone ? 'Saved' : isExporting ? 'Normalizingâ€¦' : 'Export'}
         </motion.button>
       </div>
     </motion.div>
@@ -275,13 +275,13 @@ export const PlatformExportPanel: React.FC<PlatformExportPanelProps> = ({
               )}
               {allDone && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-                  âœAll Exported
+                  All Exported
                 </span>
               )}
             </div>
             <p className="text-[10px] text-white/40 mt-0.5">
               {lufs !== undefined && Number.isFinite(lufs)
-                ? `Master: ${LUFS_FORMAT(lufs)} ÂPeak: ${tp !== undefined && Number.isFinite(tp) ? tp.toFixed(1) : 'â€”'} dBTP`
+                ? `Master: ${LUFS_FORMAT(lufs)} Â· Peak: ${tp !== undefined && Number.isFinite(tp) ? tp.toFixed(1) : 'â€”'} dBTP`
                 : masterBuffer
                   ? 'Analyzing loudnessâ€¦'
                   : 'Load a master to begin'}
@@ -406,8 +406,8 @@ export const PlatformExportPanel: React.FC<PlatformExportPanelProps> = ({
               `}
             >
               {allDone
-                ? `âœAll ${PLATFORM_SPECS.length} Platforms Exported`
-                : `Export All ${PLATFORM_SPECS.length} Platforms â€${PLATFORM_SPECS.map(s => s.name).join(', ')}`}
+                ? `All ${PLATFORM_SPECS.length} Platforms Exported`
+                : `Export All ${PLATFORM_SPECS.length} Platforms â€” ${PLATFORM_SPECS.map(s => s.name).join(', ')}`}
             </motion.button>
           )}
         </AnimatePresence>
@@ -418,7 +418,7 @@ export const PlatformExportPanel: React.FC<PlatformExportPanelProps> = ({
 
         {!allDone && masterBuffer && (
           <p className="mt-2 text-[9px] text-white/20 text-center">
-            Each platform normalized to its exact LUFS target Âtrue-peak limited Ânamed with platform + bit depth
+            Each platform normalized to its exact LUFS target Â· true-peak limited Â· named with platform + bit depth
           </p>
         )}
       </div>

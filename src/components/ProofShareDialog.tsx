@@ -68,7 +68,7 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
         <>
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[119]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -77,7 +77,7 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
 
           {/* Dialog */}
           <motion.div
-            className="fixed inset-0 flex items-center justify-center z-50 p-4"
+            className="fixed inset-0 flex items-center justify-center z-[120] p-4"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
@@ -125,7 +125,7 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                   >
-                    {copied ? 'âœCopied' : 'Copy'}
+                    {copied ? 'Copied' : 'Copy'}
                   </motion.button>
                 </div>
               </motion.div>
@@ -139,7 +139,7 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
                   whileTap={{ scale: 0.95 }}
                   title="Share via email"
                 >
-                  ğŸ“Email
+                  Email
                 </motion.button>
 
                 <motion.button
@@ -149,7 +149,7 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
                   whileTap={{ scale: 0.95 }}
                   title="Share on Twitter"
                 >
-                  ğ•Tweet
+                  Tweet
                 </motion.button>
 
                 <motion.button
@@ -161,13 +161,13 @@ export const ProofShareDialog: React.FC<ProofShareDialogProps> = ({
                   whileTap={{ scale: 0.95 }}
                   title="Open proof page"
                 >
-                  ğŸ”Open
+                  Open
                 </motion.button>
               </motion.div>
 
               {/* Info */}
               <motion.div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-400/30 text-xs text-emerald-300" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
-                <p>ğŸ’Share your mastering proof with clients, collaborators, or social media. The proof page is permanently accessible and immutable.</p>
+                <p>Share your mastering proof with clients, collaborators, or social media. The proof page is permanently accessible and immutable.</p>
               </motion.div>
             </motion.div>
           </motion.div>

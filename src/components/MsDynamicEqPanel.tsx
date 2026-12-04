@@ -153,7 +153,7 @@ export const MsDynamicEqPanel: React.FC<MsDynamicEqPanelProps> = ({ buffer, onCl
           </div>
           <div className="flex gap-2">
             {processedBuffer && (
-              <button onClick={exportWav} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">�WAV</button>
+              <button onClick={exportWav} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">WAV</button>
             )}
             <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">✕</button>
           </div>
@@ -257,7 +257,7 @@ export const MsDynamicEqPanel: React.FC<MsDynamicEqPanelProps> = ({ buffer, onCl
               {/* Process button */}
               <button onClick={process} disabled={processing}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-cyan-500/15 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {processing ? '⏳ Processing…' : '�Apply M/S Dynamic EQ'}
+                {processing ? '⏳ Processing…' : 'Apply M/S Dynamic EQ'}
               </button>
 
               {/* Before / after waveforms */}

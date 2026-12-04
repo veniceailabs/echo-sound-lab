@@ -96,7 +96,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
     >
       {/* Header */}
       <div className="px-6 py-4 border-b border-white/[0.08]">
-        <h2 className="text-lg font-semibold text-white">ğŸ¥Drum Machine</h2>
+        <h2 className="text-lg font-semibold text-white">Drum Machine</h2>
         <p className="text-xs text-white/40 mt-1">Create patterns with {kits.length} drum kits</p>
       </div>
 
@@ -116,7 +116,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
               }
             `}
           >
-            {t === 'kits' ? 'ğŸKits' : t === 'sequencer' ? 'ğŸSequencer' : t === 'presets' ? 'ğŸ“Presets' : 'â¬‡ï¸Export'}
+            {t === 'kits' ? 'Kits' : t === 'sequencer' ? 'Sequencer' : t === 'presets' ? 'Presets' : 'â¬‡ï¸ Export'}
           </motion.button>
         ))}
       </div>
@@ -158,7 +158,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
               disabled={!pattern}
               className="w-full px-4 py-2.5 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 font-medium hover:bg-blue-500/30 transition-colors"
             >
-              âœCreate New Pattern
+              Create New Pattern
             </motion.button>
           </div>
         )}
@@ -169,7 +169,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
             <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.04] border border-white/10">
               <div>
                 <p className="text-xs font-medium text-white">{pattern.name}</p>
-                <p className="text-[10px] text-white/40">{pattern.kit.toUpperCase()} â€{pattern.bpm} BPM</p>
+                <p className="text-[10px] text-white/40">{pattern.kit.toUpperCase()} â€” {pattern.bpm} BPM</p>
               </div>
               <div className="flex gap-2">
                 <motion.button
@@ -184,7 +184,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
                     }
                   `}
                 >
-                  {isPlaying ? 'â¹ï¸Stop' : 'â–¶ï¸Play'}
+                  {isPlaying ? 'â¹ï¸ Stop' : 'â–¶ï¸ Play'}
                 </motion.button>
               </div>
             </div>
@@ -253,7 +253,7 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
                 className="w-full p-3 rounded-lg border border-white/10 bg-white/[0.04] text-left hover:bg-white/[0.08] transition-all"
               >
                 <p className="text-sm font-medium text-white">{preset.name}</p>
-                <p className="text-xs text-white/40">{preset.kit.toUpperCase()} â€{preset.bpm} BPM</p>
+                <p className="text-xs text-white/40">{preset.kit.toUpperCase()} â€” {preset.bpm} BPM</p>
               </motion.button>
             ))}
           </div>
@@ -273,10 +273,10 @@ export const DrumMachinePanel: React.FC<DrumMachinePanelProps> = ({ vocalBpm = 9
               onClick={handleExport}
               className="w-full px-4 py-2.5 rounded-lg bg-green-500/20 border border-green-500/30 text-green-300 font-medium hover:bg-green-500/30 transition-colors"
             >
-              â¬‡ï¸Export as WAV
+              â¬‡ï¸ Export as WAV
             </motion.button>
             <p className="text-[10px] text-white/40">
-              ğŸ’Tip: Export your drum pattern, then combine it with your vocal in Mix Combiner.
+              Tip: Export your drum pattern, then combine it with your vocal in Mix Combiner.
             </p>
           </div>
         )}

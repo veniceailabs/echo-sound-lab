@@ -219,10 +219,10 @@ export const HarmonicExciterPanel: React.FC<HarmonicExciterPanelProps> = ({ buff
               {/* Controls */}
               <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
                 {[
-                  { label: 'üüWarmth', value: warmth, set: setWarmth, min: 0, max: 12, step: 0.5, color: '#f59e0b', unit: '' },
-                  { label: 'üîAir', value: air, set: setAir, min: 0, max: 12, step: 0.5, color: '#22d3ee', unit: '' },
-                  { label: '‚öDrive', value: drive, set: setDrive, min: 0.5, max: 12, step: 0.5, color: '#a855f7', unit: '' },
-                  { label: 'üíMix', value: Math.round(mix * 100), set: (v: number) => setMix(v / 100), min: 0, max: 100, step: 1, color: '#10b981', unit: '%' },
+                  { label: 'Warmth', value: warmth, set: setWarmth, min: 0, max: 12, step: 0.5, color: '#f59e0b', unit: '' },
+                  { label: 'Air', value: air, set: setAir, min: 0, max: 12, step: 0.5, color: '#22d3ee', unit: '' },
+                  { label: 'Drive', value: drive, set: setDrive, min: 0.5, max: 12, step: 0.5, color: '#a855f7', unit: '' },
+                  { label: 'Mix', value: Math.round(mix * 100), set: (v: number) => setMix(v / 100), min: 0, max: 100, step: 1, color: '#10b981', unit: '%' },
                 ].map(ctrl => (
                   <div key={ctrl.label} className="flex items-center gap-3">
                     <span className="text-[9px] text-slate-500 w-20 flex-shrink-0">{ctrl.label}</span>
@@ -237,25 +237,25 @@ export const HarmonicExciterPanel: React.FC<HarmonicExciterPanelProps> = ({ buff
 
               <button onClick={apply} disabled={processing || (warmth === 0 && air === 0)}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500/10 to-cyan-500/10 border border-amber-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {processing ? '‚èProcessing‚Ä¶' : '‚ñApply Harmonic Exciter'}
+                {processing ? 'Processing‚Ä¶' : 'Apply Harmonic Exciter'}
               </button>
 
               <AnimatePresence>
                 {result && resultUrl && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
-                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">‚úHarmonics added ¬{Math.round(mix * 100)}% wet</p>
+                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">Harmonics added ¬∑ {Math.round(mix * 100)}% wet</p>
                     <audio ref={audioRef} src={resultUrl} onEnded={() => setPlaying(false)} />
                     <div className="flex gap-2">
                       <button onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all">
-                        {playing ? '‚èPause' : '‚ñPreview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button onClick={() => {
                         const a = document.createElement('a');
                         a.href = resultUrl; a.download = `excited_w${warmth}_a${air}_d${drive}.wav`; a.click();
                       }} className="flex-1 py-2.5 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-amber-500/20 transition-all">
-                        ‚ÜExport WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>
@@ -264,7 +264,7 @@ export const HarmonicExciterPanel: React.FC<HarmonicExciterPanelProps> = ({ buff
 
               <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3">
                 <p className="text-[8px] text-slate-700 leading-relaxed">
-                  Harmonic exciters add even harmonics (2nd, 4th ‚Äwarm, musical) and odd harmonics (3rd, 5th ‚Äbright, present) via band-specific waveshaping. Use sparingly: 20‚Äì40% mix keeps it transparent. Warmth adds body to bass and low-mids. Air adds presence and sheen above 5 kHz.
+                  Harmonic exciters add even harmonics (2nd, 4th ‚Äî warm, musical) and odd harmonics (3rd, 5th ‚Äî bright, present) via band-specific waveshaping. Use sparingly: 20‚Äì40% mix keeps it transparent. Warmth adds body to bass and low-mids. Air adds presence and sheen above 5 kHz.
                 </p>
               </div>
             </>

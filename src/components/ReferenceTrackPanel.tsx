@@ -127,7 +127,7 @@ function StatRow({ label, mix, ref: refVal, unit, higherIsBetter = true }: {
       <span className="text-[9px] font-mono text-slate-500 w-20 text-right">{refVal.toFixed(1)}{unit}</span>
       <div className="w-24 text-right">
         {absGap < 0.5 ? (
-          <span className="text-[8px] text-emerald-400">‚âmatch</span>
+          <span className="text-[8px] text-emerald-400">match</span>
         ) : (
           <span className={`text-[8px] font-semibold ${better ? 'text-emerald-400' : 'text-amber-400'}`}>
             {diff > 0 ? '+' : ''}{diff.toFixed(1)}{unit}
@@ -145,7 +145,7 @@ function BandBar({ label, mix, ref: refVal, color }: {
     <div className="space-y-0.5">
       <div className="flex justify-between">
         <span className="text-[7px] text-slate-600 uppercase tracking-widest">{label}</span>
-        <span className="text-[7px] font-mono text-slate-600">mix {(mix * 100).toFixed(0)}% ¬ref {(refVal * 100).toFixed(0)}%</span>
+        <span className="text-[7px] font-mono text-slate-600">mix {(mix * 100).toFixed(0)}% ¬∑ ref {(refVal * 100).toFixed(0)}%</span>
       </div>
       <div className="relative h-3 rounded bg-white/[0.04] overflow-hidden">
         {/* Reference bar (ghost) */}
@@ -218,7 +218,7 @@ export const ReferenceTrackPanel: React.FC<ReferenceTrackPanelProps> = ({ mixBuf
           <div>
             <h2 className="text-sm font-bold text-white">Reference Track Comparator</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Load a reference track ¬compare LUFS, spectrum, stereo width, dynamics
+              Load a reference track ¬∑ compare LUFS, spectrum, stereo width, dynamics
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
@@ -236,7 +236,7 @@ export const ReferenceTrackPanel: React.FC<ReferenceTrackPanelProps> = ({ mixBuf
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[11px] font-semibold text-slate-200">{refStats.name}</p>
-                  <p className="text-[9px] text-slate-500">{refStats.lufs.toFixed(1)} LUFS ¬{refStats.truePeak.toFixed(1)} dBTP</p>
+                  <p className="text-[9px] text-slate-500">{refStats.lufs.toFixed(1)} LUFS ¬∑ {refStats.truePeak.toFixed(1)} dBTP</p>
                 </div>
                 <button
                   onClick={() => refInputRef.current?.click()}
@@ -251,7 +251,7 @@ export const ReferenceTrackPanel: React.FC<ReferenceTrackPanelProps> = ({ mixBuf
                 disabled={loadingRef}
                 className="w-full py-4 rounded-xl border border-dashed border-white/10 text-[10px] text-slate-500 hover:text-slate-300 hover:border-white/20 transition-all"
               >
-                {loadingRef ? '‚èAnalyzing‚Ä¶' : '+ Load reference track (MP3, WAV, FLAC‚Ä¶)'}
+                {loadingRef ? 'Analyzing‚Ä¶' : '+ Load reference track (MP3, WAV, FLAC‚Ä¶)'}
               </button>
             )}
             <input ref={refInputRef} type="file" accept="audio/*" className="hidden" onChange={handleRefFile} />
@@ -274,7 +274,7 @@ export const ReferenceTrackPanel: React.FC<ReferenceTrackPanelProps> = ({ mixBuf
                   </div>
                   <p className="text-[9px] text-slate-500">
                     {Math.abs(lufsGap) < 1
-                      ? 'Your mix matches the reference loudness ‚Ägreat job.'
+                      ? 'Your mix matches the reference loudness ‚Äî great job.'
                       : lufsGap > 0
                       ? `Reference is ${lufsGap.toFixed(1)} LU louder. Apply ${lufsGap.toFixed(1)} dB makeup gain to match.`
                       : `Your mix is ${Math.abs(lufsGap).toFixed(1)} LU louder than the reference. Cut ${Math.abs(lufsGap).toFixed(1)} dB.`}
@@ -299,9 +299,9 @@ export const ReferenceTrackPanel: React.FC<ReferenceTrackPanelProps> = ({ mixBuf
 
               {/* Tonal balance comparison */}
               <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
-                <p className="text-[9px] text-slate-600 uppercase tracking-widest">Tonal balance (solid = your mix ¬ghost = reference)</p>
+                <p className="text-[9px] text-slate-600 uppercase tracking-widest">Tonal balance (solid = your mix ¬∑ ghost = reference)</p>
                 <BandBar label="Bass (< 250 Hz)" mix={mixStats.bassEnergy} ref={refStats.bassEnergy} color="#a855f7" />
-                <BandBar label="Mids (250 Hz ‚Ä4 kHz)" mix={mixStats.midEnergy} ref={refStats.midEnergy} color="#22d3ee" />
+                <BandBar label="Mids (250 Hz ‚Äî 4 kHz)" mix={mixStats.midEnergy} ref={refStats.midEnergy} color="#22d3ee" />
                 <BandBar label="High (> 4 kHz)" mix={mixStats.highEnergy} ref={refStats.highEnergy} color="#f59e0b" />
               </div>
             </>

@@ -91,7 +91,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
       });
 
       if (response.ok) {
-        alert(`âœOrder ${orderId} approved! Auto-delivering to Fiverr...`);
+        alert(`Order ${orderId} approved! Auto-delivering to Fiverr...`);
         fetchPendingOrders();
         setSelectedOrder(null);
       }
@@ -111,7 +111,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
       });
 
       if (response.ok) {
-        alert(`âOrder ${orderId} rejected. Will be reprocessed.`);
+        alert(`Order ${orderId} rejected. Will be reprocessed.`);
         fetchPendingOrders();
         setSelectedOrder(null);
       }
@@ -130,7 +130,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
       });
 
       if (response.ok) {
-        alert(`âœAll ${stats.pending} orders approved!`);
+        alert(`All ${stats.pending} orders approved!`);
         fetchPendingOrders();
       }
     } catch (error) {
@@ -162,7 +162,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
       {/* Header */}
       <div className="dashboard-header">
         <div className="header-content">
-          <h1>ğŸ¤Fiverr Automation Approval</h1>
+          <h1>Fiverr Automation Approval</h1>
           <p>Auto-process Fiverr orders. Review & approve before delivery.</p>
         </div>
 
@@ -195,14 +195,14 @@ export const FiverrApprovalDashboard: React.FC = () => {
             <h2>Pending Processing ({pendingOrders.length})</h2>
             {stats.pending > 0 && (
               <button className="approve-all-btn" onClick={handleApproveAll}>
-                âœApprove All
+                Approve All
               </button>
             )}
           </div>
 
           {pendingOrders.length === 0 ? (
             <div className="empty-state">
-              <p>ğŸAll caught up! No pending orders.</p>
+              <p>All caught up! No pending orders.</p>
               <p className="empty-subtext">New Fiverr orders will appear here automatically.</p>
             </div>
           ) : (
@@ -306,13 +306,13 @@ export const FiverrApprovalDashboard: React.FC = () => {
                   className="approve-btn"
                   onClick={() => handleApprove(selectedOrder.order_id)}
                 >
-                  âœApprove & Deliver
+                  Approve & Deliver
                 </button>
                 <button
                   className="reject-btn"
                   onClick={() => handleReject(selectedOrder.order_id)}
                 >
-                  âReject & Reprocess
+                  Reject & Reprocess
                 </button>
               </div>
 
@@ -328,7 +328,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="empty-detail">
-              <p>ğŸ‘Select an order to view details</p>
+              <p>Select an order to view details</p>
             </div>
           )}
         </div>
@@ -337,7 +337,7 @@ export const FiverrApprovalDashboard: React.FC = () => {
       {/* Footer */}
       <div className="dashboard-footer">
         <button onClick={fetchPendingOrders} className="refresh-btn">
-          ğŸ”Refresh
+          Refresh
         </button>
         <p className="footer-text">
           Automation running. Orders checked every 60 seconds.

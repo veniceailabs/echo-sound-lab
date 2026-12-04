@@ -74,7 +74,7 @@ export const QuickNormalizeWidget: React.FC<QuickNormalizeWidgetProps> = ({ buff
         <div>
           <p className="text-[10px] font-semibold text-white">Quick Normalize</p>
           <p className="text-[9px] text-slate-600 mt-0.5">
-            Sets loudness to the exact target â€picks up any gain difference in one pass
+            Sets loudness to the exact target â€” picks up any gain difference in one pass
           </p>
         </div>
         {result && (
@@ -83,7 +83,7 @@ export const QuickNormalizeWidget: React.FC<QuickNormalizeWidgetProps> = ({ buff
             animate={{ opacity: 1 }}
             className="text-[9px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded px-2 py-0.5"
           >
-            âœDone
+            Done
           </motion.span>
         )}
       </div>

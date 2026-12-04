@@ -71,7 +71,7 @@ export const ABTestingPanel: React.FC = () => {
   return (
     <div className="ab-testing-panel">
       <div className="panel-header">
-        <h1>ğŸ”A/B Testing Studio</h1>
+        <h1>A/B Testing Studio</h1>
         <p>Compare mastering/mixing variations side-by-side</p>
       </div>
 
@@ -129,7 +129,7 @@ export const ABTestingPanel: React.FC = () => {
                         handlePlayVariant(variant.id);
                       }}
                     >
-                      â–¶ï¸Listen
+                      â–¶ï¸ Listen
                     </button>
                     <button
                       className="compare-btn"
@@ -159,7 +159,7 @@ export const ABTestingPanel: React.FC = () => {
             className="back-btn"
             onClick={() => setIsComparing(false)}
           >
-            â†Back to Variants
+            Back to Variants
           </button>
 
           <div className="comparison-header">
@@ -220,13 +220,13 @@ export const ABTestingPanel: React.FC = () => {
                       className="listen-btn"
                       onClick={() => handlePlayVariant(variant.id)}
                     >
-                      ğŸListen
+                      Listen
                     </button>
                     <button
                       className={`vote-btn ${votedFor === variant.id ? 'voted' : ''}`}
                       onClick={() => handleVote(variant.id)}
                     >
-                      {votedFor === variant.id ? 'âœVoted' : 'ğŸ‘Vote for This'}
+                      {votedFor === variant.id ? 'Voted' : 'Vote for This'}
                     </button>
                   </div>
 
@@ -241,7 +241,7 @@ export const ABTestingPanel: React.FC = () => {
           <div className="comparison-results">
             {votedFor && (
               <div className="vote-result">
-                âœYou voted for the{' '}
+                You voted for the{' '}
                 {selectedVariants[0] === votedFor ? 'left' : 'right'} variant
               </div>
             )}

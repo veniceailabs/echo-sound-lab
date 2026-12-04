@@ -64,7 +64,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
       transition={{ duration: 0.3 }}
     >
       <div>
-        <h4 className="text-sm font-bold text-slate-100 mb-2">ðŸ‘Collaboration Mode</h4>
+        <h4 className="text-sm font-bold text-slate-100 mb-2">Collaboration Mode</h4>
         <p className="text-xs text-slate-400 mb-4">Create a revision workflow with your mastering engineer or collaborator.</p>
       </div>
 
@@ -116,7 +116,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              ðŸšCreate Collaboration Session
+              Create Collaboration Session
             </motion.button>
           </motion.div>
         )}
@@ -147,7 +147,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
                   >
                     <p className="font-semibold text-xs text-slate-300">{(variant as any).character}</p>
                     <p className="text-xs text-cyan-400 font-mono">{(variant as any).lufs} LUFS</p>
-                    <p className="text-xs text-emerald-400">ðŸ‘{(variant as any).votes}</p>
+                    <p className="text-xs text-emerald-400">{(variant as any).votes}</p>
                   </motion.button>
                 ))}
               </div>
@@ -161,7 +161,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                âœApprove & Generate Certificate
+                Approve & Generate Certificate
               </motion.button>
             </div>
 
@@ -185,7 +185,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
             exit={{ opacity: 0, y: -8 }}
           >
             <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-400/30 space-y-2">
-              <p className="text-sm font-bold text-emerald-300">âœMaster Approved!</p>
+              <p className="text-sm font-bold text-emerald-300">Master Approved!</p>
               <p className="text-xs text-emerald-300">
                 Approved variant: <span className="font-mono font-semibold">{session.approvedVariant}</span>
               </p>
@@ -200,7 +200,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              â†Start New Collaboration
+              Start New Collaboration
             </motion.button>
           </motion.div>
         )}
@@ -212,7 +212,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
       >
-        ðŸ’Create a session, share the URL with your engineer, they submit 3 variants, you vote and approve. Fully transparent workflow.
+        Create a session, share the URL with your engineer, they submit 3 variants, you vote and approve. Fully transparent workflow.
       </motion.div>
     </motion.div>
   );

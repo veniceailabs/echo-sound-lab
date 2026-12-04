@@ -180,7 +180,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
 
       {hasBoth && (
         <p className="text-[9px] text-slate-600 leading-relaxed">
-          Listen to the original vs. the processed version. Click the play buttons below each waveform to compare. The difference should be audible â€more controlled, warmer, or louder depending on what processing was applied.
+          Listen to the original vs. the processed version. Click the play buttons below each waveform to compare. The difference should be audible â€” more controlled, warmer, or louder depending on what processing was applied.
         </p>
       )}
 
@@ -195,7 +195,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
                   animate={{ opacity: [1, 0.3, 1] }}
                   transition={{ repeat: Infinity, duration: 1 }}
                   className="text-[8px] text-indigo-400"
-                >â—Playing</motion.span>
+                >Playing</motion.span>
               )}
             </div>
             <div className="relative rounded-lg overflow-hidden cursor-pointer" onClick={() => playBuffer(originalBuffer!, 'original')}>
@@ -216,7 +216,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
                   : 'bg-white/[0.02] border-white/[0.06] text-slate-500 hover:text-slate-300'
               }`}
             >
-              {playing === 'original' ? 'â–Stop' : 'â–Play Original'}
+              {playing === 'original' ? 'Stop' : 'Play Original'}
             </button>
           </div>
         )}
@@ -231,7 +231,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
                   animate={{ opacity: [1, 0.3, 1] }}
                   transition={{ repeat: Infinity, duration: 1 }}
                   className="text-[8px] text-cyan-400"
-                >â—Playing</motion.span>
+                >Playing</motion.span>
               )}
             </div>
             <div className="relative rounded-lg overflow-hidden cursor-pointer" onClick={() => playBuffer(processedBuffer!, 'processed')}>
@@ -252,7 +252,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
                   : 'bg-white/[0.02] border-white/[0.06] text-slate-500 hover:text-slate-300'
               }`}
             >
-              {playing === 'processed' ? 'â–Stop' : 'â–Play Processed'}
+              {playing === 'processed' ? 'Stop' : 'Play Processed'}
             </button>
           </div>
         )}
@@ -268,7 +268,7 @@ export const WaveformComparator: React.FC<Props> = ({ originalBuffer, processedB
             }}
             className="flex-1 py-1.5 rounded-lg text-[9px] font-semibold border border-white/[0.06] text-slate-500 hover:text-slate-300 disabled:opacity-30 transition-all"
           >
-            A/B â€play original first, then click processed
+            A/B â€” play original first, then click processed
           </button>
         </div>
       )}

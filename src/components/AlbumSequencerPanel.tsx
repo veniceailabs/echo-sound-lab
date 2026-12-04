@@ -34,7 +34,7 @@ export const AlbumSequencerPanel: React.FC<AlbumSequencerPanelProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0a0c12]/80 backdrop-blur-[40px]"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-[#0a0c12]/80 backdrop-blur-[40px]"
     >
       <motion.div 
         initial={{ scale: 0.95, opacity: 0, y: 20 }}

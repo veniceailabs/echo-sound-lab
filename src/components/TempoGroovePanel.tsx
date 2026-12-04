@@ -135,7 +135,7 @@ export const TempoGroovePanel: React.FC<TempoGrovePanelProps> = ({ initialBpm = 
           <div>
             <h2 className="text-sm font-bold text-white">Tempo & Groove</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Visual metronome ¬delay calculator ¬groove advisor
+              Visual metronome ¬∑ delay calculator ¬∑ groove advisor
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
@@ -166,13 +166,13 @@ export const TempoGroovePanel: React.FC<TempoGrovePanelProps> = ({ initialBpm = 
                   onClick={() => { setBpm(halfTime); setBpmInput(halfTime.toFixed(1)); }}
                   className="text-[8px] text-slate-600 hover:text-slate-400 border border-white/[0.06] px-2 py-1 rounded-lg hover:border-white/10 transition-all"
                 >
-                  ¬time ({halfTime})
+                  ¬Ω√ó time ({halfTime})
                 </button>
                 <button
                   onClick={() => { setBpm(doubleTime); setBpmInput(doubleTime.toFixed(1)); }}
                   className="text-[8px] text-slate-600 hover:text-slate-400 border border-white/[0.06] px-2 py-1 rounded-lg hover:border-white/10 transition-all"
                 >
-                  2√time ({doubleTime})
+                  2√ó time ({doubleTime})
                 </button>
               </div>
             </div>
@@ -190,19 +190,19 @@ export const TempoGroovePanel: React.FC<TempoGrovePanelProps> = ({ initialBpm = 
                     : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/25 hover:bg-cyan-500/20'
                 }`}
               >
-                {isRunning ? '‚èStop' : '‚ñStart Metronome'}
+                {isRunning ? 'Stop' : 'Start Metronome'}
               </button>
               <button
                 onPointerDown={handleTap}
                 className="flex-1 py-2.5 rounded-xl font-bold text-[11px] uppercase tracking-widest border border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] transition-all active:scale-95 select-none"
               >
-                üëTap Tempo
+                Tap Tempo
               </button>
             </div>
 
             {tapTimes.length >= 2 && (
               <p className="text-[8px] text-slate-600 text-center">
-                {tapTimes.length} taps ‚Äkeep tapping to refine
+                {tapTimes.length} taps ‚Äî keep tapping to refine
               </p>
             )}
           </div>
@@ -252,8 +252,8 @@ export const TempoGroovePanel: React.FC<TempoGrovePanelProps> = ({ initialBpm = 
             <p className="text-[9px] text-slate-600 uppercase tracking-widest">Quick references</p>
             <div className="space-y-1">
               {[
-                { label: 'Slapback delay', ms: bpmToMs(bpm, 0.125), tip: '1/8 note ‚Äclassic rockabilly slapback' },
-                { label: 'Pre-delay (lush reverb)', ms: bpmToMs(bpm, 0.0625), tip: '1/16 note ‚Äadds space before reverb tail' },
+                { label: 'Slapback delay', ms: bpmToMs(bpm, 0.125), tip: '1/8 note ‚Äî classic rockabilly slapback' },
+                { label: 'Pre-delay (lush reverb)', ms: bpmToMs(bpm, 0.0625), tip: '1/16 note ‚Äî adds space before reverb tail' },
                 { label: 'Dotted 1/8 delay', ms: bpmToMs(bpm, 0.1875), tip: 'The classic U2/Edge rhythmic delay' },
                 { label: 'Ping-pong (1/4)', ms: bpmToMs(bpm, 0.25), tip: 'L‚ÜíR ping-pong on the quarter note' },
               ].map(r => (

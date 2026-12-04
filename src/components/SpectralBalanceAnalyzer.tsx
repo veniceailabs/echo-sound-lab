@@ -103,7 +103,7 @@ function EQSuggestion({ band, mixLevel, targetLevel, key }: { band: Band; mixLev
     <div className="flex items-start gap-2 py-1 border-b border-white/[0.04] last:border-0">
       <span className="text-[9px] font-mono flex-shrink-0" style={{ color }}>{arrow}</span>
       <p className="text-[8px] text-slate-500 leading-relaxed">
-        <span style={{ color }}>{band.name}</span> is {tooMuch ? 'too loud' : 'too quiet'} �try {tooMuch ? 'cutting' : 'boosting'} ~{dbEst} dB around {band.low < 1000 ? `${band.low}–${band.high}Hz` : `${(band.low / 1000).toFixed(0)}–${(band.high / 1000).toFixed(0)}kHz`}
+        <span style={{ color }}>{band.name}</span> is {tooMuch ? 'too loud' : 'too quiet'} — try {tooMuch ? 'cutting' : 'boosting'} ~{dbEst} dB around {band.low < 1000 ? `${band.low}–${band.high}Hz` : `${(band.low / 1000).toFixed(0)}–${(band.high / 1000).toFixed(0)}kHz`}
       </p>
     </div>
   );
@@ -163,7 +163,7 @@ export const SpectralBalanceAnalyzer: React.FC<SpectralBalanceAnalyzerProps> = (
     // Legend
     ctx.fillStyle = 'rgba(255,255,255,0.2)';
     ctx.font = '6px monospace'; ctx.textAlign = 'right';
-    ctx.fillText('░ target ��mix', W - 8, H - 4);
+    ctx.fillText('░ target · mix', W - 8, H - 4);
   }, []);
 
   useEffect(() => {
@@ -221,7 +221,7 @@ export const SpectralBalanceAnalyzer: React.FC<SpectralBalanceAnalyzerProps> = (
 
               <button onClick={analyze} disabled={analyzing}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-cyan-500/15 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {analyzing ? '�Analyzing spectrum…' : `�Analyze vs ${genre}`}
+                {analyzing ? 'Analyzing spectrum…' : `Analyze vs ${genre}`}
               </button>
 
               {/* Bar chart */}

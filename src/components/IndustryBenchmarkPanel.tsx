@@ -101,19 +101,19 @@ function compareToRef(
   let advice = '';
 
   if (field === 'LUFS') {
-    if (delta > 1.5) { direction = 'loud'; advice = `${Math.abs(delta).toFixed(1)} LU louder than typical ${refMean.toFixed(1)} LUFS â€may get turned down by streaming normalizers`; }
-    else if (delta < -2) { direction = 'quiet'; advice = `${Math.abs(delta).toFixed(1)} LU quieter than typical â€consider bringing up integrated loudness`; }
-    else { advice = `Within ${Math.abs(delta).toFixed(1)} LU of genre average â€solid loudness`; }
+    if (delta > 1.5) { direction = 'loud'; advice = `${Math.abs(delta).toFixed(1)} LU louder than typical ${refMean.toFixed(1)} LUFS â€” may get turned down by streaming normalizers`; }
+    else if (delta < -2) { direction = 'quiet'; advice = `${Math.abs(delta).toFixed(1)} LU quieter than typical â€” consider bringing up integrated loudness`; }
+    else { advice = `Within ${Math.abs(delta).toFixed(1)} LU of genre average â€” solid loudness`; }
   } else if (field === 'Dynamic Range') {
-    if (delta < -2) { direction = 'compressed'; advice = 'More compressed than reference â€reduce limiting for more dynamics'; }
-    else if (delta > 3) { direction = 'dynamic'; advice = 'More dynamic than reference â€great if intentional, may sound quieter on streaming'; }
+    if (delta < -2) { direction = 'compressed'; advice = 'More compressed than reference â€” reduce limiting for more dynamics'; }
+    else if (delta > 3) { direction = 'dynamic'; advice = 'More dynamic than reference â€” great if intentional, may sound quieter on streaming'; }
     else { advice = 'Dynamics match genre conventions well'; }
   } else if (field === 'Stereo Width') {
-    if (delta < -0.1) { direction = 'narrow'; advice = 'Narrower than reference â€consider stereo widening on hi-mids and air band'; }
-    else if (delta > 0.15) { direction = 'wide'; advice = 'Wider than reference â€verify mono compatibility'; }
+    if (delta < -0.1) { direction = 'narrow'; advice = 'Narrower than reference â€” consider stereo widening on hi-mids and air band'; }
+    else if (delta > 0.15) { direction = 'wide'; advice = 'Wider than reference â€” verify mono compatibility'; }
     else { advice = 'Stereo field matches genre norms'; }
   } else if (field === 'True Peak') {
-    if (userValue > -0.3) { direction = 'loud'; advice = 'True peak too high â€intersample clipping risk on streaming encoders'; }
+    if (userValue > -0.3) { direction = 'loud'; advice = 'True peak too high â€” intersample clipping risk on streaming encoders'; }
     else { advice = 'True peak is within safe headroom'; }
   }
 
@@ -125,12 +125,12 @@ function compareToRef(
 const DirectionBadge: React.FC<{ d: BenchmarkComparison['direction'] }> = ({ d }) => {
   const map: Record<string, [string, string]> = {
     good:       ['âœ“', 'text-emerald-400 bg-emerald-500/15'],
-    loud:       ['â†Loud', 'text-amber-400 bg-amber-500/15'],
-    quiet:      ['â†Quiet', 'text-blue-400 bg-blue-500/15'],
-    wide:       ['â†Wide', 'text-purple-400 bg-purple-500/15'],
-    narrow:     ['â†Narrow', 'text-indigo-400 bg-indigo-500/15'],
-    dynamic:    ['â—Dynamic', 'text-sky-400 bg-sky-500/15'],
-    compressed: ['â–Squashed', 'text-rose-400 bg-rose-500/15'],
+    loud:       ['Loud', 'text-amber-400 bg-amber-500/15'],
+    quiet:      ['Quiet', 'text-blue-400 bg-blue-500/15'],
+    wide:       ['Wide', 'text-purple-400 bg-purple-500/15'],
+    narrow:     ['Narrow', 'text-indigo-400 bg-indigo-500/15'],
+    dynamic:    ['Dynamic', 'text-sky-400 bg-sky-500/15'],
+    compressed: ['Squashed', 'text-rose-400 bg-rose-500/15'],
   };
   const [label, cls] = map[d] ?? ['â€”', 'text-white/30'];
   return (
@@ -311,7 +311,7 @@ export const IndustryBenchmarkPanel: React.FC<IndustryBenchmarkPanelProps> = ({
               {refTracks.map((t, i) => (
                 <div key={i} className="flex items-center justify-between py-0.5">
                   <span className="text-[10px] text-white/30 truncate">
-                    {t.artist} â€{t.title}
+                    {t.artist} â€” {t.title}
                   </span>
                   <span className="text-[10px] text-white/20 tabular-nums ml-2 flex-shrink-0">
                     {t.lufs.toFixed(1)} L

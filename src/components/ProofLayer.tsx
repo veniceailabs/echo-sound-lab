@@ -218,7 +218,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
             : 'text-slate-400'
           : 'text-slate-600'
       }`}>
-        {changed ? (improved ? 'â†improved' : 'â†optimized') : 'â†no change'}
+        {changed ? (improved ? 'improved' : 'optimized') : 'no change'}
       </p>
     </motion.div>
   );
@@ -388,7 +388,7 @@ export const ProofLayer: React.FC<ProofLayerProps> = ({
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
       >
-        ðŸ”Share Proof with QR Code
+        Share Proof with QR Code
       </motion.button>
 
       {/* Waveform Comparison â€Sprint 4 Fade */}

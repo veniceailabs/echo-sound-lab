@@ -232,7 +232,7 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Pitch & Time</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Shift pitch or stretch time ‚Äexport as WAV</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Shift pitch or stretch time ‚Äî export as WAV</p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">‚úï</button>
         </div>
@@ -244,8 +244,8 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
             <>
               {/* Original info */}
               <div className="flex items-center justify-between text-[9px] text-slate-600 font-mono">
-                <span>Original: {formatTime(originalDuration)} ¬{buffer.sampleRate.toLocaleString()} Hz ¬{buffer.numberOfChannels}ch</span>
-                <span>‚ÜNew: {formatTime(newDuration)}</span>
+                <span>Original: {formatTime(originalDuration)} ¬∑ {buffer.sampleRate.toLocaleString()} Hz ¬∑ {buffer.numberOfChannels}ch</span>
+                <span>New: {formatTime(newDuration)}</span>
               </div>
 
               {/* Pitch section */}
@@ -333,7 +333,7 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
                 disabled={processing || (semitones === 0 && stretchFactor === 1.0)}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white hover:from-cyan-500/30 hover:to-purple-500/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {processing ? '‚èProcessing‚Ä¶' : '‚ñApply & Preview'}
+                {processing ? 'Processing‚Ä¶' : 'Apply & Preview'}
               </button>
 
               {error && (
@@ -349,7 +349,7 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
                     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3"
                   >
-                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">‚úProcessed ‚Ä{formatTime(result.duration)}</p>
+                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">Processed ‚Äî {formatTime(result.duration)}</p>
                     <audio
                       ref={audioRef}
                       src={resultUrl}
@@ -361,13 +361,13 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
                         onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all"
                       >
-                        {playing ? '‚èPause' : '‚ñPreview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button
                         onClick={() => downloadBuffer(result, `pitch_time_${semitones}st_${Math.round(stretchFactor*100)}pct.wav`)}
                         className="flex-1 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-cyan-500/20 transition-all"
                       >
-                        ‚ÜExport WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>
@@ -377,7 +377,7 @@ export const PitchTimePanel: React.FC<PitchTimePanelProps> = ({ buffer, onClose 
               {/* Info */}
               <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3 space-y-1">
                 <p className="text-[8px] text-slate-600 uppercase tracking-widest mb-1">How it works</p>
-                <p className="text-[8px] text-slate-700 leading-relaxed">Pitch shift uses WebAudio resampling ‚Äfast and phase-coherent. Time stretch uses OLA (overlap-add) windowing ‚Äbest results with sustained material. For vocals, keep stretch within 80‚Äì125% for natural results.</p>
+                <p className="text-[8px] text-slate-700 leading-relaxed">Pitch shift uses WebAudio resampling ‚Äî fast and phase-coherent. Time stretch uses OLA (overlap-add) windowing ‚Äî best results with sustained material. For vocals, keep stretch within 80‚Äì125% for natural results.</p>
               </div>
             </>
           )}

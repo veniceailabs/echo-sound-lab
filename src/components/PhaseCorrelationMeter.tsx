@@ -272,20 +272,20 @@ export const PhaseCorrelationMeter: React.FC<PhaseCorrelationMeterProps> = ({ bu
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Phase Correlation Meter</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Stereo phase analysis Âmono compatibility ÂLissajous display</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Stereo phase analysis Â· mono compatibility Â· Lissajous display</p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
         </div>
 
         <div className="overflow-y-auto flex-1 p-5 space-y-4">
           {!buffer && <p className="text-amber-400 text-sm text-center py-6">Load a track first</p>}
-          {buffer && isMono && <p className="text-slate-500 text-sm text-center py-6">Track is mono â€no phase analysis needed</p>}
+          {buffer && isMono && <p className="text-slate-500 text-sm text-center py-6">Track is mono â€” no phase analysis needed</p>}
 
           {buffer && !isMono && (
             <>
               <button onClick={analyze} disabled={analyzing}
                 className="w-full py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {analyzing ? 'â³ Analyzing phaseâ€¦' : 'ğŸ”Analyze Phase'}
+                {analyzing ? 'â³ Analyzing phaseâ€¦' : 'Analyze Phase'}
               </button>
 
               {/* Lissajous + track side by side */}
@@ -335,10 +335,10 @@ export const PhaseCorrelationMeter: React.FC<PhaseCorrelationMeterProps> = ({ bu
                     }`}>
                       <p className="text-[10px] font-semibold" style={{ color: result.monoCompatScore >= 80 ? '#10b981' : result.monoCompatScore >= 55 ? '#f59e0b' : '#ef4444' }}>
                         {result.monoCompatScore >= 80
-                          ? 'âœExcellent mono compatibility â€safe on all systems'
+                          ? 'Excellent mono compatibility â€” safe on all systems'
                           : result.monoCompatScore >= 55
-                          ? 'âšModerate mono cancellation â€check bass and low-mids'
-                          : 'âœSignificant phase issues â€check for comb filtering or out-of-phase content'}
+                          ? 'Moderate mono cancellation â€” check bass and low-mids'
+                          : 'Significant phase issues â€” check for comb filtering or out-of-phase content'}
                       </p>
                     </div>
 
@@ -366,7 +366,7 @@ export const PhaseCorrelationMeter: React.FC<PhaseCorrelationMeterProps> = ({ bu
                         ))}
                       </div>
                       <p className="text-[7px] text-slate-700 mt-3 leading-relaxed">
-                        +1.0 = mono Â0.0 = stereo Ââˆ’1.0 = anti-phase (cancels in mono) ÂAmber line = 0.3 danger threshold
+                        +1.0 = mono Â· 0.0 = stereo Â· âˆ’1.0 = anti-phase (cancels in mono) Â· Amber line = 0.3 danger threshold
                       </p>
                     </div>
 
@@ -375,7 +375,7 @@ export const PhaseCorrelationMeter: React.FC<PhaseCorrelationMeterProps> = ({ bu
                       <div className="rounded-xl border border-red-500/20 bg-red-500/[0.04] p-3">
                         <p className="text-[9px] text-red-400 font-semibold mb-1">Anti-phase detected</p>
                         <p className="text-[8px] text-slate-500 leading-relaxed">
-                          Minimum correlation reached {result.minCorrelation.toFixed(2)} â€some sections have out-of-phase content that will cancel on mono speakers.
+                          Minimum correlation reached {result.minCorrelation.toFixed(2)} â€” some sections have out-of-phase content that will cancel on mono speakers.
                           Check M/S processing, stereo wideners, or doubled tracks with polarity flip.
                         </p>
                       </div>

@@ -352,7 +352,7 @@ export const FirstSongReadyScreen: React.FC<FirstSongReadyScreenProps> = ({
             transition={{ duration: 0.5, delay: 0.4 }}
           >
             <div>
-              <h3 className="text-lg font-bold text-slate-100 mb-4">🎚Professional Mastering Tools</h3>
+              <h3 className="text-lg font-bold text-slate-100 mb-4">Professional Mastering Tools</h3>
               <div className="space-y-6">
                 {/* T3.1: Automation Profile */}
                 <AIProfilePanel

@@ -21,6 +21,8 @@ import { HeavyKnob } from './studio/HeavyKnob';
 
 interface EnhancedControlPanelProps {
     onConfigApply: (config: ProcessingConfig) => void;
+    /** Puts a saved history step back exactly as it sounded. Falls back to onConfigApply when not given. */
+    onHistoryRestore?: (entry: HistoryEntry) => void;
     onPluginChange?: () => void;
     currentConfig: ProcessingConfig;
     eqSettings?: EQSettings;
@@ -31,6 +33,7 @@ interface EnhancedControlPanelProps {
 
 export const EnhancedControlPanel: React.FC<EnhancedControlPanelProps> = ({
     onConfigApply,
+    onHistoryRestore,
     onPluginChange,
     currentConfig,
     eqSettings,
@@ -87,9 +90,9 @@ export const EnhancedControlPanel: React.FC<EnhancedControlPanelProps> = ({
                                 : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
                         }`}
                     >
-                        {tab === 'plugins' && 'üéöÔ∏Plugins'}
+                        {tab === 'plugins' && 'Plugins'}
                         {tab === 'presets' && 'Presets'}
-                        {tab === 'tools' && '‚öôÔ∏Tools'}
+                        {tab === 'tools' && 'Tools'}
                         {tab === 'history' && 'History'}
                     </button>
                 ))}
@@ -177,7 +180,7 @@ export const EnhancedControlPanel: React.FC<EnhancedControlPanelProps> = ({
                 )}
 
                 {/* History Tab */}
-                {activeTab === 'history' && <HistoryPanel onConfigApply={onConfigApply} />}
+                {activeTab === 'history' && <HistoryPanel onRestore={onHistoryRestore ?? ((entry) => onConfigApply(entry.config))} />}
             </div>
         </div>
     );
@@ -427,7 +430,7 @@ const ReferenceMatchPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) 
                             <p className="text-xs font-semibold text-slate-400 mb-2">Recommendations:</p>
                             <ul className="text-xs text-slate-300 space-y-1">
                                 {result.analysis.recommendations.map((rec: string, i: number) => (
-                                    <li key={i}>‚Ä{rec}</li>
+                                    <li key={i}>{rec}</li>
                                 ))}
                             </ul>
                         </div>
@@ -1090,13 +1093,13 @@ const FullStudioPanel: React.FC<{
 };
 
 /* History Panel */
-const HistoryPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => void }> = ({ onConfigApply }) => {
+const HistoryPanel: React.FC<{ onRestore: (entry: HistoryEntry) => void }> = ({ onRestore }) => {
     const [timeline, setTimeline] = useState(historyManager.getTimeline());
 
     const handleUndo = () => {
         const entry = historyManager.undo();
         if (entry) {
-            onConfigApply(entry.config);
+            onRestore(entry);
             setTimeline(historyManager.getTimeline());
         }
     };
@@ -1104,7 +1107,7 @@ const HistoryPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => void
     const handleRedo = () => {
         const entry = historyManager.redo();
         if (entry) {
-            onConfigApply(entry.config);
+            onRestore(entry);
             setTimeline(historyManager.getTimeline());
         }
     };
@@ -1112,7 +1115,7 @@ const HistoryPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => void
     const handleJumpTo = (id: string) => {
         const entry = historyManager.jumpToEntry(id);
         if (entry) {
-            onConfigApply(entry.config);
+            onRestore(entry);
             setTimeline(historyManager.getTimeline());
         }
     };
@@ -1126,7 +1129,7 @@ const HistoryPanel: React.FC<{ onConfigApply: (config: ProcessingConfig) => void
                     disabled={!historyManager.canUndo()}
                     className="flex-1 bg-slate-800 text-white py-2 rounded-lg hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
-                    ‚ÜUndo
+                    ‚Üê Undo
                 </button>
                 <button
                     onClick={handleRedo}

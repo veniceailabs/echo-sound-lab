@@ -251,7 +251,7 @@ export const WaveformTrimmerPanel: React.FC<WaveformTrimmerPanelProps> = ({ buff
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Waveform Trimmer</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Drag IN/OUT handles Âadd fades Âexport trimmed WAV</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Drag IN/OUT handles Â· add fades Â· export trimmed WAV</p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
         </div>
@@ -327,25 +327,25 @@ export const WaveformTrimmerPanel: React.FC<WaveformTrimmerPanelProps> = ({ buff
 
               <button onClick={renderResult}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500/15 to-purple-500/15 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all">
-                â–Render Trim
+                Render Trim
               </button>
 
               <AnimatePresence>
                 {resultUrl && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
-                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">âœTrimmed Â{formatTime(trimDuration)}</p>
+                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">Trimmed Â· {formatTime(trimDuration)}</p>
                     <audio ref={audioRef} src={resultUrl} onEnded={() => setPlaying(false)} />
                     <div className="flex gap-2">
                       <button onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all">
-                        {playing ? 'âPause' : 'â–Preview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button onClick={() => {
                         const a = document.createElement('a');
                         a.href = resultUrl; a.download = `trimmed_${formatTime(inSec).replace(':','m')}s.wav`; a.click();
                       }} className="flex-1 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-cyan-500/20 transition-all">
-                        â†Export WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>

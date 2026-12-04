@@ -36,7 +36,7 @@ export const VariantComparisonPanel: React.FC<VariantComparisonPanelProps> = ({
       transition={{ duration: 0.3 }}
     >
       <div>
-        <h4 className="text-sm font-bold text-slate-100 mb-2">ğŸšï¸Multi-Master Variants</h4>
+        <h4 className="text-sm font-bold text-slate-100 mb-2">ğŸšï¸ Multi-Master Variants</h4>
         <p className="text-xs text-slate-400 mb-4">Generate 3 platform-optimized masters. Choose which fits your needs.</p>
       </div>
 
@@ -110,7 +110,7 @@ export const VariantComparisonPanel: React.FC<VariantComparisonPanelProps> = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
-          ğŸ“Download {variants[selectedVariant].config.type.toUpperCase()} Master
+          Download {variants[selectedVariant].config.type.toUpperCase()} Master
         </motion.button>
       </motion.div>
 
@@ -156,7 +156,7 @@ export const VariantComparisonPanel: React.FC<VariantComparisonPanelProps> = ({
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
       >
-        ğŸ’One upload, three masters. Download whichever matches your release strategy. Streaming? Radio? Album archival? You've got options.
+        One upload, three masters. Download whichever matches your release strategy. Streaming? Radio? Album archival? You've got options.
       </motion.div>
     </motion.div>
   );

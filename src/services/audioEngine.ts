@@ -175,6 +175,7 @@ export class AudioEngine {
   private originalBuffer: AudioBuffer | null = null; // Pristine original for processing & A/B
   private processedBuffer: AudioBuffer | null = null; // Processed version for A/B
   private processedBufferListeners = new Set<(buffer: AudioBuffer | null) => void>();
+  private playbackEndedListeners = new Set<() => void>();
   private snapshotBackup: {
     originalBuffer: AudioBuffer | null;
     processedBuffer: AudioBuffer | null;
@@ -382,7 +383,7 @@ export class AudioEngine {
     this.rawElement.preload = 'auto';
     this.rawElement.onended = () => {
       if (this.isPlaying) {
-        this.resetPlaybackState();
+        this.handlePlaybackEnded();
       }
     };
 
@@ -412,7 +413,7 @@ export class AudioEngine {
     this.rawElement.preload = 'auto';
     this.rawElement.onended = () => {
       if (this.isPlaying) {
-        this.resetPlaybackState();
+        this.handlePlaybackEnded();
       }
     };
     await this.ensureAudioContextRunning();
@@ -507,7 +508,7 @@ export class AudioEngine {
 
     this.source.onended = () => {
       if (this.isPlaying && this.buffer && this.getCurrentTime() >= this.buffer.duration - 0.1) {
-        this.resetPlaybackState();
+        this.handlePlaybackEnded();
       }
     };
   }
@@ -681,6 +682,23 @@ export class AudioEngine {
   onProcessedBufferChange(listener: (buffer: AudioBuffer | null) => void): () => void {
     this.processedBufferListeners.add(listener);
     return () => { this.processedBufferListeners.delete(listener); };
+  }
+
+  /** Tells the page when a song plays through to its end, so the play button doesn't stay on pause. */
+  onPlaybackEnded(listener: () => void): () => void {
+    this.playbackEndedListeners.add(listener);
+    return () => { this.playbackEndedListeners.delete(listener); };
+  }
+
+  private handlePlaybackEnded() {
+    this.resetPlaybackState();
+    for (const listener of this.playbackEndedListeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.warn('[audioEngine] playback-ended listener failed', error);
+      }
+    }
   }
 
   private notifyProcessedBufferChange() {

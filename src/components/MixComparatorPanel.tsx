@@ -219,7 +219,7 @@ export const MixComparatorPanel: React.FC<MixComparatorPanelProps> = ({ initialB
   }) => (
     <div className={`flex-1 rounded-2xl border p-3 space-y-2 ${buf ? 'border-white/[0.08] bg-white/[0.02]' : 'border-dashed border-white/10'}`}>
       <div className="flex items-center justify-between">
-        <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color }}>{slot === 'A' ? '‚óMix A' : '‚óMix B'}</span>
+        <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color }}>{slot === 'A' ? 'Mix A' : 'Mix B'}</span>
         <label className="text-[8px] text-slate-600 border border-white/[0.06] px-2 py-0.5 rounded-lg cursor-pointer hover:text-slate-400 hover:border-white/10 transition-all">
           {buf ? 'Replace' : 'Load file'}
           <input type="file" accept="audio/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) loadFile(f, slot); }} />
@@ -235,7 +235,7 @@ export const MixComparatorPanel: React.FC<MixComparatorPanelProps> = ({ initialB
               className="text-[8px] px-3 py-1 rounded-lg border transition-all font-semibold"
               style={playing === slot ? { background: color + '25', color, borderColor: color + '50' } : { borderColor: 'rgba(255,255,255,0.08)', color: '#64748b' }}
             >
-              {playing === slot ? '‚èPause' : '‚ñPlay'}
+              {playing === slot ? 'Pause' : 'Play'}
             </button>
           </div>
         </>
@@ -310,19 +310,19 @@ export const MixComparatorPanel: React.FC<MixComparatorPanelProps> = ({ initialB
               {/* Verdict */}
               <div className="mt-3 pt-2 border-t border-white/[0.06]">
                 {metricsB.dynamicRange > metricsA.dynamicRange + 1 && (
-                  <p className="text-[8px] text-emerald-400">‚úMix B has more dynamic range ‚Äless compressed, better for mastering.</p>
+                  <p className="text-[8px] text-emerald-400">Mix B has more dynamic range ‚Äî less compressed, better for mastering.</p>
                 )}
                 {metricsB.dynamicRange < metricsA.dynamicRange - 1 && (
-                  <p className="text-[8px] text-amber-400">‚öMix B is more compressed than Mix A. Check crest factor.</p>
+                  <p className="text-[8px] text-amber-400">Mix B is more compressed than Mix A. Check crest factor.</p>
                 )}
                 {Math.abs(metricsB.dynamicRange - metricsA.dynamicRange) <= 1 && (
-                  <p className="text-[8px] text-slate-500">‚ÜDynamic range is similar between A and B.</p>
+                  <p className="text-[8px] text-slate-500">Dynamic range is similar between A and B.</p>
                 )}
                 {metricsB.peak > -0.3 && (
-                  <p className="text-[8px] text-red-400 mt-1">‚öMix B peaks dangerously close to 0 dBFS.</p>
+                  <p className="text-[8px] text-red-400 mt-1">Mix B peaks dangerously close to 0 dBFS.</p>
                 )}
                 {metricsA.peak > -0.3 && (
-                  <p className="text-[8px] text-red-400 mt-1">‚öMix A peaks dangerously close to 0 dBFS.</p>
+                  <p className="text-[8px] text-red-400 mt-1">Mix A peaks dangerously close to 0 dBFS.</p>
                 )}
               </div>
             </motion.div>
@@ -331,7 +331,7 @@ export const MixComparatorPanel: React.FC<MixComparatorPanelProps> = ({ initialB
           {(!bufA || !bufB) && (
             <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3">
               <p className="text-[8px] text-slate-700 leading-relaxed">
-                Load Mix A (your current mix) and Mix B (a reference or alternate version) to compare metrics side-by-side. Level matching normalizes both to -18 LUFS so you hear the true sonic difference ‚Änot just the louder one winning.
+                Load Mix A (your current mix) and Mix B (a reference or alternate version) to compare metrics side-by-side. Level matching normalizes both to -18 LUFS so you hear the true sonic difference ‚Äî not just the louder one winning.
               </p>
             </div>
           )}

@@ -25,7 +25,7 @@ const FORMATS: ExportFormat[] = [
     name: 'WAV 24-bit / 48kHz',
     fileExt: 'wav',
     description: 'Studio master quality. Use this for distribution platforms, sync licensing, and anywhere you want the highest quality.',
-    platforms: 'DistroKid ÂTuneCore ÂCD Baby ÂSpotify submission',
+    platforms: 'DistroKid Â· TuneCore Â· CD Baby Â· Spotify submission',
     bitDepth: 24,
     sampleRate: 48000,
     recommended: true,
@@ -35,7 +35,7 @@ const FORMATS: ExportFormat[] = [
     name: 'WAV 16-bit / 44.1kHz',
     fileExt: 'wav',
     description: 'CD-quality. Still excellent for streaming. Used when a platform specifically asks for 16-bit.',
-    platforms: 'CD pressing ÂiTunes ÂSoundCloud',
+    platforms: 'CD pressing Â· iTunes Â· SoundCloud',
     bitDepth: 16,
     sampleRate: 44100,
     recommended: false,
@@ -44,8 +44,8 @@ const FORMATS: ExportFormat[] = [
     id: 'wav_32_48',
     name: 'WAV 32-bit float / 48kHz',
     fileExt: 'wav',
-    description: 'Maximum dynamic range â€no clipping possible. Best for sending to a mastering engineer who will process it further.',
-    platforms: 'Mastering engineer handoff ÂPro Tools / Logic import',
+    description: 'Maximum dynamic range â€” no clipping possible. Best for sending to a mastering engineer who will process it further.',
+    platforms: 'Mastering engineer handoff Â· Pro Tools / Logic import',
     bitDepth: 32,
     sampleRate: 48000,
     recommended: false,
@@ -55,7 +55,7 @@ const FORMATS: ExportFormat[] = [
     name: 'WAV 24-bit / 96kHz',
     fileExt: 'wav',
     description: 'Hi-res audio. Double the sample rate catches more detail. Larger file size.',
-    platforms: 'Tidal Hi-Fi ÂQobuz ÂApple Music Lossless (via distribution)',
+    platforms: 'Tidal Hi-Fi Â· Qobuz Â· Apple Music Lossless (via distribution)',
     bitDepth: 24,
     sampleRate: 96000,
     recommended: false,
@@ -85,7 +85,7 @@ const PLATFORM_PRESETS = [
     name: 'Mastering Engineer',
     icon: 'ðŸŽš',
     formatId: 'wav_32_48',
-    note: 'Send 32-bit float â€preserves full headroom.',
+    note: 'Send 32-bit float â€” preserves full headroom.',
   },
   {
     name: 'TuneCore / DistroKid',
@@ -254,7 +254,7 @@ function FormatCard({
             disabled={exporting}
             className="w-full py-2 rounded-lg bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-[10px] font-bold uppercase tracking-widest hover:bg-cyan-500/30 transition-all disabled:opacity-40"
           >
-            {exporting ? 'Encodingâ€¦' : `â†Export ${fmt.name}`}
+            {exporting ? 'Encodingâ€¦' : `Export ${fmt.name}`}
           </button>
         </motion.div>
       )}
@@ -316,7 +316,7 @@ export const SmartExportPanel: React.FC<SmartExportPanelProps> = ({ buffer, trac
           <div>
             <h2 className="text-sm font-bold text-white">Smart Export</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Choose the right format for your destination â€explained in plain English
+              Choose the right format for your destination â€” explained in plain English
             </p>
           </div>
           <button
@@ -346,7 +346,7 @@ export const SmartExportPanel: React.FC<SmartExportPanelProps> = ({ buffer, trac
                     <span className="text-emerald-400 text-lg">âœ“</span>
                     <div>
                       <p className="text-[11px] font-semibold text-emerald-300">File saved!</p>
-                      <p className="text-[10px] text-emerald-600">{exported} â€check your Downloads folder</p>
+                      <p className="text-[10px] text-emerald-600">{exported} â€” check your Downloads folder</p>
                     </div>
                   </motion.div>
                 )}
@@ -392,7 +392,7 @@ export const SmartExportPanel: React.FC<SmartExportPanelProps> = ({ buffer, trac
               {/* Info callout */}
               <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3">
                 <p className="text-[9px] text-slate-700 leading-relaxed">
-                  <span className="text-slate-500">Note:</span> This encodes directly in your browser â€no data leaves your device.
+                  <span className="text-slate-500">Note:</span> This encodes directly in your browser â€” no data leaves your device.
                   All exports are lossless WAV files. "FLAC" and "MP3" are handled by your distribution platform after upload.
                   For MP3 specifically, upload the WAV to your distributor and they convert it correctly with proper metadata.
                 </p>

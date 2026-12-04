@@ -97,6 +97,8 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
       <button
         onClick={onTogglePlayback}
         className="relative w-14 h-14 flex items-center justify-center group"
+        aria-label={isPlaying ? 'Pause' : 'Play'}
+        title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
       >
         {/* Halo Ring - Blinks when playing */}
         <div className={`absolute inset-0 rounded-full border border-[#FB923C]/30 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3),inset_0_-1px_1px_rgba(255,255,255,0.08)] transition-all duration-500 ${

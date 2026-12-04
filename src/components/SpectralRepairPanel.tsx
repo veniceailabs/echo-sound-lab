@@ -34,7 +34,7 @@ const CANVAS_H = 240;
 const FFT_SIZE = 2048;
 
 const QUICK_TARGETS = [
-  { label: '60Hz Hum', freq: 60, desc: 'US power line hum â€very common in home recordings' },
+  { label: '60Hz Hum', freq: 60, desc: 'US power line hum â€” very common in home recordings' },
   { label: '50Hz Hum', freq: 50, desc: 'EU/UK power line hum' },
   { label: '120Hz Harmonic', freq: 120, desc: 'Second harmonic of 60Hz hum' },
   { label: '200Hz Rumble', freq: 200, desc: 'Low-frequency rumble from HVAC or traffic' },
@@ -353,7 +353,7 @@ export const SpectralRepairPanel: React.FC<SpectralRepairPanelProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <p className="text-[9px] text-slate-600 uppercase tracking-widest">
-                    Spectrogram â€drag to select region to repair
+                    Spectrogram â€” drag to select region to repair
                   </p>
                   <div className="flex items-center gap-2">
                     <span className="text-[9px] text-slate-600">Cut depth:</span>
@@ -397,7 +397,7 @@ export const SpectralRepairPanel: React.FC<SpectralRepairPanelProps> = ({
                 </div>
 
                 <p className="text-[9px] text-slate-700">
-                  High frequencies at top, low at bottom. Time runs left â†right. Bright areas = loud frequencies.
+                  High frequencies at top, low at bottom. Time runs left â†’ right. Bright areas = loud frequencies.
                 </p>
               </div>
 
@@ -441,12 +441,12 @@ export const SpectralRepairPanel: React.FC<SpectralRepairPanelProps> = ({
                 }`}
               >
                 {processing
-                  ? 'âšApplying notch filtersâ€¦'
+                  ? 'Applying notch filtersâ€¦'
                   : rendered
-                  ? 'âœApplied â€paint more regions or close'
+                  ? 'Applied â€” paint more regions or close'
                   : regions.length === 0
                   ? 'Select regions on the spectrogram first'
-                  : `ðŸ”Apply ${regions.length} repair${regions.length !== 1 ? 's' : ''}`}
+                  : `Apply ${regions.length} repair${regions.length !== 1 ? 's' : ''}`}
               </motion.button>
             </>
           )}

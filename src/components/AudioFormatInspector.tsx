@@ -135,7 +135,7 @@ export const AudioFormatInspector: React.FC<AudioFormatInspectorProps> = ({
           <div>
             <h2 className="text-sm font-bold text-white">Audio Inspector</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              {fileName ?? 'Loaded audio'} Âtechnical metadata
+              {fileName ?? 'Loaded audio'} Â· technical metadata
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -165,13 +165,13 @@ export const AudioFormatInspector: React.FC<AudioFormatInspectorProps> = ({
                 <Row
                   label="DC offset (L)"
                   value={meta.dcOffset.L.toFixed(5)}
-                  sub={Math.abs(meta.dcOffset.L) > 0.001 ? 'âšHigh DC â€apply DC filter' : 'OK'}
+                  sub={Math.abs(meta.dcOffset.L) > 0.001 ? 'High DC â€” apply DC filter' : 'OK'}
                 />
                 {meta.channels > 1 && (
                   <Row
                     label="DC offset (R)"
                     value={meta.dcOffset.R.toFixed(5)}
-                    sub={Math.abs(meta.dcOffset.R) > 0.001 ? 'âšHigh DC' : 'OK'}
+                    sub={Math.abs(meta.dcOffset.R) > 0.001 ? 'High DC' : 'OK'}
                   />
                 )}
                 <Row
@@ -198,22 +198,22 @@ export const AudioFormatInspector: React.FC<AudioFormatInspectorProps> = ({
               <div className="space-y-1.5">
                 {meta.truePeakDb > -0.3 && (
                   <div className="rounded-xl border border-red-500/20 bg-red-500/[0.04] p-3">
-                    <p className="text-[9px] text-red-300">âšTrue peak is {meta.truePeakDb.toFixed(1)} dBFS â€dangerously close to 0. Apply gain reduction before mastering.</p>
+                    <p className="text-[9px] text-red-300">True peak is {meta.truePeakDb.toFixed(1)} dBFS â€” dangerously close to 0. Apply gain reduction before mastering.</p>
                   </div>
                 )}
                 {Math.abs(meta.dcOffset.L) > 0.001 && (
                   <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3">
-                    <p className="text-[9px] text-amber-300">âšDC offset detected. Apply a DC filter (high-pass at 10 Hz) to remove it before mastering.</p>
+                    <p className="text-[9px] text-amber-300">DC offset detected. Apply a DC filter (high-pass at 10 Hz) to remove it before mastering.</p>
                   </div>
                 )}
                 {meta.crestFactor < 6 && (
                   <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3">
-                    <p className="text-[9px] text-amber-300">âšLow crest factor ({meta.crestFactor.toFixed(1)} dB) â€mix is heavily compressed. Dynamic range may be too restricted for mastering.</p>
+                    <p className="text-[9px] text-amber-300">Low crest factor ({meta.crestFactor.toFixed(1)} dB) â€” mix is heavily compressed. Dynamic range may be too restricted for mastering.</p>
                   </div>
                 )}
                 {meta.truePeakDb <= -6 && meta.crestFactor >= 8 && (
                   <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3">
-                    <p className="text-[9px] text-emerald-300">âœAudio looks healthy â€good headroom and dynamic range for mastering.</p>
+                    <p className="text-[9px] text-emerald-300">Audio looks healthy â€” good headroom and dynamic range for mastering.</p>
                   </div>
                 )}
               </div>

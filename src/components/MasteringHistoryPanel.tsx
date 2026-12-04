@@ -65,8 +65,8 @@ function RunCard({ run, onNoteChange }: { key?: React.Key; run: MasteringRun; on
             {formatRunSummary(run)}
           </p>
           <p className="text-[8px] text-slate-600 mt-0.5">
-            {run.platform} Â{run.genre} Âintensity {(run.intensity * 100).toFixed(0)}%
-            {run.transparent ? ' Âtransparent' : ''}
+            {run.platform} Â· {run.genre} Â· intensity {(run.intensity * 100).toFixed(0)}%
+            {run.transparent ? ' transparent' : ''}
           </p>
         </div>
 
@@ -204,7 +204,7 @@ export const MasteringHistoryPanel: React.FC<MasteringHistoryPanelProps> = ({ on
           <div>
             <h2 className="text-sm font-bold text-white">Mastering History</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              {history.length} run{history.length !== 1 ? 's' : ''} stored Âlast 20 sessions
+              {history.length} run{history.length !== 1 ? 's' : ''} stored Â· last 20 sessions
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export const MasteringHistoryPanel: React.FC<MasteringHistoryPanelProps> = ({ on
               <p className="text-slate-600 text-2xl">ðŸ“‹</p>
               <p className="text-[11px] text-slate-500">No mastering runs yet.</p>
               <p className="text-[9px] text-slate-700">
-                Run the AI master engine â€your sessions will appear here automatically.
+                Run the AI master engine â€” your sessions will appear here automatically.
               </p>
             </div>
           ) : (

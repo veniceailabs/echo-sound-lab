@@ -32,7 +32,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'input',
     name: 'Input',
     shortName: 'IN',
-    description: 'Raw mix from your session â€unprocessed audio entering the chain',
+    description: 'Raw mix from your session â€” unprocessed audio entering the chain',
     color: '#6b7280',
     bgColor: 'rgba(107,114,128,0.1)',
     icon: 'â–¶',
@@ -42,7 +42,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'eq',
     name: 'Linear-Phase EQ',
     shortName: 'EQ',
-    description: 'Zero-phase-shift EQ â€boosts or cuts frequencies without smearing transients',
+    description: 'Zero-phase-shift EQ â€” boosts or cuts frequencies without smearing transients',
     color: '#22d3ee',
     bgColor: 'rgba(34,211,238,0.1)',
     icon: 'â‰‹',
@@ -53,7 +53,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'multiband',
     name: '5-Band Multiband',
     shortName: 'MB',
-    description: 'Splits audio into 5 bands and compresses each independently â€controls sub, bass, mids, highs separately',
+    description: 'Splits audio into 5 bands and compresses each independently â€” controls sub, bass, mids, highs separately',
     color: '#a855f7',
     bgColor: 'rgba(168,85,247,0.1)',
     icon: 'â‰¡',
@@ -75,7 +75,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'saturation',
     name: 'Analog Warmth',
     shortName: 'SAT',
-    description: 'Adds harmonic distortion that mimics tape and tube gear â€makes digital audio feel warmer and more alive',
+    description: 'Adds harmonic distortion that mimics tape and tube gear â€” makes digital audio feel warmer and more alive',
     color: '#f97316',
     bgColor: 'rgba(249,115,22,0.1)',
     icon: 'â—‰',
@@ -86,7 +86,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'limiter',
     name: 'Transparent Limiter',
     shortName: 'LIM',
-    description: 'Final brick-wall ceiling â€catches any peaks above the target loudness without squashing the mix',
+    description: 'Final brick-wall ceiling â€” catches any peaks above the target loudness without squashing the mix',
     color: '#10b981',
     bgColor: 'rgba(16,185,129,0.1)',
     icon: 'â–Œ',
@@ -97,7 +97,7 @@ const DEFAULT_STAGES: ChainStage[] = [
     id: 'output',
     name: 'Output',
     shortName: 'OUT',
-    description: 'Final mastered audio â€stream-ready, loudness-normalized, true-peak limited',
+    description: 'Final mastered audio â€” stream-ready, loudness-normalized, true-peak limited',
     color: '#22d3ee',
     bgColor: 'rgba(34,211,238,0.15)',
     icon: 'â–¶â–¶',
@@ -188,7 +188,7 @@ export const MasteringChainDiagram: React.FC<MasteringChainDiagramProps> = ({
             transition={{ repeat: Infinity, duration: 0.8 }}
             className="text-[9px] text-cyan-400"
           >
-            â—Processing
+            Processing
           </motion.span>
         )}
       </div>

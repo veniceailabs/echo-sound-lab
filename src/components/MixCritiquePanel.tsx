@@ -159,7 +159,7 @@ export const MixCritiquePanel: React.FC<MixCritiquePanelProps> = ({ buffer, onCl
           <div>
             <h2 className="text-sm font-bold text-white">AI Mix Critique</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Scans your mix for issues before mastering â€frequency, dynamics, stereo, clipping
+              Scans your mix for issues before mastering â€” frequency, dynamics, stereo, clipping
             </p>
           </div>
           <button
@@ -181,12 +181,12 @@ export const MixCritiquePanel: React.FC<MixCritiquePanelProps> = ({ buffer, onCl
                 <p className="text-sm font-semibold text-white">Ready to scan your mix</p>
                 <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed max-w-xs mx-auto">
                   I'll analyse frequency balance, dynamics, clipping, stereo width, and
-                  phase coherence â€and tell you exactly what to fix before mastering.
+                  phase coherence â€” and tell you exactly what to fix before mastering.
                 </p>
               </div>
               {!buffer && (
                 <p className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-                  Load a track first â€I need audio to analyse.
+                  Load a track first â€” I need audio to analyse.
                 </p>
               )}
               <button
@@ -252,7 +252,7 @@ export const MixCritiquePanel: React.FC<MixCritiquePanelProps> = ({ buffer, onCl
               {result.issues.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-[9px] text-slate-600 uppercase tracking-widest">
-                    {result.issues.length} issue{result.issues.length !== 1 ? 's' : ''} found â€tap each to expand
+                    {result.issues.length} issue{result.issues.length !== 1 ? 's' : ''} found â€” tap each to expand
                   </p>
                   {result.issues.map((issue, i) => (
                     <IssueCard key={i} issue={issue} index={i} />

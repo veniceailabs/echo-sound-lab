@@ -190,11 +190,11 @@ export const BlindAbTestPanel: React.FC<BlindAbTestPanelProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Blind A/B Test</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Randomized â€you don't know which is which until the reveal</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Randomized â€” you don't know which is which until the reveal</p>
           </div>
           <div className="flex gap-2">
             {done && revealed && (
-              <button onClick={exportResults} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">â†Results</button>
+              <button onClick={exportResults} className="text-[9px] text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded-lg hover:bg-cyan-500/10 transition-all">Results</button>
             )}
             <button onClick={() => { stopPlayback(); onClose(); }} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
           </div>
@@ -235,7 +235,7 @@ export const BlindAbTestPanel: React.FC<BlindAbTestPanelProps> = ({
                     >
                       <p className="text-4xl font-black text-white mb-1">{slot}</p>
                       <p className="text-[9px] text-slate-600 uppercase tracking-widest">
-                        {playing === slot ? 'â–Playingâ€¦' : 'Press to listen'}
+                        {playing === slot ? 'Playingâ€¦' : 'Press to listen'}
                       </p>
                     </button>
                     <button
@@ -249,7 +249,7 @@ export const BlindAbTestPanel: React.FC<BlindAbTestPanelProps> = ({
               </div>
 
               <p className="text-[8px] text-slate-700 text-center">
-                Keyboard: <kbd className="bg-white/[0.06] px-1 rounded">A</kbd> / <kbd className="bg-white/[0.06] px-1 rounded">B</kbd> to listen Â<kbd className="bg-white/[0.06] px-1 rounded">1</kbd> / <kbd className="bg-white/[0.06] px-1 rounded">2</kbd> to pick
+                Keyboard: <kbd className="bg-white/[0.06] px-1 rounded">A</kbd> / <kbd className="bg-white/[0.06] px-1 rounded">B</kbd> to listen Â· <kbd className="bg-white/[0.06] px-1 rounded">1</kbd> / <kbd className="bg-white/[0.06] px-1 rounded">2</kbd> to pick
               </p>
             </>
           )}
@@ -274,7 +274,7 @@ export const BlindAbTestPanel: React.FC<BlindAbTestPanelProps> = ({
               {/* Winner */}
               <div className={`rounded-2xl border p-5 text-center ${masteredWins >= originalWins ? 'border-cyan-500/30 bg-cyan-500/[0.06]' : 'border-slate-500/30 bg-white/[0.03]'}`}>
                 <p className="text-[9px] uppercase tracking-widest mb-2" style={{ color: masteredWins >= originalWins ? '#22d3ee' : '#94a3b8' }}>
-                  {masteredWins >= originalWins ? 'ðŸYou preferred the master' : 'ðŸŽYou preferred the original'}
+                  {masteredWins >= originalWins ? 'You preferred the master' : 'You preferred the original'}
                 </p>
                 <p className="text-3xl font-black text-white">
                   {masteredWins >= originalWins ? masteredWinPct : 100 - masteredWinPct}%
@@ -294,7 +294,7 @@ export const BlindAbTestPanel: React.FC<BlindAbTestPanelProps> = ({
                         <span className="text-[7px] text-slate-700">
                           {r.aIsVersion === 'original' ? `A=${labelA}, B=${labelB}` : `A=${labelB}, B=${labelA}`}
                         </span>
-                        <span className="text-[7px] font-mono text-slate-500">â†picked {r.userPick}</span>
+                        <span className="text-[7px] font-mono text-slate-500">picked {r.userPick}</span>
                       </div>
                       <span className="text-[8px] font-semibold" style={{ color: pickedOriginal ? '#94a3b8' : '#22d3ee' }}>
                         {pickedOriginal ? labelA : labelB}

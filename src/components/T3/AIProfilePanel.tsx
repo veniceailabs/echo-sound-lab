@@ -38,7 +38,7 @@ export const AIProfilePanel: React.FC<AIProfilePanelProps> = ({
       transition={{ duration: 0.3 }}
     >
       <div>
-        <h4 className="text-sm font-bold text-slate-100 mb-2">ðŸ§AI Learning Profile</h4>
+        <h4 className="text-sm font-bold text-slate-100 mb-2">AI Learning Profile</h4>
         <p className="text-xs text-slate-400 mb-4">
           Tag this mastering to teach ESL your style. AI gets better with each track.
         </p>
@@ -51,10 +51,10 @@ export const AIProfilePanel: React.FC<AIProfilePanelProps> = ({
             <p className="text-xs font-semibold text-blue-300">
               Profile Strength:{' '}
               {strength === 'weak'
-                ? 'ðŸŒLearning'
+                ? 'Learning'
                 : strength === 'learning'
-                  ? 'ðŸŒGrowing'
-                  : 'ðŸŒStrong'}
+                  ? 'Growing'
+                  : 'Strong'}
             </p>
             <span className="text-xs text-blue-400 font-mono">{profile.tags.length} tagged</span>
           </div>
@@ -128,7 +128,7 @@ export const AIProfilePanel: React.FC<AIProfilePanelProps> = ({
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
       >
-        ðŸ’Tag 3+ tracks with the same character to unlock AI auto-suggestions on future uploads.
+        Tag 3+ tracks with the same character to unlock AI auto-suggestions on future uploads.
       </motion.div>
     </motion.div>
   );

@@ -29,7 +29,7 @@ interface SettingsPanelProps {
 }
 
 const modeDescriptions: Record<EngineMode, { title: string; subtitle: string }> = {
-  FRIENDLY: { title: 'Friendly mode', subtitle: 'Simplified sliders and guided guidance' },
+  FRIENDLY: { title: 'Friendly mode', subtitle: 'Simplified sliders and step-by-step guidance' },
   ADVANCED: { title: 'Advanced mode', subtitle: 'Full plugin rack, EQ, and meters' },
 };
 
@@ -204,7 +204,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 bg-black/70 backdrop-blur-[28px] z-50 flex ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'}`}
+      className={`fixed inset-0 bg-black/70 backdrop-blur-[28px] z-[120] flex ${isPhone ? 'items-stretch justify-stretch p-0' : 'items-center justify-center p-4'}`}
     >
       <div
         className={`bg-slate-950/70 backdrop-blur-3xl border border-white/12 shadow-[0_30px_80px_rgba(0,0,0,0.55)] w-full overflow-hidden flex flex-col ${
@@ -216,7 +216,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <p className="text-xs uppercase tracking-[0.3em] text-slate-500 mb-1">Settings</p>
             <h2 className="text-2xl font-bold text-white">Studio Controls</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} aria-label="Close settings" title="Close settings" className="text-slate-400 hover:text-white transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>

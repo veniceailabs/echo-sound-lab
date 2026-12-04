@@ -256,7 +256,7 @@ export const MultiTrackMeterPanel: React.FC<MultiTrackMeterPanelProps> = ({ trac
           <div>
             <h2 className="text-sm font-bold text-white">Multi-Track Meters</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              True peak ÂRMS Âdynamic range ÂL/R balance for every track
+              True peak Â· RMS Â· dynamic range Â· L/R balance for every track
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -285,14 +285,14 @@ export const MultiTrackMeterPanel: React.FC<MultiTrackMeterPanelProps> = ({ trac
                 <div className={`rounded-xl border p-3 ${clippedCount > 0 ? 'border-red-500/25 bg-red-500/[0.04]' : 'border-amber-500/20 bg-amber-500/[0.03]'}`}>
                   <p className={`text-[10px] font-bold ${clippedCount > 0 ? 'text-red-300' : 'text-amber-300'}`}>
                     {clippedCount > 0
-                      ? `âš${clippedCount} track${clippedCount > 1 ? 's are' : ' is'} clipping â€reduce gain before mastering`
-                      : `${hotCount} track${hotCount > 1 ? 's are' : ' is'} running hot â€consider -3 to -6 dB headroom`}
+                      ? `${clippedCount} track${clippedCount > 1 ? 's are' : ' is'} clipping â€” reduce gain before mastering`
+                      : `${hotCount} track${hotCount > 1 ? 's are' : ' is'} running hot â€” consider -3 to -6 dB headroom`}
                   </p>
                 </div>
               )}
               {clippedCount === 0 && hotCount === 0 && (
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.03] p-3">
-                  <p className="text-[10px] font-bold text-emerald-300">âœAll tracks within safe level range</p>
+                  <p className="text-[10px] font-bold text-emerald-300">All tracks within safe level range</p>
                 </div>
               )}
 
@@ -319,7 +319,7 @@ export const MultiTrackMeterPanel: React.FC<MultiTrackMeterPanelProps> = ({ trac
                 onClick={runAnalysis}
                 className="w-full py-3 rounded-xl border border-white/[0.06] bg-white/[0.02] text-[10px] text-slate-500 hover:text-slate-300 hover:border-white/10 transition-all uppercase tracking-widest"
               >
-                â†Re-measure
+                Re-measure
               </button>
             </>
           )}

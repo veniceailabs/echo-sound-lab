@@ -548,7 +548,7 @@ export const MidiSynth: React.FC<Props> = ({ captureDestination, onNoteEvent, on
         {renderPiano()}
         <div className="mt-2 flex items-center justify-between px-1">
           <p className="text-[9px] text-slate-700">
-            {midiDevices.length > 0 ? 'MIDI keyboard connected' : 'QWERTY: A-S-D-F-G-H-J = C4-B4 ÂW-E-T-Y-U = sharps ÂZ-X-C-V-B-N-M = C3-B3'}
+            {midiDevices.length > 0 ? 'MIDI keyboard connected' : 'QWERTY: A-S-D-F-G-H-J = C4-B4 Â· W-E-T-Y-U = sharps Â· Z-X-C-V-B-N-M = C3-B3'}
           </p>
           <span className="text-[9px] text-slate-600">
             {activeNotes.size > 0 ? `${activeNotes.size} note${activeNotes.size !== 1 ? 's' : ''} active` : 'â€”'}

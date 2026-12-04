@@ -204,7 +204,7 @@ export const LufsTimelinePanel: React.FC<LufsTimelinePanelProps> = ({ buffer, on
           <div>
             <h2 className="text-sm font-bold text-white">LUFS Timeline</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Short-term loudness over time Âclick to seek
+              Short-term loudness over time Â· click to seek
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -303,7 +303,7 @@ export const LufsTimelinePanel: React.FC<LufsTimelinePanelProps> = ({ buffer, on
               {/* Legend */}
               <div className="flex items-center gap-4 flex-wrap">
                 {[
-                  { color: '#10b981', label: `â‰${target.lufs} LU (target)` },
+                  { color: '#10b981', label: `${target.lufs} LU (target)` },
                   { color: '#f59e0b', label: `${target.lufs + 2} LU (hot)` },
                   { color: '#ef4444', label: `> ${target.lufs + 2} LU (over)` },
                 ].map(s => (

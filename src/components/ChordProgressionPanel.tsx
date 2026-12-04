@@ -122,7 +122,7 @@ function ChordCard({ event, isLast }: { event: ChordEvent; isLast: boolean }) {
             className="absolute z-10 mt-1 rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-[9px] text-slate-400 shadow-xl whitespace-nowrap"
             style={{ top: '100%' }}
           >
-            At {timeSec}s Â{(event.confidence * 100).toFixed(0)}% confident
+            At {timeSec}s Â· {(event.confidence * 100).toFixed(0)}% confident
           </motion.div>
         )}
       </AnimatePresence>
@@ -217,7 +217,7 @@ export const ChordProgressionPanel: React.FC<ChordProgressionPanelProps> = ({ bu
           <div>
             <h2 className="text-sm font-bold text-white">Chord Progression</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Detects chords across the track â€major, minor, 7th, sus, dim, aug, and more
+              Detects chords across the track â€” major, minor, 7th, sus, dim, aug, and more
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -277,11 +277,11 @@ export const ChordProgressionPanel: React.FC<ChordProgressionPanelProps> = ({ bu
                             : 'border-white/[0.06] text-slate-600 hover:text-slate-300'
                         }`}
                       >
-                        {copied ? 'âœCopied' : 'Copy'}
+                        {copied ? 'Copied' : 'Copy'}
                       </button>
                     </div>
                     <p className="text-lg font-bold text-white leading-relaxed tracking-wide">
-                      {uniqueChords.join(' â†')}
+                      {uniqueChords.join(' â†’ ')}
                     </p>
                     <TimelineBar events={events} totalDuration={buffer!.duration} />
                   </div>
@@ -303,7 +303,7 @@ export const ChordProgressionPanel: React.FC<ChordProgressionPanelProps> = ({ bu
                   {/* Chord cards */}
                   <div className="space-y-2">
                     <p className="text-[9px] text-slate-600 uppercase tracking-widest">
-                      Chord timeline â€{events.length} events
+                      Chord timeline â€” {events.length} events
                     </p>
                     <div className="relative overflow-x-auto pb-2">
                       <div className="flex gap-3 min-w-max">

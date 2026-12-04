@@ -36,7 +36,7 @@ const SECTIONS: CheckSection[] = [
     color: '#22d3ee',
     items: [
       { id: 'gs1', text: 'Mix peaks at -6 dBFS or lower', detail: 'Leave 6 dB of headroom for mastering limiters to work without distortion.', tool: 'Gain Staging Advisor' },
-      { id: 'gs2', text: 'No clipping on any individual track', detail: 'Every track should show green on the meters â€no red anywhere.', tool: 'Multi-Track Meters' },
+      { id: 'gs2', text: 'No clipping on any individual track', detail: 'Every track should show green on the meters â€” no red anywhere.', tool: 'Multi-Track Meters' },
       { id: 'gs3', text: 'Bus channel levels feel balanced', detail: 'Drums, bass, instruments, and vocals should each sit at a consistent relative level.', tool: 'Gain Staging Advisor' },
       { id: 'gs4', text: 'Sum channel (mix bus) not over -6 dBFS', detail: 'The combined output of all tracks should leave headroom for mastering.', tool: 'Multi-Track Meters' },
     ],
@@ -78,7 +78,7 @@ const SECTIONS: CheckSection[] = [
     emoji: 'ðŸ”§',
     color: '#ef4444',
     items: [
-      { id: 'tech1', text: 'No audible noise floor or hum', detail: 'Listen at low volume with no music â€silence should be silent.', tool: 'Spectral Repair' },
+      { id: 'tech1', text: 'No audible noise floor or hum', detail: 'Listen at low volume with no music â€” silence should be silent.', tool: 'Spectral Repair' },
       { id: 'tech2', text: 'No digital distortion or artifacts', detail: 'Listen for clicks, pops, digital clipping (harsh buzzing). Fix before mastering.', tool: 'Mix Critique' },
       { id: 'tech3', text: 'All edits are seamless (no pops/clicks)', detail: 'Crossfade all cut points. Even a 1-sample gap causes an audible click.', tool: 'Spectral Repair' },
       { id: 'tech4', text: 'Fade in/out applied if needed', detail: 'The track should start and end cleanly, not abruptly.', tool: 'Waveform Trimmer' },
@@ -157,7 +157,7 @@ export const MixChecklistPanel: React.FC<MixChecklistPanelProps> = ({ onClose })
           <div>
             <h2 className="text-sm font-bold text-white">Pre-Mastering Checklist</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              {checkedCount}/{totalItems} items checked Â{(progress * 100).toFixed(0)}% complete
+              {checkedCount}/{totalItems} items checked Â· {(progress * 100).toFixed(0)}% complete
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -203,7 +203,7 @@ export const MixChecklistPanel: React.FC<MixChecklistPanelProps> = ({ onClose })
                   <div className="flex items-center gap-2">
                     <span>{section.emoji}</span>
                     <p className="text-[10px] font-bold text-slate-300">{section.title}</p>
-                    {sectionComplete && <span className="text-[8px] text-emerald-400">âœdone</span>}
+                    {sectionComplete && <span className="text-[8px] text-emerald-400">done</span>}
                   </div>
                   <p className="text-[8px] text-slate-600">{sectionChecked}/{section.items.length}</p>
                 </div>
@@ -251,7 +251,7 @@ export const MixChecklistPanel: React.FC<MixChecklistPanelProps> = ({ onClose })
                                 <p className="text-[8px] text-slate-500 leading-relaxed mt-1">{item.detail}</p>
                                 {item.tool && (
                                   <p className="text-[7px] mt-1" style={{ color: section.color }}>
-                                    â†Use: {item.tool}
+                                    Use: {item.tool}
                                   </p>
                                 )}
                               </motion.div>

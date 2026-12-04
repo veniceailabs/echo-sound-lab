@@ -71,7 +71,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
   };
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-[120] bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
       <div className="bg-slate-900 p-6 rounded-none sm:rounded-2xl w-full h-[100dvh] sm:h-auto max-w-none sm:max-w-md border border-slate-800 shadow-xl overflow-y-auto pt-[calc(18px+var(--esl-safe-top))] sm:pt-6 pb-[calc(18px+var(--esl-safe-bottom))] sm:pb-6">
         {status === 'sent' ? (
             <div className="text-center"><h3 className="text-xl font-bold text-slate-200">Sent!</h3><button onClick={onClose} className="mt-4 px-4 py-2 bg-slate-700 rounded">Close</button></div>
@@ -117,7 +117,7 @@ export const SystemCheckPasscodeModal: React.FC<any> = ({ open, onClose, onSubmi
 };
 
 export const RevisionLogModal: React.FC<{ revisionLog: RevisionLog; onRevert: (entry: RevisionEntry) => Promise<void>; onClose: () => void }> = ({ revisionLog, onRevert, onClose }) => (
-    <div className="fixed inset-0 z-50 bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-[120] bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
         <div className="bg-slate-900 p-6 rounded-none sm:rounded-2xl w-full h-[100dvh] sm:h-auto max-w-none sm:max-w-xl border border-slate-800 overflow-y-auto pt-[calc(18px+var(--esl-safe-top))] sm:pt-6 pb-[calc(18px+var(--esl-safe-bottom))] sm:pb-6 sm:max-h-[80vh]">
             <h3 className="text-xl font-bold text-slate-300 mb-4">Revision History</h3>
             {revisionLog.slice().reverse().map(entry => (
@@ -135,7 +135,7 @@ export const RevisionLogModal: React.FC<{ revisionLog: RevisionLog; onRevert: (e
 export const EchoReportConfirmationModal: React.FC<any> = ({ isOpen, onConfirm, onCancel, isProcessing }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-[120] bg-slate-900/90 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
             <div className="bg-slate-900 p-6 rounded-none sm:rounded-2xl w-full h-[100dvh] sm:h-auto max-w-none sm:max-w-sm border border-slate-800 text-center overflow-y-auto pt-[calc(18px+var(--esl-safe-top))] sm:pt-6 pb-[calc(18px+var(--esl-safe-bottom))] sm:pb-6">
                 <h3 className="text-xl font-bold text-slate-300 mb-2">Generate Report?</h3>
                 <div className="flex gap-4 mt-6">

@@ -56,7 +56,7 @@ const genreDisplayName: Record<string, string> = {
 const compressionStrategyExplain: Record<string, string> = {
   single_stage: 'A single compressor with moderate ratio controls dynamics cleanly without pumping.',
   two_stage: 'A two-stage serial chain: gentle glue compression first, then peak control. The standard for polished pop and hip-hop.',
-  parallel: 'New York parallel compression blends an aggressively compressed signal with the dry signal �preserves transient attack while thickening sustain.',
+  parallel: 'New York parallel compression blends an aggressively compressed signal with the dry signal — preserves transient attack while thickening sustain.',
   hybrid: 'A hybrid chain combines serial compression with a parallel saturation layer for analog warmth at high gain reduction levels.',
 };
 
@@ -139,11 +139,11 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
 
   const copyText = () => {
     const lines: string[] = [
-      `ECHO SOUND LAB �MIX INTELLIGENCE REPORT`,
+      `ECHO SOUND LAB — MIX INTELLIGENCE REPORT`,
       `Generated: ${(processedAt ?? new Date()).toLocaleString()}`,
       `File: ${fileName ?? 'Unknown'}`,
       ``,
-      `─�DETECTION ──────────────────────────────`,
+      `──DETECTION ──────────────────────────────`,
       `Genre: ${genre ? (genreDisplayName[genre] ?? genre) : '—'}${genreConfidence ? ` (${Math.round(genreConfidence * 100)}% confidence)` : ''}`,
       `BPM: ${bpm?.toFixed(0) ?? '—'}`,
       `Spectral Centroid: ${spectralCentroid ? fmtHz(spectralCentroid) : '—'}`,
@@ -152,7 +152,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
 
     if (profile) {
       lines.push(
-        `─�VOCAL PROFILE ──────────────────────────`,
+        `──VOCAL PROFILE ──────────────────────────`,
         `Voice Type: ${profile.voiceType} (${Math.round(profile.voiceTypeConfidence * 100)}% conf)`,
         `Fundamental Range: ${Math.round(profile.fundamentalRange.minHz)}–${Math.round(profile.fundamentalRange.maxHz)} Hz`,
         `Dynamic Range: ${profile.dynamicRangeDb.toFixed(1)} dB`,
@@ -164,7 +164,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
 
     if (compression) {
       lines.push(
-        `─�COMPRESSION CHAIN ──────────────────────`,
+        `──COMPRESSION CHAIN ──────────────────────`,
         `Strategy: ${compression.strategy}`,
         `Rationale: ${compression.rationale}`,
         ``,
@@ -172,7 +172,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
     }
 
     lines.push(
-      `─�MASTERING RESULT ───────────────────────`,
+      `──MASTERING RESULT ───────────────────────`,
       `Grade: ${gradeLabel ?? '—'}`,
       `Engine: ${engine === 'python' ? 'Python AI (server)' : 'Browser DSP'}`,
       `Original LUFS: ${fmtLufs(originalLufs)}`,
@@ -210,12 +210,12 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
                     ? 'bg-emerald-500/20 text-emerald-300'
                     : 'bg-white/10 text-white/50'
                 }`}>
-                  {engine === 'python' ? '�Python AI' : '�Browser DSP'}
+                  {engine === 'python' ? 'Python AI' : 'Browser DSP'}
                 </span>
               )}
             </div>
             <p className="text-[10px] text-white/30 mt-0.5">
-              {fileName ?? 'Unknown file'} �{(processedAt ?? new Date()).toLocaleTimeString()}
+              {fileName ?? 'Unknown file'} · {(processedAt ?? new Date()).toLocaleTimeString()}
             </p>
           </div>
         </div>
@@ -224,7 +224,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
             onClick={copyText}
             className="text-[10px] text-white/40 hover:text-white/70 px-2 py-1 rounded-lg hover:bg-white/[0.06] transition-colors"
           >
-            {copied ? '�Copied' : 'Copy'}
+            {copied ? 'Copied' : 'Copy'}
           </button>
           {onClose && (
             <button
@@ -244,7 +244,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
             label="Genre"
             value={
               genre
-                ? `${genreDisplayName[genre] ?? genre}${genreConfidence ? ` �${Math.round(genreConfidence * 100)}% confident` : ''}`
+                ? `${genreDisplayName[genre] ?? genre}${genreConfidence ? ` ${Math.round(genreConfidence * 100)}% confident` : ''}`
                 : '—'
             }
           />
@@ -266,7 +266,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
           <div className="space-y-0.5">
             <KV
               label="Voice Type"
-              value={`${profile.voiceType.charAt(0).toUpperCase() + profile.voiceType.slice(1)} �${Math.round(profile.voiceTypeConfidence * 100)}% confidence`}
+              value={`${profile.voiceType.charAt(0).toUpperCase() + profile.voiceType.slice(1)} · ${Math.round(profile.voiceTypeConfidence * 100)}% confidence`}
             />
             <KV
               label="Fundamental Range"
@@ -326,7 +326,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
             <div key={i} className="mb-1.5">
               <KV
                 label={zone.consonants.join('/')}
-                value={`${zone.recommendation.frequency} Hz �${zone.recommendation.mode}`}
+                value={`${zone.recommendation.frequency} Hz · ${zone.recommendation.mode}`}
               />
             </div>
           ))}
@@ -345,14 +345,14 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
               <KV
                 key={i}
                 label={`${fmtHz(t.targetFrequencyHz)}`}
-                value={`${t.gainDb > 0 ? '+' : ''}${t.gainDb.toFixed(1)} dB �${t.rationale}`}
+                value={`${t.gainDb > 0 ? '+' : ''}${t.gainDb.toFixed(1)} dB — ${t.rationale}`}
               />
             ))}
             {presence.airTargets.slice(0, 2).map((t, i) => (
               <KV
                 key={`air-${i}`}
                 label={`${fmtHz(t.targetFrequencyHz)} (air)`}
-                value={`${t.gainDb > 0 ? '+' : ''}${t.gainDb.toFixed(1)} dB �${t.rationale}`}
+                value={`${t.gainDb > 0 ? '+' : ''}${t.gainDb.toFixed(1)} dB — ${t.rationale}`}
               />
             ))}
           </div>
@@ -404,7 +404,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
                   p.compliant ? 'text-emerald-400' : Math.abs(p.delta) < 3 ? 'text-amber-400' : 'text-red-400'
                 }`}>
                   {p.compliant
-                    ? `�${p.target} LUFS`
+                    ? `${p.target} LUFS`
                     : `${p.delta > 0 ? '+' : ''}${p.delta.toFixed(1)} LU (${p.target})`}
                 </span>
               </div>
@@ -423,7 +423,7 @@ export const MixIntelligenceReport: React.FC<MixIntelligenceReportProps> = ({
 
       {/* Footer */}
       <div className="px-5 py-3 bg-white/[0.02] border-t border-white/[0.06] flex items-center justify-between">
-        <span className="text-[9px] text-white/20">Echo Sound Lab �AI-Powered Mastering</span>
+        <span className="text-[9px] text-white/20">Echo Sound Lab · AI-Powered Mastering</span>
         {onExport && (
           <button
             onClick={onExport}

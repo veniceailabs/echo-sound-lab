@@ -145,7 +145,7 @@ export const ReverbDesignerPanel: React.FC<ReverbDesignerPanelProps> = ({
           <div>
             <h2 className="text-sm font-bold text-white">Reverb Designer</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Schroeder/Moorer algorithmic reverb ‚Ä8 presets, full parameter control
+              Schroeder/Moorer algorithmic reverb ‚Äî 8 presets, full parameter control
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">
@@ -251,11 +251,11 @@ export const ReverbDesignerPanel: React.FC<ReverbDesignerPanelProps> = ({
                     : 'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border-cyan-500/30 text-cyan-300 hover:from-cyan-500/30 hover:to-purple-500/30'
                 }`}
               >
-                {processing ? '‚èRendering reverb‚Ä¶' : processedBuffer ? '‚úRe-apply with new settings' : `üåApply ${PRESET_LABELS[selectedPreset]}`}
+                {processing ? 'Rendering reverb‚Ä¶' : processedBuffer ? 'Re-apply with new settings' : `Apply ${PRESET_LABELS[selectedPreset]}`}
               </motion.button>
 
               <p className="text-[9px] text-slate-700 text-center">
-                Rendered offline ‚Äfull quality, no real-time CPU cost
+                Rendered offline ‚Äî full quality, no real-time CPU cost
               </p>
             </>
           )}

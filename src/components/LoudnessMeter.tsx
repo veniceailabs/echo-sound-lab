@@ -303,7 +303,7 @@ export const LoudnessMeter: React.FC<LoudnessMeterProps> = ({ buffer, onClose })
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Loudness Meter</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">ITU-R BS.1770-4 â€momentary / short-term / integrated ÂLRA Âtrue peak</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">ITU-R BS.1770-4 â€” momentary / short-term / integrated Â· LRA Â· true peak</p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
         </div>
@@ -314,7 +314,7 @@ export const LoudnessMeter: React.FC<LoudnessMeterProps> = ({ buffer, onClose })
             <>
               <button onClick={analyze} disabled={analyzing}
                 className="w-full py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {analyzing ? 'âMeasuring loudnessâ€¦' : 'ğŸ“Measure Loudness'}
+                {analyzing ? 'Measuring loudnessâ€¦' : 'Measure Loudness'}
               </button>
 
               {/* Chart */}
@@ -323,7 +323,7 @@ export const LoudnessMeter: React.FC<LoudnessMeterProps> = ({ buffer, onClose })
               </div>
               {result && (
                 <p className="text-[7px] text-slate-700 text-center -mt-2">
-                  Cyan = momentary (400ms) ÂPurple fill = short-term (3s) ÂDashed = -14 LUFS target
+                  Cyan = momentary (400ms) Â· Purple fill = short-term (3s) Â· Dashed = -14 LUFS target
                 </p>
               )}
 
@@ -389,7 +389,7 @@ export const LoudnessMeter: React.FC<LoudnessMeterProps> = ({ buffer, onClose })
                               }} />
                             </div>
                             <span className="text-[8px] font-mono w-14 text-right" style={{ color: compliant ? '#10b981' : '#f59e0b' }}>
-                              {diff > 0.05 ? `+${diff.toFixed(1)} LU` : diff < -0.05 ? `${diff.toFixed(1)} LU` : 'âœOK'}
+                              {diff > 0.05 ? `+${diff.toFixed(1)} LU` : diff < -0.05 ? `${diff.toFixed(1)} LU` : 'OK'}
                             </span>
                           </div>
                         );

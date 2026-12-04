@@ -95,14 +95,14 @@ export const VoiceIntelCard: React.FC<VoiceIntelCardProps> = ({
               </span>
               {isApplied && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">
-                  âœApplied
+                  Applied
                 </span>
               )}
             </div>
             <p className="text-[10px] text-white/40 mt-0.5">
               F0 {Math.round(profile.fundamentalRange.minHz)}â€“{Math.round(profile.fundamentalRange.maxHz)} Hz
-              ÂDR {profile.dynamicRangeDb.toFixed(1)} dB
-              Â{profile.rmsLevelDb.toFixed(1)} dBFS RMS
+              DR {profile.dynamicRangeDb.toFixed(1)} dB
+              {profile.rmsLevelDb.toFixed(1)} dBFS RMS
             </p>
           </div>
         </div>

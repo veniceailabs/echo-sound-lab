@@ -126,7 +126,7 @@ export const ClientShareView: React.FC<Props> = ({ share }) => {
                       : 'text-slate-600 hover:text-slate-400'
                   }`}
                 >
-                  {m === 'processed' ? 'âœMastered' : 'Original'}
+                  {m === 'processed' ? 'Mastered' : 'Original'}
                 </button>
               ))}
             </div>
@@ -236,7 +236,7 @@ export const ClientShareView: React.FC<Props> = ({ share }) => {
           transition={{ delay: 0.5 }}
           className="text-center text-[10px] text-slate-700 pt-2"
         >
-          Mastered with Echo Sound Lab ÂProfessional AI Mastering
+          Mastered with Echo Sound Lab Â· Professional AI Mastering
         </motion.p>
       </div>
     </div>

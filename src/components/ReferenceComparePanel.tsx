@@ -133,7 +133,7 @@ interface ReferencePanelProps {
 
 const DeltaBar: React.FC<{
   label: string;
-  delta: number;   // dB difference â€positive = user needs MORE
+  delta: number;   // dB difference â€” positive = user needs MORE
   maxDelta?: number;
 }> = ({ label, delta, maxDelta = 6 }) => {
   const pct = Math.min(Math.abs(delta) / maxDelta, 1);
@@ -147,7 +147,7 @@ const DeltaBar: React.FC<{
         <span className={`text-[10px] font-medium tabular-nums ${
           isNeutral ? 'text-emerald-400' : isPositive ? 'text-blue-400' : 'text-amber-400'
         }`}>
-          {isNeutral ? 'âœMatch' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} dB`}
+          {isNeutral ? 'Match' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} dB`}
         </span>
       </div>
       <div className="h-1 rounded-full bg-white/10 overflow-hidden relative">
@@ -244,7 +244,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
         suggestedConfig = match.suggestedConfig;
       } catch {
         matchConfidence = 40;
-        explanations = ['FX analysis unavailable â€spectral match applied.'];
+        explanations = ['FX analysis unavailable â€” spectral match applied.'];
       }
 
       // Supplement with our spectral analysis
@@ -359,7 +359,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
             {userBuffer ? 'Drop reference track here' : 'Load your mix first'}
           </p>
           <p className="text-[10px] text-white/25">
-            WAV ÂMP3 ÂAIFF ÂFLAC
+            WAV Â· MP3 Â· AIFF Â· FLAC
           </p>
           <input
             ref={fileInputRef}
@@ -381,7 +381,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
           />
           <div className="text-center">
             <p className="text-xs text-white/60 font-medium">Analyzing referenceâ€¦</p>
-            <p className="text-[10px] text-white/25 mt-0.5">Spectral ÂFX ÂDynamics ÂStereo field</p>
+            <p className="text-[10px] text-white/25 mt-0.5">Spectral Â· FX Â· Dynamics Â· Stereo field</p>
           </div>
         </div>
       )}
@@ -392,7 +392,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
           {/* Spectral delta bars */}
           <div>
             <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">
-              Frequency Balance â€Your Mix vs Reference
+              Frequency Balance â€” Your Mix vs Reference
             </p>
             <div className="space-y-2">
               {result.spectralDeltas.map(d => (
@@ -400,7 +400,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
               ))}
             </div>
             <div className="flex justify-between mt-1">
-              <span className="text-[8px] text-amber-400/60">â†Cut here</span>
+              <span className="text-[8px] text-amber-400/60">Cut here</span>
               <span className="text-[8px] text-white/25">BALANCED</span>
               <span className="text-[8px] text-blue-400/60">Boost here â†’</span>
             </div>
@@ -419,7 +419,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
                   Math.abs(delta) < 0.5 ? 'text-emerald-400' :
                   delta > 0 ? 'text-blue-400' : 'text-amber-400'
                 }`}>
-                  {Math.abs(delta) < 0.5 ? 'âœMatch' :
+                  {Math.abs(delta) < 0.5 ? 'Match' :
                     `${delta > 0 ? '+' : ''}${delta.toFixed(1)}${label === 'Stereo Width' ? '' : ' dB'}`}
                 </p>
               </div>
@@ -433,13 +433,13 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
               <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-white/35">Reverb</span>
-                  <span className="text-[10px] text-white/70 capitalize">{result.fxMatch.reverbType} Â{result.fxMatch.reverbDecay.toFixed(1)}s</span>
+                  <span className="text-[10px] text-white/70 capitalize">{result.fxMatch.reverbType} Â· {result.fxMatch.reverbDecay.toFixed(1)}s</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-white/35">Delay</span>
                   <span className="text-[10px] text-white/70 capitalize">
                     {result.fxMatch.delayType}
-                    {result.fxMatch.delayBpm ? ` Â${result.fxMatch.delayBpm.toFixed(0)} BPM` : ''}
+                    {result.fxMatch.delayBpm ? ` ${result.fxMatch.delayBpm.toFixed(0)} BPM` : ''}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -484,7 +484,7 @@ export const ReferenceComparePanel: React.FC<ReferencePanelProps> = ({
                     : 'border-indigo-500/30 text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 hover:border-indigo-500/50'}
               `}
             >
-              {applied ? 'âœReference FX Applied'
+              {applied ? 'Reference FX Applied'
                 : isApplying ? 'Applyingâ€¦'
                 : 'Apply Reference FX to My Mix'}
             </motion.button>

@@ -145,7 +145,7 @@ function CorrelationMeter({ value }: { value: number }) {
       </div>
       <p className="text-[9px] text-slate-700">
         {value > 0.7 ? 'Good mono compatibility âœ“' :
-         value > 0.3 ? 'Some phase issues â€check low end' :
+         value > 0.3 ? 'Some phase issues â€” check low end' :
          value > 0 ? 'Moderate phase issues' :
          'Phase cancellation problem! Will disappear in mono.'}
       </p>
@@ -236,7 +236,7 @@ export const StereoFieldAnalyzer: React.FC<StereoFieldAnalyzerProps> = ({ buffer
           <div>
             <h2 className="text-sm font-bold text-white">Stereo Field Analyzer</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Lissajous scope ÂL/R/M/S meters ÂPhase correlation ÂStereo width
+              Lissajous scope Â· L/R/M/S meters Â· Phase correlation Â· Stereo width
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">
@@ -324,7 +324,7 @@ export const StereoFieldAnalyzer: React.FC<StereoFieldAnalyzerProps> = ({ buffer
                        stats.width < 0.3 ? 'Narrow stereo' :
                        stats.width < 0.6 ? 'Moderate stereo width' :
                        stats.width < 0.8 ? 'Wide stereo' :
-                       'Very wide â€check mono compatibility'}
+                       'Very wide â€” check mono compatibility'}
                     </p>
                   </div>
                 </div>
@@ -339,19 +339,19 @@ export const StereoFieldAnalyzer: React.FC<StereoFieldAnalyzerProps> = ({ buffer
               <div className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3 space-y-1.5">
                 <p className="text-[9px] text-slate-600 uppercase tracking-widest">Recommendations</p>
                 {stats.correlation < 0.3 && (
-                  <p className="text-[9px] text-red-400">âšPhase correlation is low â€the track may disappear when summed to mono. Check for phase-inverted channels or extreme stereo widening on bass.</p>
+                  <p className="text-[9px] text-red-400">Phase correlation is low â€” the track may disappear when summed to mono. Check for phase-inverted channels or extreme stereo widening on bass.</p>
                 )}
                 {Math.abs(stats.peakL - stats.peakR) > 2 && (
-                  <p className="text-[9px] text-amber-400">âšL/R balance is off by {Math.abs(stats.peakL - stats.peakR).toFixed(1)} dB. Check your pan law and any channel-specific processing.</p>
+                  <p className="text-[9px] text-amber-400">L/R balance is off by {Math.abs(stats.peakL - stats.peakR).toFixed(1)} dB. Check your pan law and any channel-specific processing.</p>
                 )}
                 {stats.width > 0.75 && stats.correlation > 0.5 && (
-                  <p className="text-[9px] text-cyan-400">âœWide stereo with good mono compatibility â€nice work.</p>
+                  <p className="text-[9px] text-cyan-400">Wide stereo with good mono compatibility â€” nice work.</p>
                 )}
                 {stats.width < 0.15 && (
-                  <p className="text-[9px] text-slate-500">â„Mix is quite narrow/mono. Consider adding stereo reverb sends or stereo widening on mid/high elements.</p>
+                  <p className="text-[9px] text-slate-500">Mix is quite narrow/mono. Consider adding stereo reverb sends or stereo widening on mid/high elements.</p>
                 )}
                 {stats.correlation > 0.7 && stats.width > 0.2 && (
-                  <p className="text-[9px] text-emerald-400">âœStereo image looks healthy â€good phase coherence.</p>
+                  <p className="text-[9px] text-emerald-400">Stereo image looks healthy â€” good phase coherence.</p>
                 )}
               </div>
             </>

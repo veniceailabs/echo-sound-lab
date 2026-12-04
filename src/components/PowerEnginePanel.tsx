@@ -179,11 +179,11 @@ const BAND_NAMES  = ['Sub Bass', 'Low', 'Low-Mid', 'High-Mid', 'Air'];
 const BAND_COLORS = ['purple', 'blue', 'cyan', 'emerald', 'amber'];
 const BAND_RANGES = ['20â€“80 Hz', '80â€“300 Hz', '300â€“2k Hz', '2kâ€“8k Hz', '8kâ€“20k Hz'];
 const BAND_DESC   = [
-  'Controls rumble and sub-bass punch â€kick drum body, 808s',
-  'Controls warmth and bass fullness â€bass guitar, low vocals',
-  'Controls mud or body â€guitars, piano, male vocals',
-  'Controls presence and clarity â€snare, female vocals, consonants',
-  'Controls sheen and air â€cymbals, high-frequency sparkle',
+  'Controls rumble and sub-bass punch â€” kick drum body, 808s',
+  'Controls warmth and bass fullness â€” bass guitar, low vocals',
+  'Controls mud or body â€” guitars, piano, male vocals',
+  'Controls presence and clarity â€” snare, female vocals, consonants',
+  'Controls sheen and air â€” cymbals, high-frequency sparkle',
 ];
 
 export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, onClose }) => {
@@ -286,12 +286,12 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
               <h2 className="text-sm font-bold text-white tracking-wide">Power Engine</h2>
               {lastResult && (
                 <span className="text-[8px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                  âœProcessed
+                  Processed
                 </span>
               )}
             </div>
             <p className="text-[9px] text-slate-600 mt-0.5">
-              Professional mastering tools â€each one explained, every parameter documented
+              Professional mastering tools â€” each one explained, every parameter documented
             </p>
           </div>
           <button onClick={onClose} className="text-slate-600 hover:text-white text-lg leading-none px-1 mt-0.5">âœ•</button>
@@ -327,10 +327,10 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
 
                 {showFirstRun && !lastResult && (
                   <HowItWorks steps={[
-                    'Choose where your music will be released (Platform) â€this sets the volume target that stores like Spotify require.',
+                    'Choose where your music will be released (Platform) â€” this sets the volume target that stores like Spotify require.',
                     'Choose your genre, or leave on Auto and the AI will figure it out from your audio.',
-                    'Set Intensity â€how hard the processing works. Start at 75% and lower if it sounds over-processed.',
-                    'Hit Apply. The engine runs Linear-Phase EQ â†5-Band Compression â†Transient Shaper â†Saturation â†Limiter in one pass.',
+                    'Set Intensity â€” how hard the processing works. Start at 75% and lower if it sounds over-processed.',
+                    'Hit Apply. The engine runs Linear-Phase EQ â†’ 5-Band Compression â†’ Transient Shaper â†’ Saturation â†’ Limiter in one pass.',
                   ]} />
                 )}
 
@@ -338,34 +338,34 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   <Select
                     label="Platform"
                     testId="pe-select-platform"
-                    tip="Each streaming platform normalizes audio to a different volume. This sets the target so your track plays at the right level â€not too loud (gets turned down) or too quiet (sounds weak)."
+                    tip="Each streaming platform normalizes audio to a different volume. This sets the target so your track plays at the right level â€” not too loud (gets turned down) or too quiet (sounds weak)."
                     value={aiConfig.platform}
                     onChange={v => setAiConfig(p => ({ ...p, platform: v as PlatformTarget }))}
                     options={[
-                      { value: 'spotify',    label: 'ðŸŽSpotify  (âˆ’14 LUFS)' },
-                      { value: 'apple',      label: 'ðŸApple Music (âˆ’16 LUFS)' },
-                      { value: 'youtube',    label: 'â–¶ï¸YouTube (âˆ’14 LUFS)' },
-                      { value: 'tidal',      label: 'ðŸ”Tidal (âˆ’14 LUFS)' },
-                      { value: 'soundcloud', label: 'â˜ï¸SoundCloud (âˆ’8 LUFS)' },
-                      { value: 'club',       label: 'ðŸ”Club / DJ (âˆ’6 LUFS)' },
+                      { value: 'spotify',    label: 'Spotify  (âˆ’14 LUFS)' },
+                      { value: 'apple',      label: 'Apple Music (âˆ’16 LUFS)' },
+                      { value: 'youtube',    label: 'â–¶ï¸ YouTube (âˆ’14 LUFS)' },
+                      { value: 'tidal',      label: 'Tidal (âˆ’14 LUFS)' },
+                      { value: 'soundcloud', label: 'â˜ï¸ SoundCloud (âˆ’8 LUFS)' },
+                      { value: 'club',       label: 'Club / DJ (âˆ’6 LUFS)' },
                     ]}
                   />
                   <Select
                     label="Genre"
                     testId="pe-select-genre"
-                    tip="Each genre has a different sonic signature â€hip-hop needs punchy sub-bass, classical needs space and clarity. Auto-detect analyses your audio and picks the best recipe automatically."
+                    tip="Each genre has a different sonic signature â€” hip-hop needs punchy sub-bass, classical needs space and clarity. Auto-detect analyses your audio and picks the best recipe automatically."
                     value={aiConfig.genre}
                     onChange={v => setAiConfig(p => ({ ...p, genre: v as AIGenre }))}
                     options={[
-                      { value: 'auto',       label: 'ðŸ¤Auto-detect' },
-                      { value: 'hip-hop',    label: 'ðŸŽHip-Hop / Rap' },
-                      { value: 'pop',        label: 'ðŸŽPop' },
-                      { value: 'electronic', label: 'ðŸŽElectronic / EDM' },
-                      { value: 'rock',       label: 'ðŸŽRock / Band' },
-                      { value: 'rnb',        label: 'ðŸŽR&B / Soul' },
-                      { value: 'jazz',       label: 'ðŸŽJazz' },
-                      { value: 'classical',  label: 'ðŸŽClassical / Acoustic' },
-                      { value: 'podcast',    label: 'ðŸŽPodcast / Voice' },
+                      { value: 'auto',       label: 'Auto-detect' },
+                      { value: 'hip-hop',    label: 'Hip-Hop / Rap' },
+                      { value: 'pop',        label: 'Pop' },
+                      { value: 'electronic', label: 'Electronic / EDM' },
+                      { value: 'rock',       label: 'Rock / Band' },
+                      { value: 'rnb',        label: 'R&B / Soul' },
+                      { value: 'jazz',       label: 'Jazz' },
+                      { value: 'classical',  label: 'Classical / Acoustic' },
+                      { value: 'podcast',    label: 'Podcast / Voice' },
                     ]}
                   />
                 </div>
@@ -375,14 +375,14 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   <div className="flex items-center justify-between">
                     <Label
                       text="Processing Intensity"
-                      tip="How hard the engine works. At 100% it applies the full genre recipe. At 0% it does nothing. Start at 75% â€you can always increase it if the result sounds too clean."
+                      tip="How hard the engine works. At 100% it applies the full genre recipe. At 0% it does nothing. Start at 75% â€” you can always increase it if the result sounds too clean."
                     />
                     <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-md ${
                       aiConfig.intensity < 0.3 ? 'text-slate-400 bg-white/[0.03]' :
                       aiConfig.intensity < 0.6 ? 'text-cyan-400 bg-cyan-500/10' :
                       aiConfig.intensity < 0.85 ? 'text-amber-400 bg-amber-500/10' :
                       'text-red-400 bg-red-500/10'
-                    }`}>{intensityLabel} â€{Math.round(aiConfig.intensity * 100)}%</span>
+                    }`}>{intensityLabel} â€” {Math.round(aiConfig.intensity * 100)}%</span>
                   </div>
                   <input
                     type="range" min={0} max={1} step={0.01} value={aiConfig.intensity}
@@ -400,7 +400,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   value={aiConfig.transparent}
                   onChange={v => setAiConfig(p => ({ ...p, transparent: v }))}
                   label="Transparent Mode"
-                  tip="When ON: skips the transient shaper and saturation steps â€the output sounds more natural, less 'processed'. Good for acoustic music, jazz, classical where you want minimal coloration."
+                  tip="When ON: skips the transient shaper and saturation steps â€” the output sounds more natural, less 'processed'. Good for acoustic music, jazz, classical where you want minimal coloration."
                   color="emerald"
                 />
 
@@ -437,7 +437,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   <WaveformComparator
                     originalBuffer={inputBuffer}
                     processedBuffer={processedBuffer}
-                    label="Before / After â€click to listen"
+                    label="Before / After â€” click to listen"
                   />
                 )}
 
@@ -447,7 +447,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                     onClick={() => setShowTrimmer(true)}
                     className="w-full py-2 rounded-xl border border-white/[0.06] text-[10px] text-slate-500 hover:text-cyan-400 hover:border-cyan-500/25 transition-all"
                   >
-                    âœTrim silence from output
+                    Trim silence from output
                   </button>
                 )}
                 {processedBuffer && showTrimmer && (
@@ -473,10 +473,10 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   }`}
                 >
                   {isProcessing
-                    ? 'âšProcessing â€this may take a few secondsâ€¦'
+                    ? 'Processing â€” this may take a few secondsâ€¦'
                     : lastResult
-                    ? 'âšRe-master with new settings'
-                    : 'âšApply AI Master'}
+                    ? 'Re-master with new settings'
+                    : 'Apply AI Master'}
                 </motion.button>
 
                 {!inputBuffer && (
@@ -512,13 +512,13 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                 <div className="rounded-xl bg-purple-950/20 border border-purple-500/15 p-3">
                   <p className="text-[9px] text-purple-400 font-semibold mb-2">Why this beats Pro Tools & Logic</p>
                   {[
-                    { a: 'Linear-phase EQ', b: 'Pro Tools EQ3 and Logic Channel EQ both shift the phase of transients. This one doesn\'t â€your kick and snare stay sharp and phase-coherent.' },
-                    { a: 'LR4 5-band multiband', b: 'Uses Linkwitz-Riley 4th-order crossovers â€when all 5 bands are summed back together the result is mathematically flat. Logic\'s Multipressor doesn\'t guarantee this.' },
+                    { a: 'Linear-phase EQ', b: 'Pro Tools EQ3 and Logic Channel EQ both shift the phase of transients. This one doesn\'t â€” your kick and snare stay sharp and phase-coherent.' },
+                    { a: 'LR4 5-band multiband', b: 'Uses Linkwitz-Riley 4th-order crossovers â€” when all 5 bands are summed back together the result is mathematically flat. Logic\'s Multipressor doesn\'t guarantee this.' },
                     { a: 'Airwindows saturation', b: 'Chris Johnson\'s algorithms (Density, Console, ToTape) are used in $50k console chains. You get all 9 of them free here.' },
                     { a: 'One click, genre-aware', b: 'Platform loudness + EQ recipe + transient character + saturation in a single render pass. That\'s usually 5+ plugins in a Pro Tools session.' },
                   ].map((row, i) => (
                     <div key={i} className="flex flex-col mb-1.5 last:mb-0">
-                      <span className="text-[9px] text-purple-300 font-semibold">âœ{row.a}</span>
+                      <span className="text-[9px] text-purple-300 font-semibold">{row.a}</span>
                       <span className="text-[9px] text-slate-600 ml-3">{row.b}</span>
                     </div>
                   ))}
@@ -537,7 +537,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                 />
 
                 <div className="flex flex-col gap-1.5">
-                  <Label text="Crossover Frequencies" tip="These are the split points between bands. Below the first number is Sub Bass. Between 1st and 2nd is Low. And so on. Don't change these unless you know what you're doing â€the defaults are standard mastering splits." />
+                  <Label text="Crossover Frequencies" tip="These are the split points between bands. Below the first number is Sub Bass. Between 1st and 2nd is Low. And so on. Don't change these unless you know what you're doing â€” the defaults are standard mastering splits." />
                   <div className="grid grid-cols-4 gap-2">
                     {(['Subâ†’Low', 'Lowâ†’Mid', 'Midâ†’HMid', 'HMidâ†’Air'] as const).map((label, i) => (
                       <div key={i} className="flex flex-col gap-1">
@@ -567,7 +567,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                     <div className="flex items-start justify-between mb-1">
                       <div>
                         <p className={`text-[9px] text-${BAND_COLORS[i]}-400 font-semibold uppercase tracking-widest`}>{BAND_NAMES[i]}</p>
-                        <p className="text-[8px] text-slate-600">{BAND_RANGES[i]} Â{BAND_DESC[i]}</p>
+                        <p className="text-[8px] text-slate-600">{BAND_RANGES[i]} Â· {BAND_DESC[i]}</p>
                       </div>
                       <Toggle
                         value={band.enabled}
@@ -610,16 +610,16 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
               <motion.div key="eq" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">
                 <Callout
                   icon="âˆ¿"
-                  title="Linear-Phase EQ â€Zero Phase Shift"
+                  title="Linear-Phase EQ â€” Zero Phase Shift"
                   color="emerald"
-                  body="A regular EQ changes tone AND shifts the phase (timing) of different frequencies â€which smears transients and can cause weird comb-filtering when tracks are combined. This EQ only changes the tone. Transients stay sharp and phase-coherent. FabFilter Pro-Q3 uses the same technique and costs $199."
+                  body="A regular EQ changes tone AND shifts the phase (timing) of different frequencies â€” which smears transients and can cause weird comb-filtering when tracks are combined. This EQ only changes the tone. Transients stay sharp and phase-coherent. FabFilter Pro-Q3 uses the same technique and costs $199."
                 />
 
                 <HowItWorks steps={[
                   'Slide each frequency band up to boost, down to cut. Bands at 0 dB do nothing.',
                   'Change Type to shape how it affects surrounding frequencies (Bell = focused, Shelf = everything above/below, HPF/LPF = hard cut).',
-                  'Q controls how wide the effect is â€low Q (0.5) affects a broad range, high Q (5+) is very precise.',
-                  'Hit Apply EQ to render â€this is standalone from the AI Master button.',
+                  'Q controls how wide the effect is â€” low Q (0.5) affects a broad range, high Q (5+) is very precise.',
+                  'Hit Apply EQ to render â€” this is standalone from the AI Master button.',
                 ]} />
 
                 <div className="flex flex-col gap-1.5">
@@ -667,7 +667,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                           type="range" min={0.3} max={10} step={0.1} value={band.q}
                           onChange={e => setEqBands(p => p.map((b, j) => j === i ? { ...b, q: Number(e.target.value) } : b))}
                           className="w-20 h-1 accent-slate-500"
-                          title="Q â€Width of effect. Narrow Q = surgical, Wide Q = gentle shelf"
+                          title="Q â€” Width of effect. Narrow Q = surgical, Wide Q = gentle shelf"
                         />
                         <span className="text-[8px] text-slate-700 w-8 tabular-nums">Q{band.q.toFixed(1)}</span>
                       </div>
@@ -702,11 +702,11 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   icon="â†‘"
                   title="Transient Shaper"
                   color="amber"
-                  body="Controls the attack (the initial hit/click of a sound) and sustain (the tail/decay). Unlike compression which responds to volume, this responds to shape â€so it adds punch without changing loudness, or tames sustain without reducing level."
+                  body="Controls the attack (the initial hit/click of a sound) and sustain (the tail/decay). Unlike compression which responds to volume, this responds to shape â€” so it adds punch without changing loudness, or tames sustain without reducing level."
                 />
 
                 <HowItWorks steps={[
-                  'Attack controls the front edge of sounds â€the click of a kick, the pluck of a guitar. Positive = more punch. Negative = softer attack.',
+                  'Attack controls the front edge of sounds â€” the click of a kick, the pluck of a guitar. Positive = more punch. Negative = softer attack.',
                   'Sustain controls how long the sound rings out. Positive = more room, more fullness. Negative = drier, tighter.',
                   'Mix blends the shaped signal with the original. Start at 50% and adjust by ear.',
                   'These settings apply in the AI Master chain automatically.',
@@ -717,13 +717,13 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                     <Knob
                       value={transient.attack} min={-1} max={1} step={0.01}
                       label="Attack" color="amber"
-                      tip="Positive: emphasizes the initial transient â€more punch, click, presence. Negative: softens transients â€smoother, rounder sound."
+                      tip="Positive: emphasizes the initial transient â€” more punch, click, presence. Negative: softens transients â€” smoother, rounder sound."
                       onChange={v => setTransient(p => ({ ...p, attack: v }))}
                     />
                     <Knob
                       value={transient.sustain} min={-1} max={1} step={0.01}
                       label="Sustain" color="amber"
-                      tip="Positive: extends decay and room sound â€fuller, more reverberant. Negative: tightens and shortens decay â€drier, punchier."
+                      tip="Positive: extends decay and room sound â€” fuller, more reverberant. Negative: tightens and shortens decay â€” drier, punchier."
                       onChange={v => setTransient(p => ({ ...p, sustain: v }))}
                     />
                     <Knob
@@ -741,7 +741,7 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                       <p className={transient.attack > 0.05 ? 'text-amber-400' : transient.attack < -0.05 ? 'text-blue-400' : 'text-slate-600'}>
                         {transient.attack > 0.05 ? `+${Math.round(transient.attack * 100)}% more punch/click` :
                          transient.attack < -0.05 ? `${Math.round(transient.attack * 100)}% softer attack` :
-                         'Neutral â€no change'}
+                         'Neutral â€” no change'}
                       </p>
                     </div>
                     <div className={`rounded-lg p-2 border ${transient.sustain > 0.05 ? 'border-amber-500/20 bg-amber-950/15' : transient.sustain < -0.05 ? 'border-blue-500/20 bg-blue-950/15' : 'border-white/[0.05] bg-white/[0.02]'}`}>
@@ -749,14 +749,14 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                       <p className={transient.sustain > 0.05 ? 'text-amber-400' : transient.sustain < -0.05 ? 'text-blue-400' : 'text-slate-600'}>
                         {transient.sustain > 0.05 ? `+${Math.round(transient.sustain * 100)}% longer decay/room` :
                          transient.sustain < -0.05 ? `${Math.round(Math.abs(transient.sustain) * 100)}% tighter, shorter tail` :
-                         'Neutral â€no change'}
+                         'Neutral â€” no change'}
                       </p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-[9px] text-slate-600">
-                    <Callout icon="ðŸ¥" title="Good for drums" color="slate" body="Attack +0.3, Sustain âˆ’0.2, Mix 60% â€punch without mud" />
-                    <Callout icon="ðŸŽ¸" title="Good for guitars" color="slate" body="Attack +0.1, Sustain +0.2, Mix 40% â€body without boominess" />
+                    <Callout icon="ðŸ¥" title="Good for drums" color="slate" body="Attack +0.3, Sustain âˆ’0.2, Mix 60% â€” punch without mud" />
+                    <Callout icon="ðŸŽ¸" title="Good for guitars" color="slate" body="Attack +0.1, Sustain +0.2, Mix 40% â€” body without boominess" />
                   </div>
                 </div>
               </motion.div>
@@ -769,29 +769,29 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
                   icon="â—‹"
                   title="Analog Warmth & Saturation"
                   color="purple"
-                  body="Digital audio is technically perfect but can sound thin or sterile. Saturation adds the harmonic overtones that analog gear (tape machines, tube preamps, console channels) naturally produce. This is why vinyl sounds 'warm' â€it's saturated. You can get that same character here without buying $10,000 of hardware."
+                  body="Digital audio is technically perfect but can sound thin or sterile. Saturation adds the harmonic overtones that analog gear (tape machines, tube preamps, console channels) naturally produce. This is why vinyl sounds 'warm' it's saturated. You can get that same character here without buying $10,000 of hardware."
                 />
 
                 <HowItWorks steps={[
-                  'Choose an algorithm â€each one emulates a different type of analog hardware.',
+                  'Choose an algorithm â€” each one emulates a different type of analog hardware.',
                   'Drive controls how hard you\'re pushing into the saturation. Low = subtle warmth. High = obvious grit.',
                   'Mix blends saturated with dry signal. Stay below 50% for transparent use.',
                   'These settings apply in the AI Master chain automatically.',
                 ]} />
 
                 <div className="flex flex-col gap-1.5">
-                  <Label text="Algorithm" tip="Each algorithm emulates a specific type of analog gear â€tape machines, tube amps, mixing consoles." />
+                  <Label text="Algorithm" tip="Each algorithm emulates a specific type of analog gear â€” tape machines, tube amps, mixing consoles." />
                   <div className="grid grid-cols-1 gap-1.5">
                     {[
                       { value: 'tape',        label: 'Tape',        desc: 'Soft compression + subtle harmonics. The classic \'warm analog\' sound. Safe for all material.' },
-                      { value: 'tube',        label: 'Tube',        desc: 'Asymmetric even harmonics â€the glow of a valve amp. Rich, musical, slightly dark.' },
-                      { value: 'density',     label: 'Density',     desc: 'Airwindows algorithm â€sine-based saturation used in high-end mastering chains. Dense and smooth.' },
-                      { value: 'console',     label: 'Console',     desc: 'Airwindows Console â€models how signals interact on an SSL or API console. Glues the mix.' },
-                      { value: 'spiral',      label: 'Spiral',      desc: 'Airwindows Spiral â€cleaner than Density, arctangent curve, adds clarity and open top end.' },
-                      { value: 'totape',      label: 'ToTape',      desc: 'Airwindows ToTape â€full tape emulation including head bump, subtle flutter, and harmonic stack.' },
-                      { value: 'purestdrive', label: 'PurestDrive', desc: 'Airwindows cleanest algorithm â€barely-there saturation, preserves transients, just adds life.' },
-                      { value: 'channel',     label: 'Channel',     desc: 'One-stage Density â€simple, clean, gentle coloring. Great as an \'always on\' subtle insert.' },
-                      { value: 'digital',     label: 'Clip',        desc: 'Hard digital clipping â€not warm, intentionally gritty. Useful for extreme effect or limiting.' },
+                      { value: 'tube',        label: 'Tube',        desc: 'Asymmetric even harmonics â€” the glow of a valve amp. Rich, musical, slightly dark.' },
+                      { value: 'density',     label: 'Density',     desc: 'Airwindows algorithm â€” sine-based saturation used in high-end mastering chains. Dense and smooth.' },
+                      { value: 'console',     label: 'Console',     desc: 'Airwindows Console â€” models how signals interact on an SSL or API console. Glues the mix.' },
+                      { value: 'spiral',      label: 'Spiral',      desc: 'Airwindows Spiral â€” cleaner than Density, arctangent curve, adds clarity and open top end.' },
+                      { value: 'totape',      label: 'ToTape',      desc: 'Airwindows ToTape â€” full tape emulation including head bump, subtle flutter, and harmonic stack.' },
+                      { value: 'purestdrive', label: 'PurestDrive', desc: 'Airwindows cleanest algorithm â€” barely-there saturation, preserves transients, just adds life.' },
+                      { value: 'channel',     label: 'Channel',     desc: 'One-stage Density â€” simple, clean, gentle coloring. Great as an \'always on\' subtle insert.' },
+                      { value: 'digital',     label: 'Clip',        desc: 'Hard digital clipping â€” not warm, intentionally gritty. Useful for extreme effect or limiting.' },
                     ].map(algo => (
                       <button
                         key={algo.value}
@@ -830,10 +830,10 @@ export const PowerEnginePanel: React.FC<Props> = ({ inputBuffer, onProcessed, on
 
                 <div className={`rounded-lg border p-2.5 text-[9px] ${sat.amount > 0.6 ? 'border-amber-500/20 bg-amber-950/15 text-amber-400' : 'border-white/[0.04] bg-white/[0.01] text-slate-600'}`}>
                   {sat.amount > 0.6
-                    ? 'âšHigh drive â€you\'ll hear clear distortion. Intentional for lo-fi or aggressive styles. Lower to 0.2â€“0.4 for transparent mastering use.'
+                    ? 'High drive â€” you\'ll hear clear distortion. Intentional for lo-fi or aggressive styles. Lower to 0.2â€“0.4 for transparent mastering use.'
                     : sat.amount < 0.05
-                    ? 'Drive at minimum â€no saturation applied yet. Increase Drive to add warmth.'
-                    : `${sat.type.charAt(0).toUpperCase() + sat.type.slice(1)} at ${Math.round(sat.amount * 100)}% drive, ${Math.round(sat.mix * 100)}% mix â€applied in AI Master chain automatically.`}
+                    ? 'Drive at minimum â€” no saturation applied yet. Increase Drive to add warmth.'
+                    : `${sat.type.charAt(0).toUpperCase() + sat.type.slice(1)} at ${Math.round(sat.amount * 100)}% drive, ${Math.round(sat.mix * 100)}% mix â€” applied in AI Master chain automatically.`}
                 </div>
               </motion.div>
             )}

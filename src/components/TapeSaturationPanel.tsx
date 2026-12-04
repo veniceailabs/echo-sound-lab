@@ -106,10 +106,10 @@ export const TapeSaturationPanel: React.FC<Props> = ({ buffer, onClose }) => {
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Tape Saturation</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Analog tape emulation Âsigmoid saturation Âharmonics Âflutter</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Analog tape emulation Â· sigmoid saturation Â· harmonics Â· flutter</p>
           </div>
           <div className="flex gap-2">
-            {result && <button onClick={exportWav} className="text-[9px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10 transition-all">â†WAV</button>}
+            {result && <button onClick={exportWav} className="text-[9px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10 transition-all">WAV</button>}
             <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
           </div>
         </div>
@@ -146,7 +146,7 @@ export const TapeSaturationPanel: React.FC<Props> = ({ buffer, onClose }) => {
 
               <button onClick={process} disabled={processing}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/15 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white transition-all disabled:opacity-40">
-                {processing ? 'â³ Processingâ€¦' : 'ğŸApply Tape Saturation'}
+                {processing ? 'â³ Processingâ€¦' : 'Apply Tape Saturation'}
               </button>
 
               {/* Waveform comparison */}

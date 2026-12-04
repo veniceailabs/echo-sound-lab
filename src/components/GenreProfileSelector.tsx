@@ -170,13 +170,13 @@ export const GenreProfileInlineSelector: React.FC<GenreProfileSelectorProps> = (
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0 z-[119]"
             onClick={() => setIsOpen(false)}
           />
 
           {/* Dropdown */}
           {isPhone ? (
-            <div className="fixed inset-0 z-50 flex items-end">
+            <div className="fixed inset-0 z-[120] flex items-end">
               <div
                 className="absolute inset-0 bg-black/70 backdrop-blur-sm"
                 onClick={() => setIsOpen(false)}

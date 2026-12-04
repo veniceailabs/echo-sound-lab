@@ -113,7 +113,7 @@ export const AnalyticsDashboard: React.FC = () => {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-4xl font-bold text-slate-100">Analytics Dashboard</h1>
-            <p className="text-slate-400 mt-2">Local session data â€refreshes every 30s</p>
+            <p className="text-slate-400 mt-2">Local session data â€” refreshes every 30s</p>
           </div>
           <div className="text-right">
             <button
@@ -166,7 +166,7 @@ export const AnalyticsDashboard: React.FC = () => {
               label="Recent Errors"
               value={metrics.errorCount}
               note="Local session data"
-              unit={metrics.errorCount === 0 ? 'âœclean' : undefined}
+              unit={metrics.errorCount === 0 ? 'clean' : undefined}
             />
             <MetricCard
               label="Debug Log Entries"
@@ -187,18 +187,18 @@ export const AnalyticsDashboard: React.FC = () => {
           <ul className="space-y-2">
             <li className="text-sm text-slate-300">
               {metrics.errorCount === 0
-                ? 'âœNo errors recorded in this session'
-                : `âš${metrics.errorCount} error(s) detected â€check browser console`}
+                ? 'No errors recorded in this session'
+                : `${metrics.errorCount} error(s) detected â€” check browser console`}
             </li>
             <li className="text-sm text-slate-300">
               {metrics.processingCount > 0
-                ? `âœ${metrics.processingCount} master(s) completed successfully`
-                : 'â€No masters completed yet in this session'}
+                ? `${metrics.processingCount} master(s) completed successfully`
+                : 'No masters completed yet in this session'}
             </li>
             <li className="text-sm text-slate-300">
               {metrics.uploadCount > 0
-                ? `âœ${metrics.uploadCount} file(s) uploaded`
-                : 'â€No uploads recorded yet'}
+                ? `${metrics.uploadCount} file(s) uploaded`
+                : 'No uploads recorded yet'}
             </li>
             <li className="text-xs text-slate-500 mt-3">
               Note: All metrics are local session data from this browser. Server-side analytics require backend integration.

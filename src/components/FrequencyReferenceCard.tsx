@@ -28,13 +28,13 @@ const BANDS: FreqBand[] = [
     range: 'Sub Bass',
     hz: '20–60 Hz',
     color: '#7c3aed',
-    feel: 'Felt, not heard �floor-shaking rumble',
+    feel: 'Felt, not heard — floor-shaking rumble',
     instruments: 'Sub bass synth, kick sub, bass guitar low fundamental',
     boost: '+3–6 dB adds weight and physical presence',
     cut: 'HPF below 30–40 Hz on everything except kick/bass removes mud',
     tips: [
       'Cut sub from guitars, piano, vocals with HPF at 80–100 Hz',
-      'Check on headphones �sub often sounds fine in room but clips on earbuds',
+      'Check on headphones — sub often sounds fine in room but clips on earbuds',
       'Too much sub in the master = pumping on streaming limiters',
     ],
   },
@@ -47,7 +47,7 @@ const BANDS: FreqBand[] = [
     boost: '+3 dB at 80 Hz adds kick punch; +3 dB at 200 Hz adds bass warmth',
     cut: 'Cut 150–200 Hz on guitars to reduce boxiness',
     tips: [
-      'Kick and bass often fight in 60–120 Hz �EQ or sidechain one to the other',
+      'Kick and bass often fight in 60–120 Hz — EQ or sidechain one to the other',
       'Cutting 150–250 Hz on midrange instruments reveals clarity',
       'Boost 100–120 Hz on room mic for chest-fill warmth',
     ],
@@ -58,10 +58,10 @@ const BANDS: FreqBand[] = [
     color: '#2563eb',
     feel: 'Muddiness, boxy honk, or warmth',
     instruments: 'Guitar body, piano mid harmonics, brass warmth, vocal chest',
-    boost: 'Rarely �easy to make mix sound muddy. +2 dB at 350 Hz adds "wood"',
+    boost: 'Rarely — easy to make mix sound muddy. +2 dB at 350 Hz adds "wood"',
     cut: 'Cut 300–400 Hz on guitars/piano to remove boxiness and reveal clarity',
     tips: [
-      'This is the most cluttered zone in dense mixes �cut instruments that don\'t need warmth',
+      'This is the most cluttered zone in dense mixes — cut instruments that don\'t need warmth',
       '400 Hz cut is one of the most common "clarity" moves in mixing',
       'Upright bass sounds great boosted around 300 Hz',
     ],
@@ -75,7 +75,7 @@ const BANDS: FreqBand[] = [
     boost: '+3 dB at 1 kHz adds bite/cut through; rarely needed if other bands are right',
     cut: 'Cut at 800 Hz–1 kHz to remove nasal/honky quality',
     tips: [
-      '1 kHz boost makes things stand out in the mix �use sparingly',
+      '1 kHz boost makes things stand out in the mix — use sparingly',
       'Nasality on vocals: narrow cut 800 Hz–1.2 kHz',
       'Snare body at 200 Hz, crack at 2.5 kHz',
     ],
@@ -89,7 +89,7 @@ const BANDS: FreqBand[] = [
     boost: '+2–4 dB at 3 kHz adds vocal presence / guitar aggression',
     cut: 'Cut 3–4 kHz to reduce harshness in dense mixes',
     tips: [
-      'The "loudness" range �ears are most sensitive here. Small boosts = big impact',
+      'The "loudness" range — ears are most sensitive here. Small boosts = big impact',
       '3.5 kHz is where ear fatigue lives in long sessions',
       'De-essing targets 5–8 kHz but origin is upper mids buildup',
     ],
@@ -119,7 +119,7 @@ const BANDS: FreqBand[] = [
     tips: [
       '"Air" EQ boost (12–16 kHz) is the most-used finishing move in mastering',
       'High-frequency content defines perceived quality and cost of a recording',
-      'MP3/streaming codecs degrade this range first �use it before encoding',
+      'MP3/streaming codecs degrade this range first — use it before encoding',
     ],
   },
 ];
@@ -147,7 +147,7 @@ export const FrequencyReferenceCard: React.FC<FrequencyReferenceCardProps> = ({ 
           <div>
             <h2 className="text-sm font-bold text-white">Frequency Reference</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              EQ cheat sheet �tap any band for boost/cut guidance and tips
+              EQ cheat sheet — tap any band for boost/cut guidance and tips
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">✕</button>
@@ -214,7 +214,7 @@ export const FrequencyReferenceCard: React.FC<FrequencyReferenceCardProps> = ({ 
                           <p className="text-[9px] text-emerald-300">{band.boost}</p>
                         </div>
                         <div className="rounded-lg bg-red-500/[0.06] border border-red-500/15 p-2.5">
-                          <p className="text-[7px] text-red-600 uppercase tracking-widest mb-1">�Cut</p>
+                          <p className="text-[7px] text-red-600 uppercase tracking-widest mb-1">Cut</p>
                           <p className="text-[9px] text-red-300">{band.cut}</p>
                         </div>
                       </div>
@@ -222,7 +222,7 @@ export const FrequencyReferenceCard: React.FC<FrequencyReferenceCardProps> = ({ 
                         <p className="text-[8px] text-slate-600 uppercase tracking-widest">Pro tips</p>
                         {band.tips.map((tip, j) => (
                           <p key={j} className="text-[9px] text-slate-500 leading-relaxed">
-                            �{tip}
+                            {tip}
                           </p>
                         ))}
                       </div>

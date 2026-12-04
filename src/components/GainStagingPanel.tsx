@@ -54,7 +54,7 @@ function GainBadge({ gainDb, status }: { gainDb: number; status: TrackGainSugges
   const labels = {
     boost: `+${gainDb.toFixed(1)} dB`,
     cut:   `${gainDb.toFixed(1)} dB`,
-    ok:    'âœOK',
+    ok:    'OK',
   };
   return (
     <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${colors[status]}`}>
@@ -186,7 +186,7 @@ export const GainStagingPanel: React.FC<GainStagingPanelProps> = ({ tracks, onCl
           <div>
             <h2 className="text-sm font-bold text-white">Gain Staging Advisor</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Target: RMS âˆ’18 to âˆ’12 dBFS ÂPeak never above âˆ’6 dBFS
+              Target: RMS âˆ’18 to âˆ’12 dBFS Â· Peak never above âˆ’6 dBFS
             </p>
           </div>
           <button
@@ -229,7 +229,7 @@ export const GainStagingPanel: React.FC<GainStagingPanelProps> = ({ tracks, onCl
               }`}>
                 <div className="flex items-center justify-between">
                   <p className={`text-[11px] font-bold ${result.readyToMix ? 'text-emerald-300' : 'text-amber-300'}`}>
-                    {result.readyToMix ? 'âœReady to Mix' : 'âšAdjustments Needed'}
+                    {result.readyToMix ? 'Ready to Mix' : 'Adjustments Needed'}
                   </p>
                   <p className="text-[9px] font-mono text-slate-500">
                     avg RMS {result.averageRmsDb.toFixed(1)} dBFS
@@ -281,7 +281,7 @@ export const GainStagingPanel: React.FC<GainStagingPanelProps> = ({ tracks, onCl
                 onClick={runAnalysis}
                 className="w-full py-3 rounded-xl border border-white/[0.06] bg-white/[0.02] text-[10px] text-slate-500 hover:text-slate-300 hover:border-white/10 transition-all uppercase tracking-widest"
               >
-                â†Re-analyze
+                Re-analyze
               </button>
 
               <p className="text-[8px] text-slate-700 text-center">

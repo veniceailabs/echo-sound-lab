@@ -243,7 +243,7 @@ export const DistributionPanel: React.FC<DistributionPanelProps> = ({
               }
             `}
           >
-            ðŸšDistribute to {selectedPlatforms.length} Platform{selectedPlatforms.length !== 1 ? 's' : ''}
+            Distribute to {selectedPlatforms.length} Platform{selectedPlatforms.length !== 1 ? 's' : ''}
           </motion.button>
         )}
 
@@ -270,7 +270,7 @@ export const DistributionPanel: React.FC<DistributionPanelProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             className="rounded-lg bg-green-500/10 border border-green-500/30 p-4"
           >
-            <h3 className="text-sm font-semibold text-green-300 mb-2">âœDistribution queued!</h3>
+            <h3 className="text-sm font-semibold text-green-300 mb-2">Distribution queued!</h3>
             <p className="text-xs text-green-200 mb-3">
               Your master will be live on all platforms within 24-72 hours.
             </p>
@@ -280,7 +280,7 @@ export const DistributionPanel: React.FC<DistributionPanelProps> = ({
 
         {status === 'error' && error && (
           <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-4">
-            <p className="text-sm font-semibold text-red-300 mb-2">âœDistribution failed</p>
+            <p className="text-sm font-semibold text-red-300 mb-2">Distribution failed</p>
             <p className="text-xs text-red-200">{error}</p>
           </div>
         )}

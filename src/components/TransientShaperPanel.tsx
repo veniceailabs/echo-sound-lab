@@ -240,25 +240,25 @@ export const TransientShaperPanel: React.FC<TransientShaperPanelProps> = ({ buff
 
               <button onClick={apply} disabled={processing || (attackGain === 0 && sustainGain === 0)}
                 className="w-full py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:text-white hover:bg-cyan-500/15 transition-all disabled:opacity-40">
-                {processing ? '‚èProcessing‚Ä¶' : '‚ñApply Shaper'}
+                {processing ? 'Processing‚Ä¶' : 'Apply Shaper'}
               </button>
 
               <AnimatePresence>
                 {result && resultUrl && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
-                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">‚úTransients shaped</p>
+                    <p className="text-[9px] text-emerald-400 font-semibold uppercase tracking-widest">Transients shaped</p>
                     <audio ref={audioRef} src={resultUrl} onEnded={() => setPlaying(false)} />
                     <div className="flex gap-2">
                       <button onClick={togglePlay}
                         className="flex-1 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-500/25 transition-all">
-                        {playing ? '‚èPause' : '‚ñPreview'}
+                        {playing ? 'Pause' : 'Preview'}
                       </button>
                       <button onClick={() => {
                         const a = document.createElement('a');
                         a.href = resultUrl; a.download = `transient_shaped_atk${attackGain}_sus${sustainGain}.wav`; a.click();
                       }} className="flex-1 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[9px] font-bold uppercase tracking-widest hover:bg-cyan-500/20 transition-all">
-                        ‚ÜExport WAV
+                        Export WAV
                       </button>
                     </div>
                   </motion.div>

@@ -138,7 +138,7 @@ export const ABProofCarousel: React.FC<ABProofCarouselProps> = ({
     >
       <div className="flex items-center gap-2">
         <h4 className="text-xs uppercase tracking-widest text-slate-400">
-          A/B Scrubber â€Click to compare original vs. processed
+          A/B Scrubber â€” Click to compare original vs. processed
         </h4>
       </div>
 
@@ -163,7 +163,7 @@ export const ABProofCarousel: React.FC<ABProofCarouselProps> = ({
         transition={{ delay: 0.3 }}
       >
         <p className="text-xs text-blue-300 text-center">
-          ðŸ’Drag across to hear the difference. Both tracks play at the same point.
+          Drag across to hear the difference. Both tracks play at the same point.
         </p>
       </motion.div>
     </motion.div>

@@ -78,7 +78,7 @@ function SuggestionCard({ s }: { key?: React.Key; s: EqSuggestion }) {
         <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sevColor }} />
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-semibold text-slate-200">{s.label}</p>
-          <p className="text-[8px] text-slate-600 mt-0.5 capitalize">{s.category} Â{s.type}</p>
+          <p className="text-[8px] text-slate-600 mt-0.5 capitalize">{s.category} Â· {s.type}</p>
         </div>
         <div className="text-right flex-shrink-0">
           <p className="text-[10px] font-mono" style={{ color: catColor }}>{freqLabel}</p>
@@ -170,7 +170,7 @@ export const EqAdvisorPanel: React.FC<EqAdvisorPanelProps> = ({ buffer, onClose 
           <div>
             <h2 className="text-sm font-bold text-white">EQ Advisor</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Frequency balance analysis Âspecific EQ move suggestions
+              Frequency balance analysis Â· specific EQ move suggestions
             </p>
           </div>
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-500 hover:text-white hover:bg-white/10 transition-all text-xs">âœ•</button>
@@ -240,7 +240,7 @@ export const EqAdvisorPanel: React.FC<EqAdvisorPanelProps> = ({ buffer, onClose 
                 </div>
               ) : (
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 text-center">
-                  <p className="text-emerald-300 text-[11px] font-bold">âœNo significant EQ corrections needed</p>
+                  <p className="text-emerald-300 text-[11px] font-bold">No significant EQ corrections needed</p>
                   <p className="text-[9px] text-slate-500 mt-1">Frequency balance looks healthy. Minor tweaks only for taste.</p>
                 </div>
               )}
@@ -249,11 +249,11 @@ export const EqAdvisorPanel: React.FC<EqAdvisorPanelProps> = ({ buffer, onClose 
                 onClick={runAnalysis}
                 className="w-full py-3 rounded-xl border border-white/[0.06] bg-white/[0.02] text-[10px] text-slate-500 hover:text-slate-300 hover:border-white/10 transition-all uppercase tracking-widest"
               >
-                â†Re-analyze
+                Re-analyze
               </button>
 
               <p className="text-[8px] text-slate-700 text-center">
-                These are starting points â€always trust your ears over algorithms.
+                These are starting points â€” always trust your ears over algorithms.
               </p>
             </>
           )}

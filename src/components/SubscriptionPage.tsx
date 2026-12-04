@@ -67,10 +67,10 @@ export const SubscriptionPage: React.FC = () => {
           <p className="text-white/60 mb-6">Getting started</p>
           <div className="text-4xl font-bold mb-6">$0<span className="text-lg text-white/60">/mo</span></div>
           <ul className="space-y-3 mb-8">
-            <li className="text-sm text-white/80">âœ5 exports per month</li>
-            <li className="text-sm text-white/80">âœBasic 16-bit export</li>
-            <li className="text-sm text-white/80">âœLUFS metering</li>
-            <li className="text-sm text-white/80">âœBasic EQ & compression</li>
+            <li className="text-sm text-white/80">5 exports per month</li>
+            <li className="text-sm text-white/80">Basic 16-bit export</li>
+            <li className="text-sm text-white/80">LUFS metering</li>
+            <li className="text-sm text-white/80">Basic EQ & compression</li>
           </ul>
           {tier === 'free' && (
             <button className="w-full px-4 py-2.5 rounded-lg bg-white/20 text-white font-medium cursor-default opacity-50">

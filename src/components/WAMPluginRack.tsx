@@ -145,10 +145,10 @@ export const WAMPluginRack: React.FC<WAMPluginRackProps> = ({ onPluginChange }) 
         setLoadError(
           `Failed to load ${pluginInfo?.name || 'plugin'}.\n\n` +
           `Common causes:\n` +
-          `â€Plugin server is offline or unreachable\n` +
-          `â€CORS policy blocking the plugin\n` +
-          `â€Plugin code has errors or incompatible format\n` +
-          `â€Network connectivity issues\n\n` +
+          `Plugin server is offline or unreachable\n` +
+          `CORS policy blocking the plugin\n` +
+          `Plugin code has errors or incompatible format\n` +
+          `Network connectivity issues\n\n` +
           `Try: Refresh the plugin list or check browser console for detailed error logs.`
         );
       }
@@ -313,7 +313,7 @@ export const WAMPluginRack: React.FC<WAMPluginRackProps> = ({ onPluginChange }) 
       disabled={loading}
       className="w-full text-xs bg-black/40 text-slate-300 border border-white/10 rounded-lg px-2 py-1.5 mt-2 disabled:opacity-50"
     >
-      <option value="">â€Select plugin â€”</option>
+      <option value="">Select a plugin</option>
       {plugins.map(p => (
         <option key={p.id} value={p.id} disabled={p.availability === 'unavailable'}>
           {p.name} {p.availability === 'unavailable' ? '(offline)' : p.availability === 'unknown' ? '(?)' : ''}
@@ -437,7 +437,7 @@ export const WAMPluginRack: React.FC<WAMPluginRackProps> = ({ onPluginChange }) 
                     disabled={isStemLoading}
                     className="w-full text-xs bg-black/40 text-slate-300 border border-white/10 rounded-lg px-2 py-1 mt-1 disabled:opacity-50"
                   >
-                    <option value="">â€Select plugin â€”</option>
+                    <option value="">Select a plugin</option>
                     {plugins.map(p => (
                       <option key={p.id} value={p.id} disabled={p.availability === 'unavailable'}>
                         {p.name}

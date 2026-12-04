@@ -38,7 +38,7 @@ const MARKER_COLORS: Array<{ value: MarkerColor; bg: string; text: string; borde
   { value: 'orange',  bg: 'bg-orange-500/15',  text: 'text-orange-300',  border: 'border-orange-500/25' },
 ];
 
-const QUICK_LABELS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Drop', 'Break', 'Outro', 'âšFix', 'ðŸŽCue', 'â­Best take', 'ðŸ”Loop start'];
+const QUICK_LABELS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Drop', 'Break', 'Outro', 'Fix', 'Cue', 'Best take', 'Loop start'];
 
 const COLOR_HEX: Record<MarkerColor, string> = {
   cyan:    '#22d3ee',
@@ -154,7 +154,7 @@ export const WaveformAnnotationPanel: React.FC<WaveformAnnotationPanelProps> = (
 
   const exportCueSheet = useCallback(() => {
     const lines = markers.map(m => `${formatTime(m.time)}\t${m.label}`).join('\n');
-    const blob = new Blob([`# Cue sheet â€Echo Sound Lab\n\n${lines}`], { type: 'text/plain' });
+    const blob = new Blob([`# Cue sheet â€” Echo Sound Lab\n\n${lines}`], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -186,14 +186,14 @@ export const WaveformAnnotationPanel: React.FC<WaveformAnnotationPanelProps> = (
           <div>
             <h2 className="text-sm font-bold text-white">Waveform Markers</h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Bookmark key moments â€sections, cues, issues Âclick to seek
+              Bookmark key moments â€” sections, cues, issues Â· click to seek
             </p>
           </div>
           <div className="flex items-center gap-2">
             {markers.length > 0 && (
               <>
                 <button onClick={exportCueSheet} className="text-[9px] text-slate-600 hover:text-slate-400 border border-white/[0.06] px-2 py-1 rounded-lg hover:border-white/10 transition-all">
-                  â†Cue sheet
+                  Cue sheet
                 </button>
                 <button onClick={handleClear} className={`text-[9px] border px-2 py-1 rounded-lg transition-all ${confirmClear ? 'text-red-300 border-red-500/30 bg-red-500/10' : 'text-slate-600 border-white/[0.06] hover:text-slate-400'}`}>
                   {confirmClear ? 'Confirm' : 'Clear all'}
@@ -277,7 +277,7 @@ export const WaveformAnnotationPanel: React.FC<WaveformAnnotationPanelProps> = (
             <div className="space-y-1.5">
               <div className="flex justify-between">
                 <p className="text-[9px] text-slate-600 uppercase tracking-widest">{markers.length} marker{markers.length !== 1 ? 's' : ''}</p>
-                <p className="text-[8px] text-slate-700">Click time to seek Âclick label to edit</p>
+                <p className="text-[8px] text-slate-700">Click time to seek Â· click label to edit</p>
               </div>
               <AnimatePresence>
                 {markers.map(m => (

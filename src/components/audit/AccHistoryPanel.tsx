@@ -146,17 +146,17 @@ export function AccHistoryPanel({ auditLog, className = '' }: AccHistoryPanelPro
                   <td className="px-4 py-2">
                     {entry.isApproved && (
                       <span className="bg-green-100 text-green-900 px-2 py-1 rounded font-medium text-xs">
-                        ‚úAPPROVED
+                        APPROVED
                       </span>
                     )}
                     {entry.isDenied && (
                       <span className="bg-red-100 text-red-900 px-2 py-1 rounded font-medium text-xs">
-                        ‚úDENIED
+                        DENIED
                       </span>
                     )}
                     {entry.isExpired && (
                       <span className="bg-yellow-100 text-yellow-900 px-2 py-1 rounded font-medium text-xs">
-                        ‚èEXPIRED
+                        EXPIRED
                       </span>
                     )}
                   </td>

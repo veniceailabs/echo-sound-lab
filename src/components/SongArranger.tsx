@@ -191,13 +191,13 @@ export const SongArranger: React.FC<Props> = ({ tracks, onApplyArrangement, onCl
         {!hasRegions ? (
           <div className="flex flex-col items-center justify-center py-8 gap-2">
             <span className="text-2xl">ðŸŽµ</span>
-            <p className="text-[11px] text-slate-500 text-center">Record some tracks first â€the Arranger will detect your song structure automatically.</p>
+            <p className="text-[11px] text-slate-500 text-center">Record some tracks first â€” the Arranger will detect your song structure automatically.</p>
           </div>
         ) : (
           <>
             <div>
               <p className="text-[9px] text-slate-600 uppercase tracking-widest mb-2">
-                {sections.length ? 'Drag to reorder ÂClick type to rename' : 'No sections detected yet'}
+                {sections.length ? 'Drag to reorder Â· Click type to rename' : 'No sections detected yet'}
               </p>
 
               <Reorder.Group axis="y" values={sections} onReorder={setSections} className="flex flex-col gap-1.5">
@@ -265,7 +265,7 @@ export const SongArranger: React.FC<Props> = ({ tracks, onApplyArrangement, onCl
                         backgroundColor: section.color + '40',
                         borderTop: `2px solid ${section.color}`,
                       }}
-                      title={`${section.label} â€${section.durationSec.toFixed(1)}s`}
+                      title={`${section.label} â€” ${section.durationSec.toFixed(1)}s`}
                     />
                   ))}
                 </div>

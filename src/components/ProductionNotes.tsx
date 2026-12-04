@@ -39,11 +39,11 @@ const TAG_COLORS: Record<string, string> = {
 };
 
 const SNIPPETS = [
-  { label: 'â†Reference', text: 'ğŸReference: [artist - track]\nLUFS: __ ÂPeak: __ ÂNotes: __\n' },
-  { label: 'â†‘ Loop', text: 'ğŸ”Loop: bars __ to __\nBPM: __ ÂKey: __\n' },
-  { label: 'âœTo-Do', text: 'â˜\nâ˜\nâ˜\n' },
-  { label: 'âšIssue', text: 'âšIssue: [description]\nTrack: __ ÂTime: __:__\nFix: __\n' },
-  { label: 'ğŸSettings', text: 'ğŸPlugin settings snapshot:\nEQ: __\nComp: threshold __ Âratio __ : 1\nReverb: __\n' },
+  { label: 'Reference', text: 'Reference: [artist - track]\nLUFS: __ Â· Peak: __ Â· Notes: __\n' },
+  { label: 'â†‘ Loop', text: 'Loop: bars __ to __\nBPM: __ Â· Key: __\n' },
+  { label: 'To-Do', text: 'â˜ \nâ˜ \nâ˜ \n' },
+  { label: 'Issue', text: 'Issue: [description]\nTrack: __ Â· Time: __:__\nFix: __\n' },
+  { label: 'Settings', text: 'Plugin settings snapshot:\nEQ: __\nComp: threshold __ Â· ratio __ : 1\nReverb: __\n' },
 ];
 
 function loadNotes(): Note[] {
@@ -172,11 +172,11 @@ export const ProductionNotes: React.FC<ProductionNotesProps> = ({ onClose }) => 
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div>
             <h2 className="text-sm font-bold text-white">Production Notes</h2>
-            <p className="text-[10px] text-slate-500 mt-0.5">Session notepad â€persisted locally</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Session notepad â€” persisted locally</p>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={exportText} className="text-[9px] text-slate-600 hover:text-slate-400 border border-white/[0.06] px-2 py-1 rounded-lg hover:border-white/10 transition-all">
-              â†Export
+              Export
             </button>
             <button onClick={addNote} className="text-[9px] text-cyan-400 hover:text-cyan-300 border border-cyan-500/20 px-2 py-1 rounded-lg hover:border-cyan-500/40 transition-all">
               + New note
