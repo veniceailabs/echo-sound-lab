@@ -292,6 +292,16 @@ describe('saying what finishing did, in plain words', () => {
     expect(soft.detail).toContain('We brought it down 2.0 dB to −14.0 LUFS, close to the level most streaming apps play songs at');
   });
 
+  it('says when getting loud made the bass lighter, only when it is enough to hear', () => {
+    const loudness = { beforeLufs: -18, finalLufs: -9.5, truePeakDb: -1.1, heldBack: false, lowsMono: false };
+    const thin = explainFinish(baseReport({ loudness: { ...loudness, lowsThinnedDb: 2.1 } })).find((l) => l.id === 'loudness')!;
+    expect(thin.detail).toContain('Getting this loud made the bass about 2 dB lighter on this song; the streaming version keeps more of it.');
+    const slight = explainFinish(baseReport({ loudness: { ...loudness, lowsThinnedDb: 1.2 } })).find((l) => l.id === 'loudness')!;
+    expect(slight.detail).not.toContain('bass about');
+    const streaming = explainFinish(baseReport({ kind: 'streaming', targetLufs: -14, loudness: { ...loudness, finalLufs: -14, lowsThinnedDb: 2.1 } })).find((l) => l.id === 'loudness')!;
+    expect(streaming.detail).not.toContain('bass about');
+  });
+
   it('numbers never read "-0.0"', () => {
     expect(fmtDb(-0.04)).toBe('0.0');
     expect(fmtDb(-0.04, true)).toBe('+0.0');

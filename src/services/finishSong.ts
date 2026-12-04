@@ -9,7 +9,7 @@
  */
 
 import { computeAutoBalance, type BalanceResult } from './stemAutoBalance';
-import { applyTruePeakLimiter, masterToTargetLoudness, matchToneClosedLoop } from './postProcessing';
+import { applyTruePeakLimiter, masterToTargetLoudness, matchToneClosedLoop, measureLowsDb } from './postProcessing';
 import { integratedLoudness, truePeakDb } from './dsp/loudness';
 import { highpass, runBiquad } from './dsp/filters';
 import { carveBeatForVocal, polishVocal, type VocalPolishReport } from './vocalPolish';
@@ -68,6 +68,8 @@ export interface FinishReport {
     heldBack: boolean;
     /** The deep lows were made mono (they were wide enough to blur the bass on club systems and phones). */
     lowsMono: boolean;
+    /** How much lighter the bass came out than the tone stage left it, from being made loud (dB; 0 or absent when not measured). */
+    lowsThinnedDb?: number;
   };
   /** Loudness of the plain mix (the tracks as you set them), for a fair before and after. */
   plainLufs: number;
@@ -149,7 +151,7 @@ const copyOf = (channels: Float32Array[]) => channels.map((c) => Float32Array.fr
 const asBuffer = (channels: Float32Array[], sampleRate: number) =>
   ({ numberOfChannels: channels.length, sampleRate, length: channels[0]?.length ?? 0, getChannelData: (c: number) => channels[c] }) as unknown as AudioBuffer;
 
-interface Shaped { polished: boolean; balanced: boolean; aim: string; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number }
+interface Shaped { polished: boolean; balanced: boolean; aim: string; channels: Float32Array[]; tone: FinishReport['tone']; lufs: number; lowsDb: number }
 
 /** Changes whenever the aim does, so the tone work done for one record is never reused for another. */
 const aimKey = (aim: FinishAim | null | undefined): string =>
@@ -268,7 +270,7 @@ export class SongFinisher {
     if (!choices.tone) {
       // Nothing here changes the mix in place, so the plain mix can be used as it is.
       const channels = plainMix ? this.plain() : this.mix(g.beat, g.vocal, g.polish);
-      shaped = { polished: g.polish, balanced: useBalance, aim: '', channels, tone: NO_TONE, lufs: plainMix ? this.plainLufs() : integratedLoudness(channels, sr) };
+      shaped = { polished: g.polish, balanced: useBalance, aim: '', channels, tone: NO_TONE, lufs: plainMix ? this.plainLufs() : integratedLoudness(channels, sr), lowsDb: NaN };
     } else if (this.toned && this.toned.balanced === useBalance && this.toned.polished === g.polish && this.toned.aim === aiming) {
       shaped = this.toned;
     } else {
@@ -277,7 +279,7 @@ export class SongFinisher {
       onStep?.('tone');
       const t = aim ? matchToneClosedLoop(channels, sr, aim.tone) : matchToneClosedLoop(channels, sr);
       const tone = { applied: true, lowDb: t.eqLow, midDb: t.eqMid, presenceDb: t.eqPres, highDb: t.eqHigh, air: t.excite };
-      shaped = { polished: g.polish, balanced: useBalance, aim: aiming, channels, tone, lufs: integratedLoudness(channels, sr) };
+      shaped = { polished: g.polish, balanced: useBalance, aim: aiming, channels, tone, lufs: integratedLoudness(channels, sr), lowsDb: t.after.lowDb };
       this.toned = shaped;
     }
 
@@ -289,6 +291,9 @@ export class SongFinisher {
     onStep?.('peaks');
     applyTruePeakLimiter(asBuffer(work, sr), { enabled: true, ceiling: FINISH_CEILING_DB, oversampleFactor: 4 });
     const finalLufs = integratedLoudness(work, sr);
+    // Limiting a very punchy mix hard enough to be loud turns it down most while the kick and bass hit, so the bass
+    // can come out lighter than the tone stage left it. Measured on the finished song, so the plain words can say so.
+    const lowsThinnedDb = choices.kind === 'loud' && Number.isFinite(shaped.lowsDb) ? Math.max(0, shaped.lowsDb - measureLowsDb(work, sr)) : 0;
 
     return {
       channels: work,
@@ -305,6 +310,7 @@ export class SongFinisher {
           truePeakDb: truePeakDb(work),
           heldBack: loud.stoppedBy === 'crestFloor' && finalLufs < targetLufs - 0.5,
           lowsMono,
+          lowsThinnedDb,
         },
         plainLufs: this.plainLufs(),
       },
@@ -357,6 +363,8 @@ export const fmtDb = (db: number, signed = false): string => {
 };
 
 const TONE_MIN_DB = 0.5;
+/** Bass this much lighter after the loud stage is enough to hear, so the plain words point to the streaming version. */
+export const LOWS_THINNED_NOTE_DB = 1.5;
 
 export function explainFinish(report: FinishReport): FinishLine[] {
   const lines: FinishLine[] = [];
@@ -466,10 +474,14 @@ export function explainFinish(report: FinishReport): FinishLine[] {
       : capped < 0
         ? ` ${aimName} plays at ${fmtDb(recordLufs)} LUFS; we keep songs at least this loud so yours does not sound weak on a playlist.`
         : '';
+  const thin = loudness.lowsThinnedDb ?? 0;
+  const thinned = report.kind === 'loud' && thin >= LOWS_THINNED_NOTE_DB
+    ? ` Getting this loud made the bass about ${Math.round(thin)} dB lighter on this song; the streaming version keeps more of it.`
+    : '';
   lines.push({
     id: 'loudness',
     title: aimedLoud && capped === 0 && !loudness.heldBack ? 'As loud as your record' : report.kind === 'loud' ? 'Loud enough to release' : 'Ready for streaming',
-    detail: `${how}, and kept every peak under ${MINUS}1 dB so it will not crackle on phones or speakers.${held}${loudness.lowsMono ? ' We also centred the deep bass, so it hits the same on every speaker.' : ''}`,
+    detail: `${how}, and kept every peak under ${MINUS}1 dB so it will not crackle on phones or speakers.${held}${thinned}${loudness.lowsMono ? ' We also centred the deep bass, so it hits the same on every speaker.' : ''}`,
     chips: [], undoable: false, applied: true,
   });
   return lines;

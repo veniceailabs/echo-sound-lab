@@ -807,6 +807,14 @@ export function measureToneProfile(channels: Float32Array[], sr: number): TonePr
   };
 }
 
+/**
+ * The low band (63–250 Hz) against the whole song: the same number as `measureToneProfile(...).lowDb`, for a quarter
+ * of the work when only the bass is in question.
+ */
+export function measureLowsDb(channels: Float32Array[], sr: number): number {
+  return bandRmsDb(channels, sr, 63, 250) - rmsDbOf(channels);
+}
+
 /** Tonal reference: DRA's rough bounce (the sound he loved), with a little more body and a little less crispness. */
 export const DEFAULT_TONE_TARGET: ToneProfile = { lowDb: -6.6, midDb: -6.3, presDb: -13.0, highDb: -14.5 };
 
