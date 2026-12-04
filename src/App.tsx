@@ -4705,13 +4705,15 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
             {/* Status Indicators */}
             <div className="flex items-center gap-3 sm:gap-4 flex-wrap justify-end">
             {currentFileName && (
-              <div className="hidden md:flex items-center gap-2 bg-white/5 rounded-lg px-3 py-1.5 border border-white/5">
-                <div className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-slate-500'}`} />
-                <span className="text-xs text-slate-400 truncate max-w-[120px] sm:max-w-[150px]">{currentFileName}</span>
+              // Phones keep just the delete button: it is the only way to start over with another song.
+              <div className="flex items-center gap-2 bg-white/5 rounded-lg px-1 md:px-3 py-1 md:py-1.5 border border-white/5">
+                <div className={`hidden md:block w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-slate-500'}`} />
+                <span className="hidden md:inline text-xs text-slate-400 truncate max-w-[150px]">{currentFileName}</span>
                 <button
                   onClick={handleDeleteTrack}
-                  className="ml-2 p-1 rounded hover:bg-red-500/20 transition-colors group"
+                  className="md:ml-2 p-2.5 md:p-1 rounded hover:bg-red-500/20 transition-colors group"
                   title="Delete track and start over"
+                  aria-label="Delete track and start over"
                 >
                   <svg className="w-3.5 h-3.5 text-slate-500 group-hover:text-red-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
