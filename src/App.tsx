@@ -142,6 +142,11 @@ import { HIP_HOP_MASTER_SCENARIO, POP_MASTER_SCENARIO, QUICK_TOUR_SCENARIO } fro
 import { DailyProving } from './action-authority/compliance/DailyProving';
 import { GhostUser } from './services/demo/GhostUser';
 import { MerkleAuditLog } from './action-authority/audit/MerkleAuditLog';
+import { measureMeterReading } from './services/meterReadingClient';
+import type { MeterReading } from './services/meterReading';
+
+const formatMeter = (value: number | undefined | null): string =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : '--';
 
 // ===== PHASE 3: HYBRID BRIDGE =====
 const VirtualEngineerLog = React.lazy(() => import('./components/studio/VirtualEngineerLog').then(m => ({ default: m.VirtualEngineerLog })));
@@ -390,6 +395,9 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   // Audio analysis state
   const [originalMetrics, setOriginalMetrics] = useState<AudioMetrics | null>(null);
   const [processedMetrics, setProcessedMetrics] = useState<AudioMetrics | null>(null);
+  const [meterReadout, setMeterReadout] = useState<{ original: MeterReading | null; mastered: MeterReading | null; measuringMastered: boolean }>({ original: null, mastered: null, measuringMastered: false });
+  const meterFileTokenRef = useRef(0); // bumps per loaded file, so a late reading never lands on the next song
+  const masteredMeterTokenRef = useRef(0); // bumps per mastered render, so only the newest master is shown
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [currentFileName, setCurrentFileName] = useState<string>('');
 
@@ -477,6 +485,44 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   const [snapshotBLabel, setSnapshotBLabel] = useState<string | null>(null);
   const [hasAppliedChanges, setHasAppliedChanges] = useState(false); // Track if any processing has been applied
   const [originalBuffer, setOriginalBuffer] = useState<AudioBuffer | null>(null);
+
+  // Meter readout under the player: real BS.1770 numbers for the original, and for the processed (B) signal
+  // whenever it changes, measured off the main thread. Cached per buffer so a repeat set is free.
+  const meterCacheRef = useRef(new WeakMap<AudioBuffer, MeterReading>());
+  const measureCached = useCallback(async (buffer: AudioBuffer): Promise<MeterReading> => {
+    const cached = meterCacheRef.current.get(buffer);
+    if (cached) return cached;
+    const reading = await measureMeterReading(buffer);
+    meterCacheRef.current.set(buffer, reading);
+    return reading;
+  }, []);
+  useEffect(() => {
+    const fileToken = ++meterFileTokenRef.current;
+    masteredMeterTokenRef.current += 1;
+    setMeterReadout({ original: null, mastered: null, measuringMastered: false });
+    if (!originalBuffer) return;
+    measureCached(originalBuffer).then(
+      (reading) => { if (meterFileTokenRef.current === fileToken) setMeterReadout((prev) => ({ ...prev, original: reading })); },
+      (error) => console.warn('[App] Meter reading failed:', error),
+    );
+  }, [originalBuffer, measureCached]);
+  useEffect(() => audioEngine.onProcessedBufferChange((buffer) => {
+    const fileToken = meterFileTokenRef.current;
+    const masteredToken = ++masteredMeterTokenRef.current;
+    if (!buffer) {
+      setMeterReadout((prev) => ({ ...prev, mastered: null, measuringMastered: false }));
+      return;
+    }
+    const isCurrent = () => meterFileTokenRef.current === fileToken && masteredMeterTokenRef.current === masteredToken;
+    setMeterReadout((prev) => ({ ...prev, mastered: null, measuringMastered: true }));
+    measureCached(buffer).then(
+      (reading) => { if (isCurrent()) setMeterReadout((prev) => ({ ...prev, mastered: reading, measuringMastered: false })); },
+      (error) => {
+        console.warn('[App] Processed meter reading failed:', error);
+        if (isCurrent()) setMeterReadout((prev) => ({ ...prev, measuringMastered: false }));
+      },
+    );
+  }), [measureCached]);
   const [activeRackTab, setActiveRackTab] = useState<'tape' | 'rack' | 'diagnostics'>('tape');
  // Keep pristine original
   const hasUserInitiatedProcessingRef = useRef(false);
@@ -4994,21 +5040,34 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
               />
             </div>
 
-            {/* Compact LUFS Stats Bar */}
-            <div className="px-5 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 font-bold uppercase">LUFS:</span>
-                <span className="font-mono font-bold text-orange-400">{originalMetrics?.lufs?.integrated.toFixed(1) || '--'}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 font-bold uppercase">True Peak:</span>
-                <span className="font-mono font-bold text-slate-300">{originalMetrics?.lufs?.truePeak.toFixed(1) || '--'} dBTP</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 font-bold uppercase">LU Range:</span>
-                <span className="font-mono font-bold text-slate-300">{originalMetrics?.lufs?.loudnessRange.toFixed(1) || '--'} LU</span>
-              </div>
-            </div>
+            {/* Compact LUFS Stats Bar: real BS.1770 readings. Shows the processed (B) result once one exists
+                and the original while A/B is on the original, so the numbers match what you hear. */}
+            {(() => {
+              const measuringProcessed = meterReadout.measuringMastered && !isAbComparing;
+              const showMastered = Boolean(meterReadout.mastered) && !isAbComparing;
+              const reading = measuringProcessed ? null : showMastered ? meterReadout.mastered : meterReadout.original;
+              return (
+                <div className="px-5 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs" data-testid="meter-readout">
+                  <div className="flex items-center gap-1">
+                    <span className={`font-bold uppercase ${showMastered ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      {measuringProcessed ? 'Measuring…' : showMastered ? 'Processed' : 'Original'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-slate-500 font-bold uppercase">LUFS:</span>
+                    <span className="font-mono font-bold text-orange-400">{formatMeter(reading?.lufs)}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-slate-500 font-bold uppercase">True Peak:</span>
+                    <span className={`font-mono font-bold ${reading && reading.truePeak > -1 ? 'text-red-400' : 'text-slate-300'}`}>{formatMeter(reading?.truePeak)} dBTP</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-slate-500 font-bold uppercase">LU Range:</span>
+                    <span className="font-mono font-bold text-slate-300">{formatMeter(reading?.lra)} LU</span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           

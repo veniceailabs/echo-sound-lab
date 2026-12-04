@@ -359,7 +359,7 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           disabled={!onImproveMyMix || isImprovingMix || isProcessing}
           className="mt-6 rounded-full bg-emerald-500 px-8 sm:px-10 py-3.5 sm:py-4 font-bold text-black transition-all hover:scale-105 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
         >
-          {isImprovingMix || isProcessing ? 'âœWorking Magic...' : 'âœImprove My Mix'}
+          {isImprovingMix || isProcessing ? 'âœ¨ Working Magic...' : 'âœ¨ Improve My Mix'}
         </button>
       </div>
 
@@ -833,8 +833,8 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                       </>
                     ) : (
                       selectedSuggestionCount > 0
-                        ? `âœImprove My Mix (${selectedSuggestionCount})`
-                        : 'âœImprove My Mix'
+                        ? `âœ¨ Improve My Mix (${selectedSuggestionCount})`
+                        : 'âœ¨ Improve My Mix'
                     )}
                   </span>
                 </button>

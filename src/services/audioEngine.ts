@@ -174,6 +174,7 @@ export class AudioEngine {
   private buffer: AudioBuffer | null = null; // Currently playing buffer
   private originalBuffer: AudioBuffer | null = null; // Pristine original for processing & A/B
   private processedBuffer: AudioBuffer | null = null; // Processed version for A/B
+  private processedBufferListeners = new Set<(buffer: AudioBuffer | null) => void>();
   private snapshotBackup: {
     originalBuffer: AudioBuffer | null;
     processedBuffer: AudioBuffer | null;
@@ -629,6 +630,7 @@ export class AudioEngine {
     this.originalBuffer = this.buffer;
     this.processedBuffer = null;
     this.isBypassed = true;
+    this.notifyProcessedBufferChange();
     this.currentConfig = {};
     this.requestedConfig = {};
     this.disconnectLiveProcessingChain();
@@ -671,6 +673,23 @@ export class AudioEngine {
       this.stopNativePlayback();
       this.buffer = buffer;
       this.preferNativePlayback = false;
+    }
+    this.notifyProcessedBufferChange();
+  }
+
+  /** Tells the page whenever the processed (B) signal changes, so its meters can follow what you hear. */
+  onProcessedBufferChange(listener: (buffer: AudioBuffer | null) => void): () => void {
+    this.processedBufferListeners.add(listener);
+    return () => { this.processedBufferListeners.delete(listener); };
+  }
+
+  private notifyProcessedBufferChange() {
+    for (const listener of this.processedBufferListeners) {
+      try {
+        listener(this.processedBuffer);
+      } catch (error) {
+        console.warn('[audioEngine] processed-buffer listener failed', error);
+      }
     }
   }
 
