@@ -194,3 +194,51 @@ html:has(.esl-pack-entry) [data-notification-kind="error"]{
 
 /* Keep the sticky timeline transport in the timeline column, never over the inspector. */
 .esl-pack-entry .esl-pack-pro-arrangement > .esl-pack-pro-transport{grid-column:1;margin-top:0;min-width:0}
+
+/* A quiet utility tier for the desktop studio rail. */
+.esl-pack-rail-tools {
+  display: grid;
+  gap: 3px;
+  margin-top: 25px;
+  padding-top: 16px;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, color-mix(in srgb, var(--pack-orange) 70%, transparent), var(--pack-stroke) 88%) 1;
+}
+.esl-pack-rail-tools > p {
+  margin: 0 0 3px;
+  padding: 0 14px;
+  color: #f2a374;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .15em;
+}
+.esl-pack-rail-tools > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: var(--pack-soft);
+  font-size: 13px;
+  text-align: left;
+}
+.esl-pack-rail-tools > button > svg { flex: none; color: #e7996d; }
+.esl-pack-rail-tools > button:hover { background: #23221f; color: #f1e8e0; }
+.esl-pack-rail-tools + .esl-pack-rail-foot { margin-top: 20px; border-top-color: var(--pack-stroke); }
+@media (max-width: 1023px) {
+  .esl-pack-rail-tools { display: none; }
+  .esl-pack-entry .esl-pack-rail { border-bottom-color: color-mix(in srgb, var(--pack-orange) 35%, var(--pack-stroke)); }
+}
+
+/* Share the sidebar's grid edge rather than positioning the header rule by eye. */
+@media (min-width: 1024px) {
+  .esl-pack-entry .esl-pack-top {
+    display: grid;
+    grid-template-columns: calc(var(--pack-rail) - 1px) max-content minmax(0, 1fr) 44px;
+    column-gap: 0;
+    padding-left: 0;
+  }
+  .esl-pack-entry .esl-pack-brand { min-width: 0; padding-left: 28px; }
+  .esl-pack-entry .esl-pack-context { margin-left: 24px; }
+}

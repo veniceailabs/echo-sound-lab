@@ -7,7 +7,7 @@ import './PackFidelity.css';
 
 export type PackWorkspace = 'CREATOR' | 'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO';
 type Choice = 'MULTI' | 'SINGLE';
-type IconName = 'mic' | 'target' | 'sliders' | 'wave' | 'screen' | 'settings' | 'upload' | 'file' | 'close' | 'play' | 'pause' | 'info' | 'lock' | 'alert';
+type IconName = 'mic' | 'target' | 'sliders' | 'wave' | 'screen' | 'settings' | 'upload' | 'file' | 'close' | 'play' | 'pause' | 'info' | 'lock' | 'alert' | 'history' | 'restore';
 const glyphs: Record<IconName, string> = {
   mic: 'M8 5a4 4 0 0 1 8 0v7a4 4 0 0 1-8 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8',
   target: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10m0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2',
@@ -23,6 +23,8 @@ const glyphs: Record<IconName, string> = {
   lock: 'M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   alert: 'M12 2 1 21h22zM12 8v6m0 3h.01',
   close: 'M5 5l14 14M19 5 5 19',
+  history: 'M3 12a9 9 0 1 1 2.7 6.4M3 4v8h7M12 7v5l3 2',
+  restore: 'M3 6h7l2 2h9v12H3zM12 17v-6m-3 3 3-3 3 3',
 };
 export const Glyph = ({ name, size = 22 }: { name: IconName; size?: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><path d={glyphs[name]} /></svg>
@@ -64,6 +66,13 @@ export function PackShell({current,context,onNavigate,onSettings,children}:Shell
             <button key={mode} type="button" aria-current={mode===current?"page":undefined} onClick={() => onNavigate(mode)}><Glyph name={icon} size={20} /><span>{label}{mode === 'AI_STUDIO' && <small>beta</small>}</span></button>
           ))}
         </nav>
+        {shared && (
+          <section className="esl-pack-rail-tools" aria-label="Studio tools">
+            <p>STUDIO TOOLS</p>
+            <button type="button" onClick={() => shared.open('history')}><Glyph name="history" size={18} />Processing history</button>
+            <button type="button" onClick={() => shared.open('restore')}><Glyph name="restore" size={18} />Restore a session</button>
+          </section>
+        )}
         <div className="esl-pack-rail-foot">
           <strong>STAY IN THE MUSIC</strong>
           <p>Your sound.<br />Your decisions.</p>
