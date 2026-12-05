@@ -32,7 +32,7 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
 .esl-pack-rail nav small { margin-left: 6px; font-size: 10px; font-weight: 400; color: var(--pack-orange); }
 .esl-pack-rail-foot { margin-top: 48px; padding: 18px 14px; border-top: 1px solid var(--pack-stroke); color: var(--pack-muted); }
 .esl-pack-rail-foot strong { font-size: 12px; letter-spacing: .14em; font-weight: 650; }
-.esl-pack-rail-foot p { margin: 5px 0 11px; font-size: 13px; line-height: 1.7; color: var(--pack-orange); }
+.esl-pack-rail-foot p { margin: 5px 0 11px; font-size: 13px; line-height: 1.7; color: #ca8b62; }
 .esl-pack-rail-foot button { color: var(--pack-blue); min-height: 44px; text-align: left; }
 .esl-pack-main { min-width: 0; padding: 44px 48px 32px; }
 .esl-pack-main > article { max-width: 1216px; margin: 0 auto; }
