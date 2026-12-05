@@ -33,11 +33,14 @@ import {
 import { estimatedRoundTrip, micErrorMessage, openMicrophone, startTake, type LiveTake } from '../services/takeCapture';
 import { CLICK_LEVEL, clickWave, scheduleClick } from '../services/clickTrack';
 import { appleCard, ctaGlass, ctaQuiet, ctaRecord, ctaSuccess } from '../utils/secondLightStyles';
+import { PackMakeCapture, type MakeSessionGuard } from './packEntry/PackMake';
 
 interface StudioProps {
   /** `bpm` is known for a starter beat (its bars start at zero, so a click can follow it). */
   beat: { name: string; buffer: AudioBuffer; bpm?: number };
   onStartOver: () => void;
+  packDesign?:boolean;
+  onPackSession?:(state:MakeSessionGuard)=>void;
 }
 
 type TakePhase = 'idle' | 'opening' | 'counting' | 'recording' | 'saving';
@@ -188,7 +191,7 @@ const ClipWave: React.FC<{ clip: TLClip; zoom: number; color: string; height: nu
   return <canvas ref={ref} style={{ width: cssWidth, height }} className="block" aria-hidden="true" />;
 };
 
-export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
+export const Studio: React.FC<StudioProps> = ({ beat, onStartOver, packDesign, onPackSession }) => {
   const beatLength = beat.buffer.duration;
   const [tracks, setTracks] = useState<TLTrack[]>(() => [
     {
@@ -203,6 +206,9 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [zoom, setZoom] = useState(() => Math.max(14, Math.min(90, Math.round(620 / Math.max(10, beat.buffer.duration)))));
   const [message, setMessage] = useState<string | null>(null);
+  const [packMicError,setPackMicError]=useState<string|null>(null);
+  const reportPackRef=useRef(onPackSession);
+  reportPackRef.current=onPackSession;
   const [busy, setBusy] = useState<null | 'loud' | 'streaming'>(null);
   const [finished, setFinished] = useState<{ url: string; name: string } | null>(null);
   const [busyStep, setBusyStep] = useState<FinishStep | null>(null);
@@ -263,6 +269,12 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
   const laneWidth = Math.ceil((length + 4) * zoom);
   const selectedClip = useMemo(() => tracks.flatMap((t) => t.clips).find((c) => c.id === selectedClipId) ?? null, [tracks, selectedClipId]);
   const vocalHasAudio = tracks.some((t) => t.kind === 'vocal' && t.clips.length > 0);
+  useEffect(()=>{
+    if(packDesign)reportPackRef.current?.({locked:isRecording||Boolean(busy),hasTakes:vocalHasAudio});
+  },[packDesign,isRecording,busy,vocalHasAudio]);
+  useEffect(()=>()=>{
+    if(packDesign)reportPackRef.current?.({locked:false,hasTakes:false});
+  },[packDesign]);
 
   const getCtx = useCallback((): AudioContext => {
     if (!ctxRef.current || ctxRef.current.state === 'closed') {
@@ -458,6 +470,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       return;
     }
     setMessage(null);
+    if(packDesign)setPackMicError(null);
     setFinished(null);
     stopPlayback();
     setPhase('opening');
@@ -471,7 +484,9 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     } catch (error) {
       stream?.getTracks().forEach((t) => t.stop());
       if (mountedRef.current) {
-        setMessage(micErrorMessage(error));
+        const text=micErrorMessage(error);
+        setMessage(text);
+        if(packDesign)setPackMicError(text);
         setPhase('idle');
       }
       return;
@@ -706,6 +721,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (askHeadphones) { if (e.key === 'Escape') setAskHeadphones(false); return; }
+      if(packDesign&&(isRecording||busy)){if(!busy&&e.key.toLowerCase()==='r'){e.preventDefault();toggleRecordRef.current();}return;}
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
       else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); toggleRecordRef.current(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
@@ -717,7 +733,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [askHeadphones, deleteSelected, splitAtPlayhead, togglePlay, undo]);
+  }, [askHeadphones, deleteSelected, splitAtPlayhead, togglePlay, undo,packDesign,isRecording,busy]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -975,6 +991,32 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
             : 'border-rose-400/70 bg-rose-500/40 text-white'
         : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
     }`;
+
+  const packLocked=isRecording||Boolean(busy);
+  const activeClip=selectedClip;
+  if(packDesign)return <PackMakeCapture
+    name={beat.name} tempo={tempo} gridKnown={gridKnown} phase={phase} ask={askHeadphones} count={countBeat}
+    countLength={recordingRef.current?.countTimes.length||4} recordingClipStart={recordingRef.current?.startAt??null}
+    level={meterOf(micPeak)} hot={micPeak>.89} countIn={countInOn} click={clickOn} error={packMicError}
+    message={message} length={length} playhead={playhead} playing={isPlaying} zoom={zoom}
+    tracks={tracks} selected={selectedClip} canUndo={history.length>0} busy={busy} stage={busyStep?FINISH_STEP_WORDS[busyStep]:null}
+    finished={finished} result={result?{before:result.before,after:result.after,changes:result.lines.map(line=>line.title+' · '+line.detail)}:null}
+    stale={Boolean(result&&result.tracks!==tracks)} compare={abSide} comparePlaying={abPlaying} comparePosition={abPos}
+    onRecord={toggleRecord} onAnswer={answerHeadphones} onDismissAsk={()=>setAskHeadphones(false)}
+    onRetryMic={()=>void beginTake()} onBackMic={()=>{setPackMicError(null);setMessage(null);}}
+    onPlay={togglePlay} onRewind={rewind} onSeek={value=>{if(packLocked)return;const from=Math.max(0,Math.min(length,value));stopPlayback();setPlayhead(from);if(isPlaying)void startPlayback(from);}}
+    onCount={toggleCountIn} onClick={toggleClick} onZoom={setZoom} onSelect={setSelectedClipId}
+    onAdd={addVocalTrack} onSplit={splitAtPlayhead} onDelete={deleteSelected} onUndo={undo}
+    onArm={armTrack} onMute={id=>{const track=tracks.find(t=>t.id===id);if(track)patchTrack(id,{muted:!track.muted});}}
+    onSolo={id=>{const track=tracks.find(t=>t.id===id);if(track)patchTrack(id,{solo:!track.solo});}}
+    onVolume={(id,value)=>patchTrack(id,{volume:value})} onRemove={removeTrack}
+    onClip={(kind,value)=>{if(!activeClip||packLocked)return;stopPlayback();remember();updateClip(activeClip.id,kind==='move'?moveClip(activeClip,value):kind==='start'?trimClipStart(activeClip,value):trimClipEnd(activeClip,value));}}
+    onFinish={kind=>void finish(kind)} onCompare={chooseSide} onComparePlay={()=>{if(abPlaying)stopAB();else void playAB(abPos);}}
+    onReset={onStartOver} referenceBuffer={record?.buffer??null}
+    referenceTools={result?<RecordCompare record={record} onRecord={changeRecord} song={result.after} aimedAt={result.report.aim?.name??null}
+      onAim={aimAt} busy={!!busy} getCtx={getCtx} packDesign/>:null}
+    blindTools={<BlindTest pairs={blindPairs} audio={blindAudio} registerStop={registerBlindStop} busy={!!busy} packDesign/>}
+  />;
 
   return (
     <div className="w-full">
@@ -1290,7 +1332,7 @@ export const Studio: React.FC<StudioProps> = ({ beat, onStartOver }) => {
             Download your finished song
           </a>
         )}
-        <button onClick={onStartOver} className={`${ctaQuiet} mt-5`}>Use a different beat</button>
+        <button onClick={()=>{if(!packDesign||!vocalHasAudio||window.confirm('Changing the beat clears takes in this session. Continue?'))onStartOver();}} className={`${ctaQuiet} mt-5`}>Use a different beat</button>
       </div>
 
       {askHeadphones && (

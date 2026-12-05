@@ -1,0 +1,36 @@
+.esl-pack-share-root{--pack-text:#f4f5f7;--pack-soft:#b2bfcc;--pack-stroke:#2b3a48;--pack-canvas:#0b1016;--pack-panel:#121a23;--pack-orange:#f27829;--pack-button-orange:var(--pack-orange);--pack-button-hover:#ff9149;--pack-blue:#66a9ff;--pack-muted:#95a5b5;line-height:1.55;color-scheme:dark}
+.esl-pack-share-dialog{margin:auto;position:fixed;width:min(92vw,920px);max-height:calc(100dvh - 38px);max-width:none;border-radius:16px;border:1px solid var(--pack-stroke);background:var(--pack-canvas);color:var(--pack-text);padding:28px;overflow:auto;overscroll-behavior:contain}
+.esl-pack-share-dialog::backdrop{background:rgba(3,7,12,.78)}
+.esl-pack-share-dialog[data-testid="pack-shared-G14"],.esl-pack-share-dialog[data-testid="pack-shared-G15"],.esl-pack-share-dialog[data-testid="pack-shared-G16"],.esl-pack-share-dialog[data-testid="pack-shared-G18"],.esl-pack-share-dialog[data-testid="pack-shared-G19"],.esl-pack-share-dialog[data-testid="pack-shared-G20"]{width:min(92vw,630px)}
+.esl-pack-share-dialog .esl-pack-heading{padding-right:34px}
+.esl-pack-share-dialog h1{font-size:clamp(25px,4vw,37px)}
+.esl-pack-share-dialog .esl-pack-share-close{position:absolute;top:13px;right:13px}
+.esl-pack-share-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+.esl-pack-share-card{display:grid;gap:12px;margin-bottom:15px}
+.esl-pack-share-card h2{font-size:19px;font-weight:650}
+.esl-pack-share-card p,.esl-pack-share-dialog>.esl-pack-notice{overflow-wrap:anywhere}
+.esl-pack-share-row{display:grid;grid-template-columns:32px minmax(0,1fr) 12px;text-align:left;align-items:center;gap:10px;border-bottom:1px solid var(--pack-stroke);min-height:56px;width:100%;padding:7px;color:var(--pack-text);border-radius:7px}
+.esl-pack-share-row:hover{background:#1d2b3d}
+.esl-pack-share-row svg{color:var(--pack-blue)}
+.esl-pack-share-row:last-child{border-bottom:0}
+.esl-pack-share-row small,.esl-pack-share-option small,.esl-pack-share-history small{display:block;color:var(--pack-soft);font-size:13px}
+.esl-pack-share-fact,.esl-pack-share-history{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--pack-stroke);padding:9px 0}
+.esl-pack-share-fact strong{text-align:right}
+.esl-pack-share-option{display:flex;align-items:center;gap:11px;min-height:45px;padding:8px;border:1px solid var(--pack-stroke);border-radius:8px}
+.esl-pack-share-option:has(:checked){background:#20344a;border-color:#456185}
+.esl-pack-share-card input[type="radio"],.esl-pack-share-card input[type="checkbox"]{accent-color:var(--pack-blue)}
+.esl-pack-share-field{display:grid;gap:6px;min-width:0}
+.esl-pack-share-field :is(input,select,textarea){padding:9px 11px;min-height:44px;border:1px solid var(--pack-stroke);border-radius:8px;background:#0a121c;color:var(--pack-text);width:100%}
+.esl-pack-share-actions{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-bottom:14px}
+.esl-pack-share-color{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.esl-pack-share-color span{width:24px;height:24px;border-radius:6px}
+.esl-pack-share-note{color:var(--pack-blue);margin-bottom:12px}
+@media(max-width:767px){.esl-pack-share-grid{grid-template-columns:minmax(0,1fr);gap:3px}.esl-pack-share-dialog{padding:18px;width:calc(100% - 16px);max-height:calc(100dvh - 22px)}.esl-pack-share-actions>button{flex:1 1 110px}.esl-pack-share-fact,.esl-pack-share-history{align-items:flex-start}.esl-pack-share-history button{max-width:40%;min-width:105px}}
+.esl-pack-share-chat{min-height:360px;height:min(57dvh,520px);overflow:hidden;border:1px solid var(--pack-stroke);border-radius:12px}
+.esl-pack-share-root :is(button,a):is(.esl-pack-primary,.esl-pack-secondary,.esl-pack-quiet){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;gap:7px;border:1px solid transparent;border-radius:9px;font-size:14px;font-weight:600;text-align:center;cursor:pointer}
+.esl-pack-share-root .esl-pack-primary{background:var(--pack-button-orange);color:#281407;border-color:var(--pack-button-orange)!important}
+.esl-pack-share-root .esl-pack-secondary{background:#1b2733;color:var(--pack-text);border-color:#3a4d5f!important}
+.esl-pack-share-root .esl-pack-quiet{color:var(--pack-soft)}
+.esl-pack-share-root button:disabled{opacity:.55;cursor:not-allowed}
+.esl-pack-share-root :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--pack-blue);outline-offset:2px}
+.esl-pack-share-root .esl-pack-share-dialog h1{font-size:clamp(25px,4vw,37px)}

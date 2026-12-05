@@ -39,5 +39,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "dot/esl-default-release-20261205": false
+    }
+  }
 }

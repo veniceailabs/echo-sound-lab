@@ -8,6 +8,7 @@ import { Studio } from './Studio';
 import { appleCard, appleTitle, ctaGlass, ctaQuiet } from '../utils/secondLightStyles';
 import { STARTER_BEATS, type StarterBeatId, type StarterBeatInfo } from '../services/starterBeatCatalog';
 import { getStarterBeatBuffer } from '../services/starterBeatRenderer';
+import { PackMakePicker, type MakeSessionGuard } from './packEntry/PackMake';
 
 interface ChosenBeat { name: string; buffer: AudioBuffer; starter?: StarterBeatInfo }
 
@@ -56,11 +57,17 @@ const BeatBars: React.FC<{ bpm: number; on: boolean; className: string }> = ({ b
   );
 };
 
-export const CreatorMode: React.FC = () => {
+type CreatorModeProps={packDesign?:boolean;onPackSession?:(state:MakeSessionGuard)=>void};
+export const CreatorMode: React.FC<CreatorModeProps> = ({packDesign,onPackSession}) => {
   const [beat, setBeat] = useState<ChosenBeat | null>(null);
   const [beatError, setBeatError] = useState<string | null>(null);
   const [makingId, setMakingId] = useState<StarterBeatId | null>(null);
   const [playingId, setPlayingId] = useState<StarterBeatId | null>(null);
+  const [importing,setImporting]=useState(false);
+  const [badFile,setBadFile]=useState<string|null>(null);
+  const [building,setBuilding]=useState(false);
+  const openRef=useRef(true);
+  useEffect(()=>{openRef.current=true;return()=>{openRef.current=false;};},[]);
   const ctxRef = useRef<AudioContext | null>(null);
   const previewRef = useRef<{ source: AudioBufferSourceNode; gain: GainNode } | null>(null);
 
@@ -100,11 +107,18 @@ export const CreatorMode: React.FC = () => {
     if (!file) return;
     stopPreview();
     setBeatError(null);
+    setBadFile(null);
+    setImporting(true);
     try {
       const buffer = await ensureContext().decodeAudioData(await file.arrayBuffer());
-      setBeat({ name: file.name.replace(/\.[^.]+$/, ''), buffer });
+      if(openRef.current)setBeat({ name: file.name.replace(/\.[^.]+$/, ''), buffer });
     } catch {
-      setBeatError('We could not open that file. Please choose a WAV, MP3, M4A or AIFF file.');
+      if(openRef.current){
+        setBeatError('We could not open that file. Please choose a WAV, MP3, M4A or AIFF file.');
+        setBadFile(file.name);
+      }
+    } finally {
+      if(openRef.current)setImporting(false);
     }
   }, [ensureContext, stopPreview]);
 
@@ -116,6 +130,7 @@ export const CreatorMode: React.FC = () => {
     setMakingId(info.id);
     try {
       const { buffer, beat: rendered } = await getStarterBeatBuffer(info.id, ctx);
+      if(!openRef.current)return;
       const hook = rendered.sections.find((s) => s.name === 'Hook');
       const offset = hook ? hook.startBar * rendered.barSeconds : 0;
       const length = Math.min(PREVIEW_SECONDS, buffer.duration - offset);
@@ -148,16 +163,24 @@ export const CreatorMode: React.FC = () => {
     stopPreview();
     setBeatError(null);
     setMakingId(info.id);
+    setBuilding(true);
     try {
       const { buffer } = await getStarterBeatBuffer(info.id, ensureContext());
-      setBeat({ name: info.name, buffer, starter: info });
+      if(openRef.current)setBeat({ name: info.name, buffer, starter: info });
     } catch (error) {
       console.warn('[StarterBeats] could not make beat', error);
       setBeatError(`We could not make ${info.name}. Please try again, or use your own beat file.`);
     } finally {
-      setMakingId(null);
+      if(openRef.current){setBuilding(false);setMakingId(null);}
     }
   }, [ensureContext, stopPreview]);
+
+  if(packDesign){
+    if(beat)return <Studio key={beat.name} packDesign onPackSession={onPackSession} beat={{name:beat.name,buffer:beat.buffer,bpm:beat.starter?.bpm}} onStartOver={()=>setBeat(null)}/>;
+    return <PackMakePicker making={makingId} playing={playingId} building={building} importing={importing} error={beatError} badFile={badFile}
+      onPreview={info=>void togglePreview(info)} onBuild={info=>void chooseStarterBeat(info)} onFile={event=>void handleBeatFile(event)}
+      onStop={stopPreview} onDismiss={()=>{setBadFile(null);setBeatError(null);}}/>;
+  }
 
   if (beat) {
     return (

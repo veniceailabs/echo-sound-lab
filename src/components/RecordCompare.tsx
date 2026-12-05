@@ -25,6 +25,7 @@ interface RecordCompareProps {
   onAim: (aim: FinishAim | null) => void;
   busy: boolean;
   getCtx: () => AudioContext;
+  packDesign?:boolean;
 }
 
 const LONGEST_SECONDS = 8 * 60;
@@ -41,13 +42,13 @@ function amountText(line: RecordLine, song: RecordProfile, record: RecordProfile
   return `${fmtDb(line.amount)} dB`;
 }
 
-export const RecordCompare: React.FC<RecordCompareProps> = ({ record, onRecord, song, aimedAt, onAim, busy, getCtx }) => {
+export const RecordCompare: React.FC<RecordCompareProps> = ({ record, onRecord, song, aimedAt, onAim, busy, getCtx,packDesign }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [songProfile, setSongProfile] = useState<{ buffer: AudioBuffer; profile: RecordProfile } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const aliveRef = useRef(true);
-  useEffect(() => () => { aliveRef.current = false; }, []);
+  useEffect(() => {aliveRef.current=true;return () => { aliveRef.current = false; };}, []);
 
   // measure the finished song whenever it changes and there is a record to set it against
   useEffect(() => {
@@ -90,6 +91,18 @@ export const RecordCompare: React.FC<RecordCompareProps> = ({ record, onRecord, 
   const current = songProfile && songProfile.buffer === song ? songProfile.profile : null;
   const lines = record && current ? compareWithRecord(current, record.profile) : null;
   const aimed = !!record && aimedAt === record.name;
+
+  if(packDesign)return <div data-testid="studio-compare" className="esl-pack-mix-panel esl-pack-reference-panel">
+    <strong>Your reference</strong>
+    <input ref={inputRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" data-testid="studio-compare-input" hidden onChange={e=>{void choose(e.target.files?.[0]);}}/>
+    {record?<><div className="esl-pack-reference-label"><strong data-testid="studio-compare-name">{record.name}</strong><span>{fmtDb(record.profile.lufs)} LUFS</span></div>
+      <div className="esl-pack-mix-export-buttons"><button type="button" className="esl-pack-secondary" disabled={loading||busy} onClick={()=>inputRef.current?.click()}>{loading?'Reading…':'Change reference'}</button><button type="button" className="esl-pack-quiet" data-testid="studio-compare-remove" disabled={busy||loading} onClick={()=>{onRecord(null);if(aimed)onAim(null);}}>Remove reference</button></div>
+      {!lines?<p role="status">Measuring your finished song…</p>:!lines.length?<p data-testid="studio-compare-close">Your song sits close to the record in loudness, punch, width and tone.</p>:<div className="esl-pack-reference-findings">{lines.map(line=><div data-testid={'studio-compare-'+line.id} key={line.id}><strong>{line.label}</strong><span>{line.words}{current&&amountText(line,current,record.profile)?' · '+amountText(line,current,record.profile):''}</span></div>)}</div>}
+      <button type="button" data-testid={aimed?'studio-compare-unaim':'studio-compare-aim'} className="esl-pack-primary" disabled={busy||loading} onClick={()=>onAim(aimed?null:aimFor(record.name,record.profile))}>{aimed?'Stop aiming':'Aim for this reference'}</button>
+      <p>{aimed?'Aimed at this reference.':'Aiming shapes your result toward the record without adding its audio.'} Loudness stays within the existing limiter.</p>
+    </>:<><p>Pick a whole song you want yours to stand next to. The browser compares it locally.</p><button type="button" className="esl-pack-primary" data-testid="studio-compare-choose" disabled={busy||loading} onClick={()=>inputRef.current?.click()}>{loading?'Reading reference…':'Choose a reference'}</button></>}
+    {error&&<p role="alert" className="esl-pack-error">{error}</p>}
+  </div>;
 
   return (
     <div data-testid="studio-compare" className="mt-5 border-t border-white/10 pt-4">

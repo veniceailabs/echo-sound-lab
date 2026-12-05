@@ -6,6 +6,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import PackVideo,{type PackVideoIssue} from './packEntry/PackVideo';
 
 type Look = 'bars' | 'circle' | 'glow';
 type Shape = 'vertical' | 'square' | 'wide';
@@ -262,7 +263,7 @@ function draw(
   }
 }
 
-export const MakeVideo: React.FC = () => {
+export const MakeVideo: React.FC<{packDesign?:boolean;onPackLock?:(rendering:boolean)=>void}> = ({packDesign,onPackLock}) => {
   const [songFile, setSongFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -273,16 +274,29 @@ export const MakeVideo: React.FC = () => {
   const [phase, setPhase] = useState<'setup' | 'making' | 'done'>('setup');
   const [progress, setProgress] = useState({ elapsed: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [packIssue,setPackIssue]=useState<PackVideoIssue|null>(null);
   const [result, setResult] = useState<{ url: string; ext: string } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cancelRef = useRef(false);
+  const interrupted=useRef(false);
+  const rendering=useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => () => {
     cancelRef.current = true;
     cleanupRef.current?.();
   }, []);
+
+  useEffect(()=>{onPackLock?.(phase==='making');},[onPackLock,phase]);
+  useEffect(()=>()=>onPackLock?.(false),[onPackLock]);
+  useEffect(()=>()=>{if(result?.url)URL.revokeObjectURL(result.url);},[result?.url]);
+  useEffect(()=>()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);},[imageUrl]);
+  useEffect(()=>{
+    if(!packDesign||phase!=='making')return;
+    const lost=()=>{if(!document.hidden)return;interrupted.current=true;cancelRef.current=true;cleanupRef.current?.();};
+    document.addEventListener('visibilitychange',lost);return()=>document.removeEventListener('visibilitychange',lost);
+  },[packDesign,phase]);
 
   const handleImage = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -293,21 +307,26 @@ export const MakeVideo: React.FC = () => {
   };
 
   const makeVideo = async () => {
-    if (!songFile) return;
-    setError(null);
+    if (!songFile||rendering.current) return;
+    setError(null);setPackIssue(null);
     if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+      setPackIssue('unsupported');
       setError('This browser cannot make videos. Please use a recent version of Chrome, Edge, Safari or Firefox.');
       return;
     }
-    cancelRef.current = false;
-    setPhase('making');
+    cancelRef.current = false;interrupted.current=false;rendering.current=true;
+    setProgress({elapsed:0,total:0});setPhase('making');
     setResult(null);
 
     let audioCtx: AudioContext | null = null;
+    let encodedStream:MediaStream|null=null;
+    let stopResources:(()=>void)|null=null;
+    const ensureActive=()=>{if(cancelRef.current)throw new Error('render cancelled');};
     try {
       const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       audioCtx = new Ctor();
       const buffer = await audioCtx.decodeAudioData(await songFile.arrayBuffer());
+      ensureActive();
       const { w, h } = SHAPES[shape];
       const canvas = canvasRef.current;
       if (!canvas) throw new Error('canvas missing');
@@ -326,6 +345,7 @@ export const MakeVideo: React.FC = () => {
         });
       }
 
+      ensureActive();
       const source = audioCtx.createBufferSource();
       source.buffer = buffer;
       const analyser = audioCtx.createAnalyser();
@@ -335,6 +355,7 @@ export const MakeVideo: React.FC = () => {
       analyser.connect(dest); // not connected to the speakers: it makes the video quietly
 
       const stream = canvas.captureStream(30);
+      encodedStream=stream;
       dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
       const { mime, ext } = pickMimeType();
       const recorder = new MediaRecorder(stream, {
@@ -344,7 +365,8 @@ export const MakeVideo: React.FC = () => {
       });
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      const finished = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+      const finished = new Promise<void>((resolve,reject) => { recorder.onstop = () => resolve();recorder.onerror=()=>reject(Error('Video encoder stopped')); });
+      void finished.catch(()=>{});
 
       const freq = new Uint8Array(analyser.frequencyBinCount);
       const total = buffer.duration;
@@ -366,7 +388,8 @@ export const MakeVideo: React.FC = () => {
         try { source.stop(); } catch { /* already stopped */ }
         if (recorder.state !== 'inactive') recorder.stop();
       };
-      cleanupRef.current = () => { cancelRef.current = true; stopAll(); void audioCtx?.close(); };
+      stopResources=stopAll;
+      cleanupRef.current = () => { cancelRef.current = true; stopAll(); };
 
       const tick = (now: number) => {
         if (cancelRef.current) { stopAll(); return; }
@@ -389,31 +412,45 @@ export const MakeVideo: React.FC = () => {
       };
 
       await audioCtx.resume();
+      ensureActive();
       recorder.start(1000);
       startedAt = audioCtx.currentTime;
       source.start();
       raf = requestAnimationFrame(tick);
       await finished;
 
-      if (cancelRef.current) {
-        setPhase('setup');
-        return;
-      }
-      const blob = new Blob(chunks, { type: mime || 'video/webm' });
-      setResult({ url: URL.createObjectURL(blob), ext });
+      ensureActive();
+      const type=recorder.mimeType||chunks[0]?.type||mime;
+      const actualExt=type.includes('mp4')?'mp4':type.includes('webm')?'webm':ext;
+      const blob = new Blob(chunks, { type: type || 'video/webm' });
+      if(!blob.size)throw Error('No encoded video data');
+      setResult({ url: URL.createObjectURL(blob), ext:actualExt });
       setPhase('done');
     } catch (e) {
-      setError(e instanceof Error && /decode/i.test(e.message)
-        ? 'We could not open that song. Please choose a WAV, MP3 or M4A file.'
-        : 'Something went wrong while making the video. Please try again.');
+      if(cancelRef.current){
+        if(interrupted.current){setPackIssue('interrupted');setError('The browser put this tab in the background. Your settings are still here, but this export needs to restart.');}
+      }else{
+        const unreadable=e instanceof Error&&/decode/i.test(e.message);
+        setPackIssue(unreadable?'unreadable':'render');
+        setError(unreadable?'We could not open that song. Please choose a WAV, MP3 or M4A file.':'Something went wrong while making the video. Please try again.');
+      }
       setPhase('setup');
     } finally {
-      cleanupRef.current = null;
-      void audioCtx?.close();
+      stopResources?.();
+      cleanupRef.current = null;rendering.current=false;
+      encodedStream?.getTracks().forEach(track=>track.stop());
+      if(audioCtx&&audioCtx.state!=='closed')void audioCtx.close().catch(()=>{});
     }
   };
 
-  const cancel = () => { cancelRef.current = true; };
+  const cancel = () => { cancelRef.current = true;cleanupRef.current?.(); };
+  const reset=()=>{setPhase('setup');setResult(null);};
+  const errorBack=()=>{setPackIssue(null);setError(null);};
+  if(packDesign)return <PackVideo phase={phase} song={songFile} image={imageUrl} title={title} artist={artist} prompt={prompt}
+    look={look} shape={shape} looks={LOOKS} shapes={SHAPES} progress={progress} result={result} issue={packIssue} error={error}
+    canvasRef={canvasRef} onSong={file=>{errorBack();setSongFile(file);}} onImage={handleImage}
+    onTitle={setTitle} onArtist={setArtist} onPrompt={setPrompt} onLook={setLook} onShape={setShape}
+    onMake={()=>void makeVideo()} onCancel={cancel} onReset={reset} onErrorBack={errorBack}/>;
 
   const pct = progress.total > 0 ? Math.min(100, Math.round((progress.elapsed / progress.total) * 100)) : 0;
   const choiceClass = (active: boolean) =>

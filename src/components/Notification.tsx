@@ -66,6 +66,7 @@ export const Notification: React.FC<NotificationProps> = ({
 
   return (
     <div
+      data-notification-kind={type}
       className={`pointer-events-none flex items-center gap-3 px-5 py-3 rounded-2xl border backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] ${getStyles()} ${
         isExiting
           ? 'animate-out slide-out-to-right-full fade-out duration-300'

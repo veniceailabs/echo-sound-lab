@@ -1,3 +1,12 @@
+import {PackShared,type Confirmation} from './components/packEntry/PackShared';
+import {PackSharedProvider,type Section as PackSharedSection} from './components/packEntry/PackSharedContext';
+import { PackEntry,PackShell } from './components/packEntry/PackEntry';
+import type {MakeSessionGuard} from './components/packEntry/PackMake';
+import { PackWorkspaceFlow } from './components/packEntry/PackWorkspaces';
+import { PackMasterReady } from './components/packEntry/PackMaster';
+import { PackPro } from './components/packEntry/PackPro';
+import type { OfflineRenderResult } from './services/OfflineRenderService';
+import type { PackRoleFile } from './components/packEntry/PackAudio';
 import React, { Suspense, startTransition, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { AppState, AudioMetrics, ProcessingConfig, Suggestion, EchoReport, RevisionEntry, ReferenceTrack, MixSignature, GeneratedSong, Stem, EQSettings, DynamicEQConfig, EngineMode, ProcessingAction, SSCScan, PreservationMode, CohesionTrackReport, BatchState } from './types';
@@ -30,6 +39,9 @@ import { loadFullStudioSuite, FullStudioStatus } from './services/fullStudioSuit
 import Visualizer from './components/Visualizer';
 const MultiStemWorkspace = React.lazy(() => import('./components/MultiStemWorkspace'));
 const AIStudio = React.lazy(() => import('./components/AIStudio'));
+const PackApproval = React.lazy(() => import('./components/CapabilityACCModal'));
+const PackVoice = React.lazy(() => import('./components/packEntry/PackVoice'));
+const PackRecovery = React.lazy(() => import('./components/packEntry/PackRecovery').then(module=>({default:module.PackRecovery})));
 const MakeVideo = React.lazy(() => import('./components/MakeVideo'));
 import { FeedbackButton } from './components/SharedComponents';
 import { storageService } from './services/storageService';
@@ -156,6 +168,7 @@ const MachineBootSequence = React.lazy(() => import('./components/studio/Machine
 const ChatInterface = React.lazy(() => import('./components/ChatInterface'));
 const ProcessingPanel = React.lazy(() => import('./components/ProcessingPanel').then((module) => ({ default: module.ProcessingPanel })));
 const AlbumModeRoute = React.lazy(() => import('./components/album/AlbumModeRoute').then((module) => ({ default: module.AlbumModeRoute })));
+const PackAlbum = React.lazy(() => import('./components/packEntry/PackAlbum').then(module=>({default:module.PackAlbum})));
 const CreatorMode = React.lazy(() => import('./components/CreatorMode').then((module) => ({ default: module.CreatorMode })));
 const AnalysisPanel = React.lazy(() => import('./components/AnalysisPanel'));
 const EchoReportPanel = React.lazy(() => import('./components/EchoReportPanel').then((module) => ({ default: module.EchoReportPanel })));
@@ -352,6 +365,31 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
   const [isBooting, setIsBooting] = useState(false);
   const [activeMode, setActiveMode] = useState<WorkspaceMode>(readInitialMode);
+  // Normal entry uses the redesigned studio. Keep existing share links and an explicit legacy escape hatch.
+  const [showPackEntry, setShowPackEntry] = useState(() =>
+    typeof window !== 'undefined' && !window.location.hash.startsWith('#share=')
+    && new URLSearchParams(window.location.search).get('studio') !== 'legacy'
+  );
+  const packVoiceGuard = useRef({locked:false,unsaved:false});
+  const handlePackVoiceGuard = useCallback((state:{locked:boolean;unsaved:boolean})=>{packVoiceGuard.current=state;},[]);
+  const packVideoGuard = useRef(false);
+  const handlePackVideoGuard = useCallback((rendering:boolean)=>{packVideoGuard.current=rendering;},[]);
+  const [packSharedSection,setPackSharedSection]=useState<PackSharedSection|null>(null);
+  const [packConfirm,setPackConfirm]=useState<Confirmation|null>(null);
+  const [packMode, setPackMode] = useState<'SINGLE' | 'MULTI' | 'CREATOR' | 'AI_STUDIO' | 'VIDEO' | null>(null);
+  const packMakeGuard=useRef<MakeSessionGuard>({locked:false,hasTakes:false});
+  const [packPro,setPackPro]=useState(false);
+  const [packFiles, setPackFiles] = useState<File[]>([]);
+  const [packMixStems, setPackMixStems] = useState<Stem[]>([]);
+  const [packMixRevision, setPackMixRevision] = useState(0);
+  const [packCompareOriginal, setPackCompareOriginal] = useState(true);
+  const [packRender, setPackRender] = useState<{source:AudioBuffer; result:AudioBuffer; artifact:OfflineRenderResult; recipeId:string}|null>(null);
+  const [packRecipe, setPackRecipe] = useState<{serial:number; workspaceId:string; id:string}|null>(null);
+  const [packWorking, setPackWorking] = useState(false);
+  const [packError, setPackError] = useState<string|null>(null);
+  const packRecipeSerial = useRef(0);
+  const packStartedRecipe = useRef(0);
+  const packRecipeId = useRef<string|null>(null);
   useEffect(() => {
     try {
       localStorage.setItem(LAST_MODE_KEY, activeMode);
@@ -1076,14 +1114,14 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     }
   }, [activeTimelineBranchId, isTimelineDispatching, syncTimelineBranchState]);
 
-  const handleTimelineBranchFromState = useCallback(async (index: number) => {
+  const handleTimelineBranchFromState = useCallback(async (index: number, explicitName?:string) => {
     const registry = timelineBranchRegistryRef.current;
     if (!registry || !activeTimelineBranchId || isTimelineDispatching) return;
 
     const suggested = `branch-${index}`;
-    const rawName = typeof window !== 'undefined'
+    const rawName = explicitName ?? (typeof window !== 'undefined'
       ? window.prompt('New branch name', suggested)
-      : suggested;
+      : suggested);
     const branchName = rawName?.trim();
     if (!branchName) return;
 
@@ -1113,7 +1151,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     strategy: MergeStrategy;
   }) => {
     const registry = timelineBranchRegistryRef.current;
-    if (!registry || isTimelineDispatching) return;
+    if (!registry || isTimelineDispatching) return false;
 
     setIsTimelineDispatching(true);
     setMergeError(null);
@@ -1142,10 +1180,12 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
           setShowMergeModal(false);
         });
       }
+      return true;
     } catch (error) {
       const message = (error as Error).message;
       setMergeError(message);
       setTimelineDispatchError(message);
+      return false;
     } finally {
       setIsTimelineDispatching(false);
     }
@@ -1325,24 +1365,24 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   }, [aiAgentService, isTimelineIntentGenerating, showNotification, timelineState.tracks, timelineState.workspaceId]);
 
   const handleApplyServiceTemplate = useCallback(async (templateId: string) => {
-    if (isApplyingServiceTemplate || isTimelineDispatching) return;
+    if (isApplyingServiceTemplate || isTimelineDispatching) return false;
 
     const template = serviceTemplates.find((entry) => entry.templateId === templateId);
     if (!template) {
       showNotification(`Unknown template: ${templateId}`, 'error', 2600);
-      return;
+      return false;
     }
 
     const registry = timelineBranchRegistryRef.current;
     if (registry && activeTimelineBranchId && timelineScrubIndex < registry.getBranchLength(activeTimelineBranchId)) {
       showNotification('Jump to latest timeline state before applying a service template.', 'warning', 3200);
-      return;
+      return false;
     }
 
     const targetTrack = timelineState.tracks[0];
     if (!targetTrack) {
       showNotification('No target track is available for template application.', 'error', 2800);
-      return;
+      return false;
     }
 
     const proposals = buildServiceTemplateProposals(template, {
@@ -1432,8 +1472,10 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       masteredPreviewWantedRef.current = true;
       setMasteredPreviewTick((tick) => tick + 1);
       showNotification(`${template.name} applied with ${proposals.length} deterministic steps.`, 'success', 3200);
+      return true;
     } catch (error) {
       showNotification(`Template apply failed: ${(error as Error).message}`, 'error', 3600);
+      return false;
     } finally {
       setIsApplyingServiceTemplate(false);
     }
@@ -1449,7 +1491,18 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     timelineState.tracks,
   ]);
 
-  const handleTimelineExportOffline = useCallback(async () => {
+  useEffect(() => {
+    if (!showPackEntry || !packRecipe || timelineState.workspaceId !== packRecipe.workspaceId) return;
+    if (packRecipe.serial !== packRecipeSerial.current || packRecipe.serial === packStartedRecipe.current) return;
+    packStartedRecipe.current = packRecipe.serial;
+    void handleApplyServiceTemplate(packRecipe.id).then(ok => {
+      if (ok || packRecipe.serial !== packRecipeSerial.current) return;
+      setPackWorking(false);
+      setPackError('The selected recipe did not complete. Your source and any completed result are still available.');
+    });
+  }, [showPackEntry, packRecipe, timelineState.workspaceId, handleApplyServiceTemplate]);
+
+  const handleTimelineExportOffline = useCallback(async (autoDownload=true) => {
     console.log('[App] Export clicked', { isTimelineExporting, isTimelineDispatching, hasApplyingTemplate: isApplyingServiceTemplate });
     if (!offlineRenderService || !assetRegistry) {
       showNotification('Studio export engine is still initializing.', 'info', 2400);
@@ -1498,7 +1551,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         audioFileName: `${baseFileName}-timeline.wav`,
         creatorId: 'human:timeline-editor',
         fallbackRegionBuffers,
-        autoDownload: true,
+        autoDownload,
       });
       setLatestExportVerification({
         fileName: result.audioFileName,
@@ -1506,7 +1559,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         signature: result.signedManifest.signature,
         signedAt: result.signedManifest.signedAt,
       });
-      showNotification(`Exported ${result.audioFileName} with signed provenance manifest.`, 'success', 3500);
+      if(autoDownload)showNotification(`Exported ${result.audioFileName} with signed provenance manifest.`, 'success', 3500);
+      return result;
     } catch (error) {
       showNotification(`Offline export failed: ${(error as Error).message}`, 'error', 4000);
     } finally {
@@ -1523,7 +1577,15 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       if (!masteredPreviewWantedRef.current) return;
       masteredPreviewWantedRef.current = false;
       const state = timelineStateRef.current;
-      if (!offlineRenderService || !assetRegistry || !originalBuffer || !state) return;
+      const packSerial = packRecipeSerial.current;
+      const packId = showPackEntry ? packRecipeId.current : null;
+      if (!offlineRenderService || !assetRegistry || !originalBuffer || !state) {
+        if (packId) {
+          setPackWorking(false);
+          setPackError('The render service is not ready yet. Try again when it is available.');
+        }
+        return;
+      }
       void (async () => {
         try {
           const fallbackRegionBuffers: Record<string, AudioBufferLike> = {};
@@ -1535,25 +1597,36 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
           }
           const result = await offlineRenderService.renderTimelineToWav({
             timelineState: state,
-            audioFileName: 'mastered-preview.wav',
+            audioFileName: packId ? (currentFileName||'echo-master').replace(/\.[^.]+$/, '')+'-master.wav' : 'mastered-preview.wav',
             creatorId: 'human:timeline-editor',
             fallbackRegionBuffers,
             autoDownload: false,
           });
           const decoded = await new OfflineAudioContext(2, 1, originalBuffer.sampleRate)
             .decodeAudioData(await result.audioBlob.arrayBuffer());
+          if (packId && packSerial !== packRecipeSerial.current) return;
           masteredPreviewBufferRef.current = decoded;
           audioEngine.setProcessedBuffer(decoded);
           audioEngine.enableProcessedSignal();
           setHasAppliedChanges(true);
           setIsAbComparing(false);
+          if (packId) {
+            setPackRender({source:originalBuffer,result:decoded,artifact:result,recipeId:packId});
+            setPackCompareOriginal(false);
+            setPackWorking(false);
+            setPackError(null);
+          }
         } catch (previewError) {
           console.warn('[App] Mastered preview render failed (export is unaffected):', previewError);
+          if (packId && packSerial === packRecipeSerial.current) {
+            setPackWorking(false);
+            setPackError('The new WAV could not be rendered. Keep listening to your source or try the recipe again.');
+          }
         }
       })();
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [masteredPreviewTick, timelineState, offlineRenderService, assetRegistry, originalBuffer]);
+  }, [masteredPreviewTick, timelineState, offlineRenderService, assetRegistry, originalBuffer, showPackEntry, currentFileName]);
 
   const beginVerdictRun = useCallback(() => {
     activeVerdictRunIdRef.current += 1;
@@ -2450,8 +2523,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   }, [batchState.profile, cohesionTracks, preservationMode, showNotification]);
 
   // File upload handler
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []) as File[];
+  const handleUploadedFiles = async (files: File[], clearInput = () => {}) => {
     if (files.length === 0) return;
 
     const sessionJsonFile = files.find((candidate) => /\.(esl-(?:session|recovery)\.json|json)$/i.test(candidate.name));
@@ -2468,7 +2540,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       } else {
         showNotification('That JSON file was not a recognized ESL session package.', 'error', 3500);
       }
-      e.target.value = '';
+      clearInput();
       return;
     }
 
@@ -2481,7 +2553,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         } else {
           setAlbumFiles(audioFiles);
         }
-        e.target.value = '';
+        clearInput();
         return;
       }
     }
@@ -2505,7 +2577,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     console.log(`File selected: ${file.name}, Size: ${fileSizeMB.toFixed(2)}MB`);
 
     // Warn for very large files
-    if (fileSizeMB > 50) {
+    if (fileSizeMB > 50 && !showPackEntry) {
       alert(`File is quite large (${fileSizeMB.toFixed(1)}MB). Processing may take some time.`);
     }
 
@@ -2735,6 +2807,11 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
       setAppState(AppState.IDLE);
       setTimelineDispatchError("A critical error occurred during analysis.");
     });
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    return handleUploadedFiles(Array.from(input.files ?? []), () => { input.value = ''; });
   };
 
   // Request AI Analysis manually
@@ -4024,8 +4101,8 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
   };
 
   // Track Delete + Reset - returns to upload state
-  const handleDeleteTrack = async () => {
-    if (!confirm('Delete current track and start over? All unsaved changes will be lost.')) return;
+  const handleDeleteTrack = async (reviewApproved=false) => {
+    if (!reviewApproved && !confirm('Delete current track and start over? All unsaved changes will be lost.')) return;
 
     // Stop playback
     if (isPlaying) {
@@ -4560,6 +4637,242 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
     });
   }, [displayTelemetry?.humanIntentIndex, normalizedCurrentTrackName, updateAlbumCohesion]);
 
+  const settingsPanel = showSettings && (
+        <Suspense fallback={null}>
+          <SettingsPanel
+            onClose={() => setShowSettings(false)}
+            engineMode={engineMode}
+            setEngineMode={setEngineMode}
+            onReplayFriendlyTour={handleReplayFriendlyTour}
+            accPolicyTemplate={accPolicyTemplate}
+            setAccPolicyTemplate={setAccPolicyTemplate}
+            onResetToOriginal={handleResetToOriginal}
+            appVersion={appVersion}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
+            networkSettings={networkSettings}
+            setNetworkSettings={setNetworkSettings}
+            onCopyDebugInfo={copyDebugInfo}
+            onShowEvidenceLab={() => {
+              setShowSettings(false);
+              setShowPackEntry(false);
+              setShowEvidenceLab(true);
+            }}
+            onClearDebugInfo={() => {
+              debugTelemetryService.clearErrors();
+              showNotification('Debug log cleared', 'success', 2000);
+            }}
+          />
+        </Suspense>
+      );
+
+  if (showPackEntry) {
+    const stopPackJobs = () => {
+      packRecipeSerial.current++;
+      packRecipeId.current=null;
+      setPackWorking(false);
+      setPackRecipe(null);
+      setPackError(null);
+    };
+    const leaveRisk=()=>packMode==='CREATOR'&&packMakeGuard.current.hasTakes?'Unsaved takes in this tab will be lost.':packMode==='AI_STUDIO'&&packVoiceGuard.current.unsaved?'This voice recording has not been saved.':packMode==='MULTI'&&packMixStems.length?'Unsaved mix adjustments will be lost. Your original files stay on your device.':null;
+    const workspaceLocked=()=>packMode==='CREATOR'&&packMakeGuard.current.locked||packMode==='AI_STUDIO'&&packVoiceGuard.current.locked||packMode==='VIDEO'&&packVideoGuard.current;
+    const loadPackMaster=(file:File,proceed=false)=>{
+      if(file.size>50*1024*1024&&!proceed){
+        setPackConfirm({id:'G20',title:'Large file warning',detail:`This source is ${(file.size/(1024*1024)).toFixed(1)} MB and may take longer to read on this device. No processing starts until you continue.`,button:'Continue with this file',run:()=>loadPackMaster(file,true)});
+        return;
+      }
+      stopPackJobs();setPackRender(null);setPackCompareOriginal(true);void handleUploadedFiles([file]);
+    };
+    const navigate = (mode: WorkspaceMode, files: File[] = [],approved=false) => {
+      if(mode!==packMode&&workspaceLocked())return;
+      const detail=leaveRisk();
+      if(mode!==packMode&&detail&&!approved){setPackConfirm({id:'G14',title:'Leave this workspace?',button:'Leave workspace',detail,run:()=>navigate(mode,files,true)});return;}
+      if (packMode==='MULTI' && mode!=='MULTI') setPackMixStems([]);
+      if (packMode==='SINGLE' && mode!=='SINGLE') {
+        if(isTimelinePlaying)handleTimelineStop();
+        stopPackJobs();
+        if (isPlaying || playIntent) requestStopPlayback();
+      }
+      setActiveMode(mode);
+      setPackMode(mode);
+      setPackFiles(mode==='MULTI'?files:[]);
+      if(mode==='MULTI'&&files.length)setPackMixRevision(revision=>revision+1);
+      if(mode==='SINGLE'&&mode!==packMode)setPackPro(engineMode==='ADVANCED');
+      if(mode==='SINGLE'&&files[0])loadPackMaster(files[0]);
+    };
+    const leave=(to:'home'|'live'|'restore',approved=false)=>{
+      if(workspaceLocked())return;
+      const risk=leaveRisk();
+      const detail=risk||'Return to the studio home. Any original audio file stays on your device.';
+      if(!approved&&(risk||to==='home')){
+        setPackConfirm({id:to==='home'?'G19':'G14',title:to==='home'?'Return to home?':'Leave this workspace?',detail,button:to==='home'?'Return to home':'Leave workspace',run:()=>leave(to,true)});return;
+      }
+      if(isTimelinePlaying)handleTimelineStop();
+      setPackPro(false);stopPackJobs();setPackMixStems([]);
+      if(isPlaying||playIntent)requestStopPlayback();
+      if(to==='home'){setPackMode(null);return;}
+      setIsBooting(false);setShowPackEntry(false);
+      if(to==='restore')handleRestoreSession();
+    };
+    const exit=()=>leave('live');
+    const settings=()=>setPackSharedSection('settings');
+    const openShared=(next:PackSharedSection|null)=>{
+      if(next==='restore'&&!pendingSession){
+        const saved=sessionManager.getSession();
+        if(saved?.fileName)setPendingSession(saved);
+      }
+      setPackSharedSection(next);
+    };
+    const availableSession=pendingSession??sessionManager.getSession();
+    const safeHistory=(entry:HistoryEntry)=>{
+      if(packMode!=='SINGLE'||!originalBuffer||packWorking||timelineActionHistory.length>0)return false;
+      const log=historyManager.getAllEntries();
+      let last=log.length-1;while(last>=0&&(log[last].action!=='upload'||log[last].description.startsWith('Loaded reference:')))last--;
+      return last>=0&&log[last].description==='Loaded '+currentFileName&&log.findIndex(item=>item.id===entry.id)>=last;
+    };
+    const tryAlbum = (files:File[]) => {
+      if (isPlaying || playIntent) requestStopPlayback();
+      setAlbumFiles(files);
+      if (!packMode) setPackMode('SINGLE');
+    };
+    const openOldStudio = (mode:'SINGLE'|'MULTI', pro=false) => {
+      setActiveMode(mode);
+      if (mode==='SINGLE'&&pro) setEngineMode('ADVANCED');
+      if (mode==='MULTI') setGeneratedStems(packMixStems);
+      exit();
+    };
+    const approveRoles = async (files:PackRoleFile[]) => {
+      const types={Instrumental:'drums','Lead vocal':'lead vocals','Double':'double vocals','Backing vocal':'backing vocals',Other:'other'};
+      try {
+        const loaded=await Promise.all(files.map(async ({file,role},i)=>{
+          const buffer=await audioEngine.decodeFile(file);
+          return {id:'pack-stem-'+Date.now()+'-'+i,name:file.name,type:types[role],buffer,metrics:audioEngine.analyzeStaticMetrics(buffer),config:{}};
+        }));
+        setPackMixStems(loaded);
+        setPackFiles([]);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const packCurrent=packRender?.source===originalBuffer ? packRender : null;
+    const packResult=packCurrent?.result??null;
+    const canComparePack=Boolean(packResult);
+    const packSource=packCompareOriginal||!canComparePack?originalBuffer:packResult;
+    const switchPackPlayback = (original:boolean) => {
+      const buffer=original?originalBuffer:packResult;
+      if(!buffer)return;
+      const position=audioEngine.getCurrentTime();
+      const resume=isPlaying||playIntent;
+      audioEngine.pause();
+      audioEngine.setBypass(original);
+      audioEngine.setBuffer(buffer);
+      audioEngine.seek(Math.min(position,buffer.duration));
+      setPackCompareOriginal(original);
+      if(resume) void requestStartPlayback();
+    };
+    const choosePackRecipe = (id:string) => {
+      if (!originalBuffer || packWorking || isApplyingServiceTemplate || isTimelineDispatching) return;
+      const serial=++packRecipeSerial.current;
+      packRecipeId.current=id;
+      setPackWorking(true);
+      setPackError(null);
+      // A new recipe always starts from the original. Do not stack it on the
+      // last active timeline. The completed WAV remains available if this fails.
+      switchPackPlayback(true);
+      if (timelineActionHistory.length || isTimelinePreviewMode) {
+        const originalState=createTimelineStateFromAudioBuffer(originalBuffer);
+        void initializeTimelineBranchRegistry(originalState).then(()=>{
+          if (packRecipeSerial.current===serial) setPackRecipe({id,serial,workspaceId:originalState.workspaceId});
+        }).catch(()=>{
+          if(packRecipeSerial.current!==serial)return;
+          setPackWorking(false);
+          setPackError('The original timeline could not be reopened. Your source is still available.');
+        });
+      } else {
+        setPackRecipe({id,serial,workspaceId:timelineState.workspaceId});
+      }
+    };
+    const openPackPro=()=>{if(isPlaying||playIntent)requestStopPlayback();setPackPro(true);};
+    const master = appState===AppState.READY&&originalBuffer ? (packPro?
+      <PackPro name={currentFileName||'Untitled song'} source={originalBuffer} result={packResult} appliedRecipe={packCurrent?.recipeId??null}
+        sourcePlaying={isPlaying} sourceChanged={!packCompareOriginal&&canComparePack} sourceTime={currentPlayheadSeconds}
+        onSourcePlay={handleTogglePlayback} onCompare={()=>switchPackPlayback(!packCompareOriginal)}
+        onSourceSeek={seconds=>{audioEngine.seek(seconds);setCurrentPlayheadSeconds(seconds);}}
+        onSimple={()=>{if(isTimelinePlaying)handleTimelineStop();setPackPro(false);}}
+        onExisting={()=>openOldStudio('SINGLE',true)}
+        onApply={id=>{
+          if(timelineActionHistory.length&&!window.confirm('Quick recipes start from the original and replace this working arrangement. Continue?'))return;
+          choosePackRecipe(id);
+        }}
+        busy={packWorking||isApplyingServiceTemplate||isTimelineDispatching} recipeWorking={packWorking} recipeError={packError}
+        recipes={new Set(serviceTemplates.map(template=>template.templateId))}
+        metrics={originalMetrics?{peak:originalMetrics.peak,rms:originalMetrics.rms,crest:originalMetrics.crestFactor}:null}
+        versions={{branches:timelineBranches,active:activeTimelineBranchId,busy:isTimelineDispatching,
+          index:timelineScrubIndex,count:timelineActionHistory.length,preview:isTimelinePreviewMode,
+          hash:timelineHashHistory[timelineScrubIndex]||timelineOutputHash,events:timelineProvenanceEvents,
+          error:timelineDispatchError,mergeError,checkout:handleTimelineCheckoutBranch,
+          fork:handleTimelineBranchFromState,merge:handleTimelineMergeBranches,
+          scrub:handleTimelineScrubChange,restore:handleTimelineRestoreToIndex,latest:handleTimelineJumpLatest}}
+        timeline={{state:timelineState,playing:isTimelinePlaying,position:timelinePlayheadDisplaySec,
+          ready:Boolean(audioPlaybackEngine),duration:audioPlaybackEngine?.getDuration()??0,busy:isTimelineDispatching,
+          readOnly:isTimelinePreviewMode,exporting:isTimelineExporting,error:timelineDispatchError,
+          onPlay:handleTimelinePlay,onPause:handleTimelinePause,onStop:handleTimelineStop,onSeek:handleTimelineSeek,
+          onExport:()=>handleTimelineExportOffline(false),onAction:handleTimelineDispatchAction,
+          sourceBuffer:id=>id===DEFAULT_TIMELINE_REGION_SOURCE_ID?originalBuffer:assetRegistry?.getDecodedBuffer(id)??null}}
+        resumeGuard={<AudioResumeGuard contextState={audioContextState} playIntent={playIntent} isPlaying={isPlaying} onCancel={()=>requestStopPlayback()} onResume={async()=>{await audioEngine.getAudioContext().resume();await requestStartPlayback();}}/>}
+      /> :
+      <PackMasterReady name={currentFileName||'Untitled song'} source={originalBuffer} preview={packResult} artifact={packCurrent?.artifact??null} recipeId={packCurrent?.recipeId??null}
+        playing={isPlaying} playingChanged={!packCompareOriginal&&canComparePack}
+        canCompare={canComparePack} playhead={currentPlayheadSeconds}
+        busy={packWorking||isApplyingServiceTemplate||isTimelineDispatching||showProcessingOverlay}
+        workingLabel={packWorking?'Starting from the original, without stacking the last recipe.':null}
+        error={packError} canDownload={Boolean(packCurrent?.artifact.audioBlob.size)}
+        recipes={new Set(serviceTemplates.map(template=>template.templateId))}
+        measurements={originalMetrics?{peak:originalMetrics.peak,rms:originalMetrics.rms,crest:originalMetrics.crestFactor}:null}
+        onChooseResult={choosePackRecipe}
+        onRetry={()=>{if(packRecipeId.current)choosePackRecipe(packRecipeId.current);}}
+        onKeep={()=>{setPackError(null);}}
+        onPlay={handleTogglePlayback} onPlayOriginal={()=>{switchPackPlayback(true);if(!isPlaying&&!playIntent)void requestStartPlayback();}}
+        onCompare={()=>switchPackPlayback(!packCompareOriginal)}
+        onSeek={seconds=>{audioEngine.seek(Math.min(packSource?.duration??seconds,seconds));setCurrentPlayheadSeconds(seconds);}}
+        onEdit={openPackPro}
+        onRemove={()=>setPackConfirm({id:'G18',title:'Delete current track?',detail:'This removes the source from the workspace and clears this session’s settings and history. Your original file is not deleted.',button:'Delete current track',run:()=>{stopPackJobs();setPackRender(null);void handleDeleteTrack(true);setPackCompareOriginal(true);}})}
+        resumeGuard={<AudioResumeGuard contextState={audioContextState} playIntent={playIntent} isPlaying={isPlaying} onCancel={()=>requestStopPlayback()} onResume={async()=>{await audioEngine.getAudioContext().resume();await requestStartPlayback();}}/>}
+      />) : null;
+    const mix = packMixStems.length ? <ErrorBoundary title="Mix workspace hit an error." onReset={()=>setPackMixStems([])}>
+      <Suspense fallback={<p role="status">Opening Mix a Song…</p>}>
+        <MultiStemWorkspace key={'pack-mix-'+packMixRevision} initialStems={packMixStems} packDesign onPackEmpty={()=>{setPackMixStems([]);setPackFiles([]);}}/>
+      </Suspense>
+    </ErrorBoundary> : null;
+    return (
+      <CapabilityProvider authority={capabilityAuthority} appId="com.echo-sound-lab.app" processIdentity={processIdentity}>
+        <PackSharedProvider value={{open:openShared,home:()=>leave('home')}}>
+        {albumFiles ? <Suspense fallback={<p role="status">Opening Album Mode…</p>}><PackAlbum files={albumFiles} onExit={()=>setAlbumFiles(null)} onNavigate={mode=>{setAlbumFiles(null);navigate(mode);}} onSettings={settings}/></Suspense> : packMode==='AI_STUDIO'?<PackShell current="AI_STUDIO" context="AI Voice · Beta" screen="AI Voice" onNavigate={navigate} onSettings={settings} onExit={exit}><Suspense fallback={<p role="status">Opening AI Voice…</p>}><PackRecovery workspace="AI Voice"><PackVoice onLock={handlePackVoiceGuard}/></PackRecovery></Suspense></PackShell> : packMode==='VIDEO'?<PackShell current="VIDEO" context="Make a Video" screen="Make a Video" onNavigate={navigate} onSettings={settings} onExit={exit}><Suspense fallback={<p role="status">Opening Make a Video…</p>}><PackRecovery workspace="Make a Video"><MakeVideo packDesign onPackLock={handlePackVideoGuard}/></PackRecovery></Suspense></PackShell> : packMode==='CREATOR'?<PackShell current="CREATOR" context="Make a Song" screen="Make a Song" onNavigate={navigate} onSettings={settings} onExit={exit}>
+          <Suspense fallback={<p role="status">Opening Make a Song…</p>}><PackRecovery workspace="Make a Song"><CreatorMode packDesign onPackSession={state=>{packMakeGuard.current=state;}}/></PackRecovery></Suspense>
+        </PackShell> : packMode ? <React.Fragment key={packMode+'-'+packMixRevision}><PackWorkspaceFlow mode={packMode}
+          loading={appState===AppState.LOADING} label={currentFileName||''} loadError={packMode==='SINGLE'?timelineDispatchError:null}
+          albumChecked={addNextUploadToAlbum} onAlbumChecked={()=>setAddNextUploadToAlbum(value=>!value)} onAlbum={tryAlbum}
+          restoreAvailable={Boolean(availableSession?.fileName)} onRestore={()=>openShared('restore')}
+          onMaster={file=>loadPackMaster(file)} onMix={approveRoles}
+          onNavigate={navigate} onNavigateMixReview={files=>navigate('MULTI',files)} onSettings={settings} onExit={exit} onPro={openPackPro} isPro={packPro} onSimple={()=>setPackPro(false)}
+          master={master} mix={mix} staged={packFiles}
+        /></React.Fragment> : <PackEntry onSettings={settings} onExit={exit} onAlbum={tryAlbum} onEnter={navigate}/>}
+        </PackSharedProvider>
+        <PackShared section={packSharedSection} open={openShared} mode={engineMode}
+          onMode={mode=>{setEngineMode(mode);if(packMode==='SINGLE'){if(mode==='ADVANCED')openPackPro();else setPackPro(false);}}}
+          review={accPolicyTemplate} onReview={setAccPolicyTemplate} version={appVersion} session={availableSession?.fileName?availableSession:null}
+          onOpenMaster={()=>navigate('SINGLE')} onHome={packMode?()=>leave('home'):undefined} onRestore={()=>{if(pendingSession){if(!workspaceLocked()){setPackSharedSection(null);leave('restore');}}}}
+          onForget={handleDismissRestore} onCopyDebug={()=>void copyDebugInfo()} confirmation={packConfirm} onAsk={setPackConfirm}
+          canRestoreHistory={safeHistory} onHistoryRestore={entry=>{if(safeHistory(entry)){void handleJumpToHistoryEntry(entry);setShowPackEntry(false);}}}
+          chat={<Suspense fallback={<p role="status">Opening Echo Chat…</p>}><ChatInterface readOnly currentLufs={processedMetrics?.lufs?.integrated??null}
+            currentTruePeak={processedMetrics?.lufs?.truePeak??null} currentTrackTitle={currentFileName||null} currentPhase={appState} hasReference={!!referenceTrack}/></Suspense>}/>
+        {showAccModal&&accToken&&<Suspense fallback={<p role="status">Opening approval…</p>}><PackApproval key={accToken.token_id} packDesign isOpen={showAccModal} token={accToken} reason={accReason} onConfirm={handleAccConfirm} onDismiss={handleAccDismiss} isLoading={accIsLoading}/></Suspense>}
+        <NotificationManager notifications={notifications} onDismiss={dismissNotification}/>
+      </CapabilityProvider>
+    );
+  }
+
   return (
     <CapabilityProvider
       authority={capabilityAuthority}
@@ -4710,7 +5023,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
                 <div className={`hidden md:block w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-slate-500'}`} />
                 <span className="hidden md:inline text-xs text-slate-400 truncate max-w-[150px]">{currentFileName}</span>
                 <button
-                  onClick={handleDeleteTrack}
+                  onClick={()=>void handleDeleteTrack()}
                   className="md:ml-2 p-2.5 md:p-1 rounded hover:bg-red-500/20 transition-colors group"
                   title="Delete track and start over"
                   aria-label="Delete track and start over"
@@ -6112,34 +6425,7 @@ const App: React.FC<AppProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Settings Panel */}
-      {showSettings && (
-        <Suspense fallback={null}>
-          <SettingsPanel
-            onClose={() => setShowSettings(false)}
-            engineMode={engineMode}
-            setEngineMode={setEngineMode}
-            onReplayFriendlyTour={handleReplayFriendlyTour}
-            accPolicyTemplate={accPolicyTemplate}
-            setAccPolicyTemplate={setAccPolicyTemplate}
-            onResetToOriginal={handleResetToOriginal}
-            appVersion={appVersion}
-            themeMode={themeMode}
-            setThemeMode={setThemeMode}
-            networkSettings={networkSettings}
-            setNetworkSettings={setNetworkSettings}
-            onCopyDebugInfo={copyDebugInfo}
-            onShowEvidenceLab={() => {
-              setShowSettings(false);
-              setShowEvidenceLab(true);
-            }}
-            onClearDebugInfo={() => {
-              debugTelemetryService.clearErrors();
-              showNotification('Debug log cleared', 'success', 2000);
-            }}
-          />
-        </Suspense>
-      )}
+      {settingsPanel}
 
       {/* History Timeline */}
       {showHistoryTimeline && (

@@ -1,3 +1,4 @@
+import { PackMixReady } from './packEntry/PackMix';
 import { masterToTargetLoudness, applyTruePeakLimiter } from '../services/postProcessing';
 import { computeAutoBalance } from '../services/stemAutoBalance';
 import { useRecorder } from '../hooks/useRecorder';
@@ -41,6 +42,8 @@ interface StemState {
 
 interface MultiStemWorkspaceProps {
     initialStems?: Stem[];
+    packDesign?: boolean;
+    onPackEmpty?: () => void;
     /** When set, the workspace balances the stems and finishes the song by itself once they have loaded. */
     autoMasterOnLoad?: 'loud' | 'streaming';
     onAutoMasterConsumed?: () => void;
@@ -742,9 +745,11 @@ const stemToAlignmentTrack = (stem: Stem): ProofTrainerDecodedTrack => ({
     buffer: stem.buffer,
 });
 
-const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, autoMasterOnLoad, onAutoMasterConsumed }) => {
+const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, autoMasterOnLoad, onAutoMasterConsumed, packDesign, onPackEmpty }) => {
     const [stems, setStems] = useState<Stem[]>(initialStems || []);
-    const [stemStates, setStemStates] = useState<Record<string, StemState>>({});
+    const [stemStates, setStemStates] = useState<Record<string, StemState>>(() =>
+        packDesign ? Object.fromEntries((initialStems ?? []).map(stem => [stem.id, { muted:false, solo:false, gain:1, pan:0 }])) : {}
+    );
     const [analysis, setAnalysis] = useState<LocalStemMixAnalysis | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [playIntent, setPlayIntent] = useState(false);
@@ -1564,8 +1569,15 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
         }
         await ensureContextRunning();
         await recorder.startRecording({ channelCount: 1 });
-        if (stems.length > 0) playStems(); // hear the beat while recording (use headphones)
+        // In the opt-in workspace, keep playback stopped if microphone access failed.
+        // The recording-state effect starts the backing track only after actual capture begins.
+        if (!packDesign && stems.length > 0) playStems(); // hear the beat while recording (use headphones)
     };
+    useEffect(() => {
+        if (packDesign && recorder.recordingState === 'recording' && stems.length > 0) playStems();
+        // Only react to a verified new recorder state, not to edits during the take.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [packDesign, recorder.recordingState]);
     useEffect(() => {
         if (recorder.recordingState !== 'stopped' || !recorder.audioBlob) return;
         const blob = recorder.audioBlob;
@@ -1643,6 +1655,10 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
 
     const exportMix = async (format: 'wav' | 'mp3', master?: 'streaming' | 'loud') => {
         if (stems.length === 0 || !canonicalRenderPlan) return;
+        if (packDesign && canonicalRenderPlan.entries.length === 0) {
+            setRenderStatusMessage('Mix export failed: There are no audible regions in this mix. Check mute, solo, and vocal take selection.');
+            return;
+        }
         setIsExporting(true);
         setRenderStatusMessage(null);
 
@@ -1675,6 +1691,7 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
                 ? await encodeToWav(renderedBuffer)
                 : await encodeToMp3(renderedBuffer);
 
+            if (packDesign && (!result.success || !result.blob)) throw new Error('The ' + format.toUpperCase() + ' encoder did not return an audio file.');
             if (result.success && result.blob) {
                 const mix_state = buildMixState(stems, stemStates);
                 void autosaveCoreSession({
@@ -2085,6 +2102,61 @@ const MultiStemWorkspace: React.FC<MultiStemWorkspaceProps> = ({ initialStems, a
         const rmsLinear = Number.isFinite(rmsDb) ? Math.pow(10, rmsDb / 20) : 0;
         return sum + rmsLinear;
     }, 0);
+
+    if (packDesign && stems.length) {
+        const invalidate = () => {
+            if (finishedSong) { URL.revokeObjectURL(finishedSong.url); setFinishedSong(null); }
+            if (analysis) setAnalysis(null);
+            if(renderStatusMessage?.startsWith('Mix export failed:'))setRenderStatusMessage(null);
+        };
+        return <PackMixReady stems={stems} channels={stemStates} seconds={mixDuration} playing={isAnyPlaying} soloSource={playingStemId}
+            onPlay={()=>isAnyPlaying?cancelPlayIntent():void requestPlayAll()}
+            onPlayTrack={id=>playingStemId===id?stopSingleStem():void requestPlayStemSolo(id)}
+            onMute={id=>{invalidate();toggleMute(id);}}
+            onSolo={id=>{invalidate();toggleSolo(id);}}
+            onGain={(id,value)=>{invalidate();setGain(id,value);}}
+            onPan={(id,value)=>{invalidate();setPan(id,value);}}
+            onRemove={id=>{invalidate();removeStem(id);if(stems.length===1)onPackEmpty?.();}}
+            onRename={(id,name)=>renameStem(id,name)}
+            onCheck={runAnalysis}
+            onApplyMoves={moves=>{
+                invalidate();
+                for(const move of moves) {
+                    const current=stemStates[move.id]?.gain ?? 1;
+                    setGain(move.id,Math.max(0,Math.min(2,current*Math.pow(10,move.db/20))));
+                }
+            }}
+            onRecord={()=>{
+                if(recorder.recordingState!=='recording'){invalidate();setRenderStatusMessage(null);}
+                return handleRecordToggle();
+            }}
+            onFinish={target=>{invalidate();autoNoteRef.current=autoBalanceStems();setPendingAutoMaster(target);}}
+            onDownload={format=>exportMix(format)}
+            isRecording={recorder.recordingState==='recording'} inputLevel={recorder.inputLevel} busy={isExporting} status={renderStatusMessage}
+            finished={finishedSong} analysis={analysis}
+            timing={{
+                plan:canonicalRenderPlan,tracks:resolvedAlignmentTracks,lanes:resolvedCompLanes,
+                playingSegment:playingCompSegmentId,
+                onChoose:(lane,candidate)=>{invalidate();applyCompLaneOverride(lane,candidate);},
+                onResetTake:lane=>{invalidate();clearCompLaneOverride(lane);},
+                onAudition:(candidate,lane)=>void requestPlayCompCandidate(candidate,lane),
+                onSegment:segment=>playingCompSegmentId===segment.segment_id?stopCompSegment():void requestPlayCompSegment(segment),
+                onTrim:(segment,edge,delta)=>{invalidate();nudgeCompSegmentAdjustment(segment,edge,delta);},
+                onResetTrim:segment=>{invalidate();clearCompSegmentAdjustment(segment);},
+                onSlip:(id,next)=>{invalidate();setTimelineTrackStartOverride(id,next);},
+                onResetSlip:id=>{invalidate();clearTimelineTrackStartOverride(id);},
+                onAdd:async event=>{
+                    setRenderStatusMessage(null);
+                    try{await handleUpload(event);invalidate();}
+                    catch{setIsUploading(false);setRenderStatusMessage('Could not add the selected file. Try another readable audio format.');}
+                },
+                uploading:isUploading,
+            }}
+            needsAudio={playIntent&&!isAnyPlaying}
+            onCancelAudio={cancelPlayIntent}
+            onResume={async()=>{const running=await ensureContextRunning();if(!running)return;const action=pendingPlayActionRef.current;pendingPlayActionRef.current=null;setPlayIntent(false);action?.();}}
+        />;
+    }
 
     return (
         <div className={cn(glassCard, 'relative p-4 sm:p-8 shadow-2xl space-y-8')}>

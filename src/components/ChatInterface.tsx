@@ -15,6 +15,7 @@ interface Message {
 // Internal knowledge base — wired to app context at runtime via props
 // (props are optional so it renders safely even without context)
 export interface ChatInterfaceProps {
+  readOnly?: boolean;
   currentLufs?: number | null;
   currentTruePeak?: number | null;
   currentTrackTitle?: string | null;
@@ -119,7 +120,7 @@ export default function ChatInterface(props: ChatInterfaceProps) {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
 
-    const proposal = interpretStudioCommand(text, {
+    const proposal = props.readOnly ? null : interpretStudioCommand(text, {
       trackName: props.currentTrackTitle,
       hasReference: props.hasReference,
       albumTrackCount: props.albumTrackCount,

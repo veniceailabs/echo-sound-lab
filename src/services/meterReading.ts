@@ -3,16 +3,16 @@
  * and loudness range. Pure, so it runs the same in a worker and on the main thread.
  */
 
-import { integratedLoudness, truePeakLinear } from './dsp/loudness';
+import { integratedLoudness } from './dsp/loudness';
+import { deliveryTruePeakDb } from './dsp/deliveryTruePeak';
 import { loudnessShape } from './dsp/finishMeasures';
 
 export interface MeterReading { lufs: number; truePeak: number; lra: number }
 
 export function meterReadingOf(channels: ReadonlyArray<Float32Array>, sampleRate: number): MeterReading {
-  const tpLinear = truePeakLinear(channels);
   return {
     lufs: integratedLoudness(channels, sampleRate),
-    truePeak: tpLinear > 0 ? 20 * Math.log10(tpLinear) : -Infinity,
+    truePeak: deliveryTruePeakDb(channels, sampleRate),
     lra: loudnessShape(channels, sampleRate).lra,
   };
 }

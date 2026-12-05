@@ -7,6 +7,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BLIND_MORE_ROUNDS, BLIND_ROUNDS, blindVerdict, newRound, type BlindRound } from '../services/blindTest';
+import {Glyph,PackHeading} from './packEntry/PackEntry';
+import {PackNotice} from './packEntry/PackAudio';
 import { matchedGains } from '../services/finishSong';
 import { ctaGlass, ctaSuccess } from '../utils/secondLightStyles';
 
@@ -30,15 +32,17 @@ interface BlindTestProps {
   /** Lets the Studio stop this test's sound when something else starts. */
   registerStop: (stop: () => void) => void;
   busy: boolean;
+  packDesign?:boolean;
 }
 
 interface Playing { sources: AudioBufferSourceNode[]; gains: GainNode[]; ctxTime: number; from: number }
 
-export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop, busy }) => {
+export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop, busy,packDesign }) => {
   const [pairId, setPairId] = useState(pairs[0]?.id ?? '');
   const [rounds, setRounds] = useState<BlindRound[] | null>(null); // null: not started
   const [length, setLength] = useState(BLIND_ROUNDS);
   const [hearing, setHearing] = useState<'A' | 'B' | null>(null);
+  const [heard,setHeard]=useState<{round:BlindRound;slots:('A'|'B')[]}|null>(null);
   const playingRef = useRef<Playing | null>(null);
   const audioRef = useRef(audio);
   audioRef.current = audio;
@@ -89,12 +93,13 @@ export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop
     if (!pair || !current) return;
     const ctx = audio.getCtx();
     const version = slot === 'A' ? current.aIs : 1 - current.aIs;
+    const noteHeard=()=>{if(packDesign)setHeard(old=>({round:current,slots:[...new Set([...(old?.round===current?old.slots:[]),slot])] as ('A'|'B')[]}));};
     const levels = matchedGains(pair.versions.map((v) => v.lufs));
     const p = playingRef.current;
     if (p) {
       if (hearing === slot) { stop(); return; }
       p.gains.forEach((g, i) => g.gain.setTargetAtTime(i === version ? levels[i] : 0, ctx.currentTime, 0.012));
-      setHearing(slot);
+      setHearing(slot);noteHeard();
       return;
     }
     audio.stopOthers();
@@ -123,7 +128,7 @@ export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop
       }
     };
     playingRef.current = { sources, gains, ctxTime: at, from };
-    setHearing(slot);
+    setHearing(slot);noteHeard();
   };
 
   const start = () => {
@@ -134,7 +139,7 @@ export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop
   };
 
   const pick = (choice: 'A' | 'B') => {
-    if (!rounds || !current) return;
+    if (!rounds || !current || (packDesign&&(heard?.round!==current||heard.slots.length!==2))) return;
     stop();
     const done = rounds.map((r, i) => (i === rounds.length - 1 ? { ...r, pick: choice } : r));
     const more = done.length < length;
@@ -153,6 +158,32 @@ export const BlindTest: React.FC<BlindTestProps> = ({ pairs, audio, registerStop
 
   if (!pair) return null;
   const verdict = finished && rounds ? blindVerdict(rounds, pair.labels) : null;
+
+  if(packDesign){
+    const canPick=heard?.round===current&&heard?.slots.length===2;
+    return <div data-testid={verdict?'pack-make-blind-result':'pack-make-blind-test'}>
+      <PackHeading eyebrow="BLIND LISTENING" title={verdict?'Trust what you heard.':'Which version do you prefer?'} subtitle={verdict?'Your preferences guide the next decision.':'Listen to both, then choose what you would keep.'}/>
+      <div className="esl-pack-narrow esl-pack-vactions">
+       {!rounds&&<section className="esl-pack-mix-panel esl-pack-reference-panel"><Glyph name="wave" size={35}/><strong>Listening test</strong><p>At matched playback levels, neither side gives its version away. The choices shuffle every round.</p>
+        {pairs.length>1&&<div className="esl-pack-mix-export-buttons" role="radiogroup" aria-label="What to compare">{pairs.map(item=><button type="button" key={item.id} role="radio" aria-checked={item.id===pair.id} className="esl-pack-secondary" onClick={()=>setPairId(item.id)}>{item.title}</button>)}</div>}
+        <button type="button" className="esl-pack-primary" data-testid="studio-blind-start" disabled={busy} onClick={start}>Start a blind test</button>
+       </section>}
+       {rounds&&!verdict&&current&&<section className="esl-pack-mix-panel esl-pack-reference-panel">
+        <strong data-testid="studio-blind-round">Round {picked+1} of {length}</strong><progress aria-label="Blind test rounds completed" max={length} value={picked}/>
+        <div className="esl-pack-blind-choices">{(['A','B'] as const).map(slot=><div key={slot}><button type="button" className="esl-pack-secondary" data-testid={'studio-blind-hear-'+slot} aria-pressed={hearing===slot} onClick={()=>void hear(slot)}><strong>{slot}</strong><span>{hearing===slot?'Playing':heard?.round===current&&heard.slots.includes(slot)?'Heard · Play again':'Tap to hear'}</span></button>
+         <button type="button" className="esl-pack-primary" data-testid={'studio-blind-pick-'+slot} disabled={!canPick} onClick={()=>pick(slot)}>I like {slot}</button></div>)}</div>
+         {!canPick&&<p role="status">Play both versions to unlock your choice.</p>}
+        </section>}
+       {verdict&&<section className="esl-pack-mix-panel esl-pack-reference-panel" aria-live="polite" data-testid="studio-blind-result"><Glyph name="wave" size={35}/><h2>{verdict.title}</h2><p>{verdict.detail}</p>
+        {pair.labels.map((label,i)=><div className="esl-pack-blind-score" key={label}><span>{label}</span><meter min={0} max={length} value={verdict.picks[i]} aria-label={label+' picks'}/><strong>{verdict.picks[i]}</strong></div>)}
+        <div className="esl-pack-mix-export-buttons">
+        {verdict.winner!==null&&pair.onKeep&&<button type="button" className="esl-pack-primary" data-testid="studio-blind-keep" disabled={busy} onClick={()=>{pair.onKeep?.(verdict.winner as 0|1);setRounds(null);}}>{pair.keepWords?.[verdict.winner]??'Keep this version'}</button>}
+        {!verdict.clear&&length<BLIND_ROUNDS+BLIND_MORE_ROUNDS&&<button type="button" className="esl-pack-secondary" data-testid="studio-blind-more" onClick={extend}>{BLIND_MORE_ROUNDS} more rounds</button>}
+        <button type="button" className="esl-pack-primary" data-testid="studio-blind-again" onClick={()=>setRounds(null)}>Done</button></div></section>}
+       <PackNotice title="You decide">Your blind preferences do not overwrite your recording or automatically replace your export.</PackNotice>
+      </div>
+    </div>;
+  }
 
   return (
     <div data-testid="studio-blind" className="mt-5 border-t border-white/10 pt-4">

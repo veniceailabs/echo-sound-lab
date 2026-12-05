@@ -13,6 +13,8 @@
  */
 
 import React, { useState } from 'react';
+import {PackSharedModal} from './packEntry/PackShared';
+import {PackHeading} from './packEntry/PackEntry';
 import type { ConfirmationToken } from '../services/capabilityAccBridge';
 
 export interface CapabilityACCModalProps {
@@ -22,6 +24,7 @@ export interface CapabilityACCModalProps {
   onConfirm: (response: string) => Promise<void>;
   onDismiss: () => void;
   isLoading?: boolean;
+  packDesign?: boolean;
 }
 
 export function CapabilityACCModal({
@@ -30,7 +33,8 @@ export function CapabilityACCModal({
   reason,
   onConfirm,
   onDismiss,
-  isLoading = false
+  isLoading = false,
+  packDesign = false
 }: CapabilityACCModalProps) {
   const [response, setResponse] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +72,17 @@ export function CapabilityACCModal({
       handleDismiss();
     }
   };
+
+  if(packDesign)return <div className="esl-pack-share-root"><PackSharedModal id="G24" title="Review this action" onClose={()=>{if(!isLoading)handleDismiss();}}>
+    <PackHeading eyebrow="APPROVAL REQUIRED" title="Review this action" subtitle={reason}/>
+    <section className="esl-pack-mix-panel esl-pack-share-card">
+      <h2>Confirmation challenge</h2><p>{token.challenge_payload}</p>
+      <label className="esl-pack-share-field"><span>Enter response</span><input value={response} onChange={e=>setResponse(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!isLoading&&!error){e.preventDefault();void handleSubmit();}}} disabled={isLoading||Boolean(error)} autoComplete="off"/></label>
+      {error&&<p role="alert">{error} Cancel and request the action again for a new one-use challenge.</p>}
+      <p>Cancel stops the action. It will not automatically resume.</p>
+    </section>
+    <div className="esl-pack-share-actions"><button type="button" className="esl-pack-secondary" disabled={isLoading} onClick={handleDismiss}>Cancel action</button><button type="button" className="esl-pack-primary" disabled={isLoading||Boolean(error)||!response.trim()} onClick={()=>void handleSubmit()}>{isLoading?'Verifying…':'Confirm action'}</button></div>
+  </PackSharedModal></div>;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-stretch sm:items-center justify-center z-[120] p-0 sm:p-4">
