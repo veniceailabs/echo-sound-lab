@@ -13,7 +13,6 @@
   .esl-pack-entry .esl-pack-rail nav{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;max-width:100%;min-width:0;padding:4px 12px;overflow:auto hidden;overscroll-behavior-inline:contain;scroll-padding-inline:12px;scrollbar-width:thin;scrollbar-color:#43546a transparent}
   .esl-pack-entry .esl-pack-rail nav button{flex:none;min-height:44px;white-space:nowrap;gap:6px;padding-inline:10px;font-size:13px}
   .esl-pack-rail nav button svg{width:16px;height:16px}
-  .esl-pack-rail nav small{display:none}
   .esl-pack-entry .esl-pack-rail nav button:focus-visible{outline-offset:-2px}
 }
 
