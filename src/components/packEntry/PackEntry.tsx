@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Settings as SettingsGear } from 'lucide-react';
 import { PackRouteReview, PackNotice, PackSource, PACK_AUDIO_TYPES, isPackAudio, usePackAudioProbe } from './PackAudio';
 import {usePackShared} from './PackSharedContext';
 import logo from './esl-mark.svg';
@@ -7,14 +8,13 @@ import './PackFidelity.css';
 
 export type PackWorkspace = 'CREATOR' | 'SINGLE' | 'MULTI' | 'AI_STUDIO' | 'VIDEO';
 type Choice = 'MULTI' | 'SINGLE';
-type IconName = 'mic' | 'target' | 'sliders' | 'wave' | 'screen' | 'settings' | 'upload' | 'file' | 'close' | 'play' | 'pause' | 'info' | 'lock' | 'alert' | 'history' | 'restore';
+type IconName = 'mic' | 'target' | 'sliders' | 'wave' | 'screen' | 'upload' | 'file' | 'close' | 'play' | 'pause' | 'info' | 'lock' | 'alert' | 'history' | 'restore';
 const glyphs: Record<IconName, string> = {
   mic: 'M8 5a4 4 0 0 1 8 0v7a4 4 0 0 1-8 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8',
   target: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10m0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2',
   sliders: 'M4 4v7m0 4v5M12 4v1m0 4v11M20 4v9m0 4v3M1 11h6M9 5h6M17 13h6',
   wave: 'M3 9v6M7 5v14M11 2v20M15 7v10M19 4v16M23 9v6',
   screen: 'M2 3h20v14H2zM12 17v4M7 21h10',
-  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M9 3l1-2h4l1 2 3 2 2 0 2 4-1 2v3l1 2-2 4h-2l-3 2-1 2h-4l-1-2-3-2H4l-2-4 1-2v-3L2 9l2-4h2z',
   upload: 'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',
   file: 'M6 2h8l5 5v15H6zM14 2v6h5M9 13h7m-7 4h7',
   play: 'M8 5v14l12-7z',
@@ -57,7 +57,7 @@ export function PackShell({current,context,onNavigate,onSettings,children}:Shell
         </div>
         <div className="esl-pack-credit">VENICEAI LABS<strong>Second Light OS</strong></div>
         <span className="esl-pack-context">{context}</span>
-        <button className="esl-pack-settings" type="button" onClick={onSettings} aria-label="Settings"><Glyph name="settings" /></button>
+        <button className="esl-pack-settings" type="button" onClick={onSettings} aria-label="Settings"><SettingsGear size={22} strokeWidth={1.8} aria-hidden="true" /></button>
       </header>
       <aside className="esl-pack-rail">
         <span className="esl-pack-rail-label">YOUR STUDIO</span>

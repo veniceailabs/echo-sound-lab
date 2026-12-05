@@ -8,7 +8,6 @@
   --pack-console-well:#0c141e;
   --pack-control-edge:#526577;
 }
-.esl-pack-entry .esl-pack-rail nav button[aria-current="page"]{color:#ffb384;background:#30231b}
 @media(max-width:1023px){
   .esl-pack-entry .esl-pack-rail{padding:4px 0}
   .esl-pack-entry .esl-pack-rail nav{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;max-width:100%;min-width:0;padding:4px 12px;overflow:auto hidden;overscroll-behavior-inline:contain;scroll-padding-inline:12px;scrollbar-width:thin;scrollbar-color:#43546a transparent}
@@ -154,7 +153,6 @@ html:has(.esl-pack-entry) [data-notification-kind="error"]{
 .esl-pack-make-options label>span{flex:1;min-width:0}
 .esl-pack-make-options label>input[type="checkbox"]{order:1}
 @media(max-width:1023px){
-  .esl-pack-entry .esl-pack-rail nav button[aria-current="page"]{box-shadow:inset 0 -2px var(--pack-orange)}
 }
 @media(max-width:767px){
   .esl-pack-entry .esl-pack-make-sticky{
@@ -223,8 +221,7 @@ html:has(.esl-pack-entry) [data-notification-kind="error"]{
   font-size: 13px;
   text-align: left;
 }
-.esl-pack-rail-tools > button > svg { flex: none; color: #e7996d; }
-.esl-pack-rail-tools > button:hover { background: #23221f; color: #f1e8e0; }
+.esl-pack-rail-tools > button > svg { flex: none; }
 .esl-pack-rail-tools + .esl-pack-rail-foot { margin-top: 20px; border-top-color: var(--pack-stroke); }
 @media (max-width: 1023px) {
   .esl-pack-rail-tools { display: none; }
@@ -241,4 +238,26 @@ html:has(.esl-pack-entry) [data-notification-kind="error"]{
   }
   .esl-pack-entry .esl-pack-brand { min-width: 0; padding-left: 28px; }
   .esl-pack-entry .esl-pack-context { margin-left: 24px; }
+}
+
+
+/* Workspace changes are signaled by the page, not a painted rail selector. */
+.esl-pack-entry .esl-pack-top .esl-pack-settings { color: var(--pack-orange); }
+.esl-pack-entry .esl-pack-rail :is(nav button, .esl-pack-rail-tools > button, .esl-pack-rail-foot button) {
+  transition: color 280ms ease-in-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .esl-pack-entry .esl-pack-rail :is(nav button, .esl-pack-rail-tools > button, .esl-pack-rail-foot button):hover {
+    color: var(--pack-orange);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esl-pack-entry .esl-pack-rail :is(nav button, .esl-pack-rail-tools > button, .esl-pack-rail-foot button) { transition: none; }
+}
+.esl-pack-entry .esl-pack-rail nav button small { transition: color 280ms ease-in-out; }
+@media (hover: hover) and (pointer: fine) {
+  .esl-pack-entry .esl-pack-rail nav button:hover small { color: inherit; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esl-pack-entry .esl-pack-rail nav button small { transition: none; }
 }

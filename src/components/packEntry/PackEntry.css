@@ -29,7 +29,6 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
 .esl-pack-rail-label { display: block; padding: 0 14px 16px; color: var(--pack-muted); font-size: 11px; font-weight: 650; letter-spacing: .15em; }
 .esl-pack-rail nav { display: grid; gap: 8px; }
 .esl-pack-rail nav button { text-align: left; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 13px 14px; color: var(--pack-soft); font-size: 14px; border-radius: 9px; }
-.esl-pack-rail nav button:hover { background: #19232e; }
 .esl-pack-rail nav small { margin-left: 6px; font-size: 10px; font-weight: 400; color: var(--pack-muted); }
 .esl-pack-rail-foot { margin-top: 48px; padding: 18px 14px; border-top: 1px solid var(--pack-stroke); color: var(--pack-muted); }
 .esl-pack-rail-foot strong { font-size: 12px; letter-spacing: .14em; font-weight: 650; }
@@ -91,7 +90,6 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
   .esl-pack-choice { min-height: 202px; padding: 20px 16px; }
 }
 /* Design-pack common controls and X02 / X03 / intake states. */
-.esl-pack-rail nav button[aria-current="page"] { color:#ffb58e;background:#2a221d;box-shadow:none; }
 .esl-pack-narrow { width:100%;max-width:760px; }
 .esl-pack-entry :where(.esl-pack-primary,.esl-pack-secondary,.esl-pack-quiet) { display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:48px;padding:10px 20px;border:1px solid transparent;border-radius:10px;font-size:15px;font-weight:600;}
 .esl-pack-entry .esl-pack-primary { color:#281407;background:var(--pack-button-orange);border-color:var(--pack-button-orange); }
