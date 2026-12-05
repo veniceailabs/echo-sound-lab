@@ -35,7 +35,7 @@ const workspaces: ReadonlyArray<{ mode: PackWorkspace; label: string; icon: Icon
   { mode: 'VIDEO', label: 'Make a Video', icon: 'screen' },
 ];
 type ShellProps = {current?: PackWorkspace; context:string; screen:string; onNavigate:(mode:PackWorkspace)=>void; onSettings:()=>void; onExit:()=>void;children:React.ReactNode};
-export function PackShell({current,context,onNavigate,onSettings,onExit,children}:ShellProps){
+export function PackShell({current,context,onNavigate,onSettings,children}:ShellProps){
   const shared=usePackShared();
   const navRef=useRef<HTMLElement>(null);
   useEffect(()=>{
@@ -68,7 +68,6 @@ export function PackShell({current,context,onNavigate,onSettings,onExit,children
           <strong>STAY IN THE MUSIC</strong>
           <p>Your sound.<br />Your decisions.</p>
           {shared&&current&&<button type="button" onClick={shared.home}>Studio Home</button>}
-          <button type="button" onClick={onExit}>Legacy studio <span aria-hidden="true">→</span></button>
         </div>
       </aside>
       <main className="esl-pack-main">
