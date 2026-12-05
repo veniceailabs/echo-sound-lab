@@ -40,11 +40,15 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
 .esl-pack-eyebrow { color: var(--pack-blue); font-size: 12px; font-weight: 650; letter-spacing: .14em; margin-bottom: 14px; }
 .esl-pack-heading h1 { font-size: clamp(32px,3vw,44px); font-weight: 650; letter-spacing: -1.6px; line-height: 1.12; margin-bottom: 12px; }
 .esl-pack-subtitle { color: var(--pack-soft); font-size: 17px; line-height: 1.65; }
-.esl-pack-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: start; }
+.esl-pack-grid { --pack-intake-action-gap: 24px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: start; }
 .esl-pack-grid > div { grid-column: span 2; }
+.esl-pack-grid > div > .esl-pack-helper { text-align: center; }
 @media (min-width: 768px) {
   .esl-pack-grid :is(.esl-pack-choice,.esl-pack-upload) { min-height: 236px; }
-  .esl-pack-grid .esl-pack-upload { padding: 22px 18px; }
+  .esl-pack-grid .esl-pack-upload { padding: 16px 14px; gap: 8px; }
+  .esl-pack-grid .esl-pack-upload strong { line-height: 1.3; }
+  .esl-pack-grid :is(.esl-pack-continue,.esl-pack-explain) { margin-top: var(--pack-intake-action-gap); }
+  .esl-pack-grid .esl-pack-explain { padding-inline: 8px; font-size: clamp(13px,1.15vw,15px); }
 }
 .esl-pack-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .esl-pack-choice { min-width: 0; min-height: 214px; padding: 24px; border-radius: 16px; border: 1px solid var(--pack-stroke); background: var(--pack-panel); text-align: left; color: var(--pack-soft); }

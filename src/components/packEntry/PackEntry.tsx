@@ -147,8 +147,8 @@ export function PackEntry({onEnter,onAlbum,onSettings,onExit}:PackEntryProps) {
             <button className="esl-pack-upload" type="button" data-dragging={dragging} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();stage(e.dataTransfer.files);}} onClick={()=>picker.current?.click()}>
               <span className="esl-pack-upload-icon"><Glyph name="upload" size={28}/></span><strong>Add audio to get a suggestion</strong><span>Drop audio here, or tap to choose</span><small>WAV · MP3 · FLAC · AIFF</small>
             </button>
-            {fileError&&<p className="esl-pack-error" role="alert">{fileError}</p>}
             <button className="esl-pack-explain" type="button" aria-expanded={showHelp} onClick={()=>setShowHelp(!showHelp)}>See how stereo suggestions work</button>
+            {fileError&&<p className="esl-pack-error" role="alert">{fileError}</p>}
             {showHelp&&<p className="esl-pack-helper">A verified stereo file can suggest Master. It never selects a workflow for you.</p>}
           </aside>
         </div>}
