@@ -40,7 +40,12 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
 .esl-pack-eyebrow { color: var(--pack-blue); font-size: 12px; font-weight: 650; letter-spacing: .14em; margin-bottom: 14px; }
 .esl-pack-heading h1 { font-size: clamp(32px,3vw,44px); font-weight: 650; letter-spacing: -1.6px; line-height: 1.12; margin-bottom: 12px; }
 .esl-pack-subtitle { color: var(--pack-soft); font-size: 17px; line-height: 1.65; }
-.esl-pack-grid { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(260px,1fr); gap: 32px; align-items: start; }
+.esl-pack-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; align-items: start; }
+.esl-pack-grid > div { grid-column: span 2; }
+@media (min-width: 768px) {
+  .esl-pack-grid :is(.esl-pack-choice,.esl-pack-upload) { min-height: 236px; }
+  .esl-pack-grid .esl-pack-upload { padding: 22px 18px; }
+}
 .esl-pack-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .esl-pack-choice { min-width: 0; min-height: 214px; padding: 24px; border-radius: 16px; border: 1px solid var(--pack-stroke); background: var(--pack-panel); text-align: left; color: var(--pack-soft); }
 .esl-pack-choice:hover { border-color: #52616e; }
@@ -61,7 +66,7 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
 .esl-pack-upload strong { color: var(--pack-text); font-size: 18px; }
 .esl-pack-upload small { color: var(--pack-muted); font-size: 14px; }
 .esl-pack-upload-icon { display: inline-flex; flex: none; color: var(--pack-blue); padding: 12px; margin-bottom: 4px; border-radius: 12px; background: #192d42; }
-.esl-pack-explain { min-height: 48px; padding: 12px 20px; border-radius: 10px; color: var(--pack-soft); text-align: left; font-size: 15px; font-weight: 650; }
+.esl-pack-explain { display: block; max-width: 100%; min-height: 48px; margin: 8px auto 0; padding: 12px 20px; border-radius: 10px; color: var(--pack-soft); text-align: center; font-size: 15px; font-weight: 650; }
 .esl-pack-explain:hover { background: #1a2631; color: var(--pack-text); }
 .esl-pack-source { border-style: solid; border-color: var(--pack-stroke); min-height: 0; }
 .esl-pack-source > div { display: flex; align-items: center; gap: 12px; }
@@ -86,6 +91,7 @@ html:has(.esl-pack-entry),html:has(.esl-pack-entry) body { height:auto;min-heigh
   .esl-pack-brand { min-width: 0; }
   .esl-pack-context { display: none; }
   .esl-pack-grid { grid-template-columns: 1fr; gap: 24px; }
+  .esl-pack-grid > div { grid-column: auto; }
   .esl-pack-options { gap: 12px; }
   .esl-pack-choice { min-height: 202px; padding: 20px 16px; }
 }
