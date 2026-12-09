@@ -13,6 +13,14 @@ export interface ServiceTemplate {
   actions: GeneratedAPLAction[];
 }
 
+/**
+ * Inserts the Master recipes add. Their presence tells the export stage to finish the song with the warm
+ * recipe (src/services/dsp/warmFinish.ts), which carries the glue and the tone: bass kept out of the glue's
+ * trigger and true-peak limiting cannot be done with these Web Audio inserts, so they are added at neutral
+ * settings and stay in the rack as handles anyone can turn up.
+ */
+export const MASTER_RECIPE_INSERT_IDS = ['tpl-master-glue', 'tpl-master-multiband'] as const;
+
 const BASE_TEMPLATE_REGISTRY: ServiceTemplate[] = [
   {
     templateId: 'podcast-cleanup',
@@ -195,9 +203,10 @@ const BASE_TEMPLATE_REGISTRY: ServiceTemplate[] = [
         parameters: {
           manifestId: 'echo.bus.glue',
           instanceId: 'tpl-master-glue',
+          // Neutral: the glue itself runs at export (about 1.2 dB, slow attack, bass out of the trigger).
           parameters: {
-            threshold: -14,
-            ratio: 2.5,
+            threshold: 0,
+            ratio: 1,
             makeup: 0,
           },
         },
@@ -208,10 +217,12 @@ const BASE_TEMPLATE_REGISTRY: ServiceTemplate[] = [
         parameters: {
           manifestId: 'echo.master.multiband',
           instanceId: 'tpl-master-multiband',
+          // Neutral: the contour runs at export, sized to the song (fuller mids, centre mids for the words,
+          // kick thump, softer hats), as approved by ear on the reference mix.
           parameters: {
-            lowGain: 1.0,
-            midGain: 1.8, // a little more body: DRA found the first masters crisp but a touch thin in the mids
-            highGain: 0.2, // and a touch less top so it is not sharp on every system
+            lowGain: 0,
+            midGain: 0,
+            highGain: 0,
           },
         },
       },
@@ -245,9 +256,6 @@ function buildMasterLoud(base: ServiceTemplate): ServiceTemplate {
     const params = action.parameters as Record<string, unknown>;
     if (params.manifestId === 'echo.master.limiter.brick') {
       params.parameters = { ...(params.parameters as Record<string, unknown>), ceiling: -1.0 };
-    }
-    if (params.manifestId === 'echo.bus.glue') {
-      params.parameters = { ...(params.parameters as Record<string, unknown>), threshold: -16, ratio: 3 };
     }
     if (action.type === 'NORMALIZATION') {
       params.targetLUFS = -9.5;

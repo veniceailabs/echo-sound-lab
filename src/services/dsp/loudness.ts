@@ -112,11 +112,11 @@ export function integratedLoudness(channels: ReadonlyArray<Float32Array>, sample
 
 // ── true peak ──
 
-type Window = 'hann' | 'blackman';
-interface Interpolator { halfTaps: number; phases: Float64Array[] }
+export type Window = 'hann' | 'blackman';
+export interface Interpolator { halfTaps: number; phases: Float64Array[] }
 
 /** Polyphase windowed-sinc interpolator: one kernel per in-between point (1/N, 2/N ... (N-1)/N of a sample). */
-function makeInterpolator(oversample: number, halfTaps: number, window: Window): Interpolator {
+export function makeInterpolator(oversample: number, halfTaps: number, window: Window): Interpolator {
   const phases: Float64Array[] = [];
   for (let j = 1; j < oversample; j++) {
     const t = j / oversample;
@@ -142,7 +142,7 @@ let coarse: Interpolator | null = null;
 let fine: Interpolator | null = null;
 
 /** Highest reconstructed point between sample i and i+1. */
-function gapPeak(data: Float32Array, i: number, interp: Interpolator): number {
+export function gapPeak(data: Float32Array, i: number, interp: Interpolator): number {
   const n = data.length;
   let best = 0;
   const start = i - (interp.halfTaps - 1);

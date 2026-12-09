@@ -3,6 +3,8 @@ import { ReplayState } from './deterministicReplayService';
 import { assetRegistry } from './AssetRegistry';
 import { createSignedRenderManifest, SignedRenderManifest } from './provenanceManifestService';
 import { applyTruePeakLimiter, masterToTargetLoudness } from './postProcessing';
+import { applyWarmFinish } from './dsp/warmFinish';
+import { MASTER_RECIPE_INSERT_IDS } from './ServiceTemplates';
 import { TransparentCompressor } from './transparentCompressor';
 import { renderQueueService } from './renderQueueService';
 import {
@@ -242,6 +244,12 @@ function getTimelineMasteringIntent(state: ReplayState): { targetLUFS: number | 
   return { targetLUFS, limiterCeilingDb };
 }
 
+/** True when a one-tap Master recipe set up this timeline: its loudness target is then reached with the warm finish. */
+export function usesWarmFinish(state: ReplayState): boolean {
+  const ids = new Set<string>(MASTER_RECIPE_INSERT_IDS);
+  return state.tracks.some((track) => (track.inserts ?? []).some((insert) => ids.has(insert.instanceId)));
+}
+
 async function applyTimelineMasteringTargets(buffer: RenderedAudioBufferLike, state: ReplayState): Promise<void> {
   const { targetLUFS, limiterCeilingDb } = getTimelineMasteringIntent(state);
   const renderedAudioBuffer = buffer as unknown as AudioBuffer;
@@ -251,8 +259,13 @@ async function applyTimelineMasteringTargets(buffer: RenderedAudioBufferLike, st
     // old compress-then-soft-clip chain that hit the LUFS number by flattening the track (crest ~5 dB).
     const channels: Float32Array[] = [];
     for (let ch = 0; ch < buffer.numberOfChannels; ch += 1) channels.push(buffer.getChannelData(ch));
-    const result = masterToTargetLoudness(channels, buffer.sampleRate, targetLUFS, limiterCeilingDb, { body: true });
-    updateExportLog({ masteringResult: result });
+    if (usesWarmFinish(state)) {
+      const warm = applyWarmFinish(channels, buffer.sampleRate, { targetLufs: targetLUFS, ceilingDb: limiterCeilingDb });
+      updateExportLog({ masteringResult: warm });
+    } else {
+      const result = masterToTargetLoudness(channels, buffer.sampleRate, targetLUFS, limiterCeilingDb, { body: true });
+      updateExportLog({ masteringResult: result });
+    }
   }
 
   // Final safety: reconstructed (inter-sample) true peak must not exceed the ceiling.
