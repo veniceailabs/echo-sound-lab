@@ -8,8 +8,14 @@
 .esl-pack-share-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
 .esl-pack-share-card{display:grid;gap:12px;margin-bottom:15px}
 .esl-pack-share-settings-title{display:flex;align-items:center;min-height:40px;margin:0 48px 12px 0;font-weight:650;line-height:1.2}
-.esl-pack-share-settings-list,.esl-pack-share-settings-actions{display:grid;align-content:start;min-width:0}
-.esl-pack-share-settings-actions{gap:10px;padding-block:10px}
+.esl-pack-share-settings-list{display:grid;align-content:start;min-width:0}
+.esl-pack-share-settings-actions{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:4px 8px;min-width:0;padding-block:10px}
+.esl-pack-share-settings-actions h2{flex-basis:100%;margin-bottom:4px}
+.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary{min-height:44px;max-width:100%;padding:5px 10px;border-radius:7px;background:transparent;font-size:13px;line-height:1.25}
+.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary:hover:not(:disabled){background:#1b2733}
+.esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:transparent}
+.esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close svg{width:16px;height:16px}
+.esl-pack-share-root .esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close:focus-visible{outline-offset:-7px}
 .esl-pack-share-card h2,.esl-pack-share-settings-actions h2{font-size:19px;font-weight:650}
 .esl-pack-share-card p,.esl-pack-share-dialog>.esl-pack-notice{overflow-wrap:anywhere}
 .esl-pack-share-row{appearance:none;display:flex;text-align:left;align-items:center;gap:12px;border-bottom:1px solid var(--pack-stroke);min-height:56px;height:auto;width:100%;padding:9px 7px;color:var(--pack-text);line-height:1.35}
