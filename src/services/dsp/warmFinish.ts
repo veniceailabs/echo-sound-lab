@@ -4,7 +4,7 @@
  *
  * Order: glitch cleanup (zero-phase low-pass under the 22 kHz bursts some mix chains leave) -> subsonic cut
  * and mono lows -> tone (fuller mids, centre mids so the words sit on top, kick thump, softer hats) -> ease
- * the 3 kHz edge only on its loudest moments -> glue with the bass kept out of its trigger -> gain to the
+ * the 3 kHz edge only on its loudest moments -> soften the centre's S's only while they hit -> glue with the bass kept out of its trigger -> gain to the
  * loudness target -> 4x oversampled soft clip -> true-peak limiter -> short end fade.
  *
  * No saturation beyond a soft clip on the loudest peaks. Measurements only size the moves: each tone move is
@@ -27,6 +27,8 @@ export interface WarmFinishReport {
   /** Tone moves applied, in dB (after sizing to the song). */
   tone: { bodyDb: number; wordsDb: number; thumpDb: number; hatsDb: number };
   edge: { maxDb: number; activePct: number };
+  /** S softener on the centre channel: most it cut, share of the song it was working, and where it starts. */
+  ess: { maxDb: number; activePct: number; thresholdDb: number };
   glue: { thresholdDb: number; avgGrDb: number; maxGrDb: number };
   clipOffDb: number;
   passes: number;
@@ -49,6 +51,11 @@ export const WARM_FINISH = {
   hats: { hz: 7000, db: -0.8 },
   /** Dynamic cut around 3 kHz that only acts when that band jumps above its usual level. */
   edge: { hz: 2900, q: 1.2, maxDb: 1.5, percentile: 0.9, ratio: 2 },
+  /**
+   * Centre channel only: softens the S's of the lead vocal, and only while one hits. It acts when the 7 kHz band is
+   * above its usual level and is also loud against the 300 Hz to 4 kHz band, so steady hats and cymbals are left alone.
+   */
+  ess: { hz: 7000, q: 0.8, percentile: 0.85, overBodyDb: -5, ratio: 4, maxDb: 6, attackMs: 1, releaseMs: 40, rmsMs: 3, bodyRmsMs: 10, lookaheadMs: 2 },
   glue: { avgGrDb: 1.2, ratio: 1.6, attackMs: 30, releaseMs: 220, kneeDb: 6, rmsMs: 10, sidechainHpHz: 90 },
   clip: { aboveCeilingDb: 1.0, kneeFraction: 0.7 },
   limiter: { lookaheadMs: 3, releaseMs: 120, marginDb: 0.05 },
@@ -263,6 +270,67 @@ function easeEdge(channels: Float32Array[], sr: number, o: typeof WARM_FINISH.ed
     if (gr > max) max = gr;
   }
   return { maxDb: Math.round(max * 100) / 100, activePct: Math.round((1000 * working) / n) / 10 };
+}
+
+/** Running RMS level in dB, one value per sample. */
+function rmsDb(x: Float32Array, ms: number, sr: number): Float32Array {
+  const r = coeff(ms, sr);
+  const out = new Float32Array(x.length);
+  let e = 0;
+  for (let i = 0; i < x.length; i++) {
+    e = r * e + (1 - r) * x[i] * x[i];
+    out[i] = 10 * Math.log10(e + 1e-20);
+  }
+  return out;
+}
+
+/**
+ * S softener on the centre channel: y = mid + (g - 1) * bandpass(mid), with g below 1 only while the S band is above
+ * its usual level and loud against the 300 Hz to 4 kHz band. A short look-ahead lets it catch the front of each S.
+ * The sides are untouched, so hats and cymbals panned out keep their air. Mono input is left as it is.
+ */
+export function tameEss(channels: Float32Array[], sr: number, o: typeof WARM_FINISH.ess): { maxDb: number; activePct: number; thresholdDb: number } {
+  const none = { maxDb: 0, activePct: 0, thresholdDb: 0 };
+  const n = channels[0].length;
+  if (n === 0 || channels.length < 2 || o.maxDb <= 0) return none;
+  const { mid, side } = midSide(channels);
+  const bp = runBiquad(mid, bandpass(o.hz, o.q, sr));
+  const det = rmsDb(bp, o.rmsMs, sr);
+  const active: number[] = [];
+  for (let i = 0; i < n; i += 64) if (det[i] > -80) active.push(det[i]);
+  if (active.length === 0) return none;
+  active.sort((a, b) => a - b);
+  const threshold = active[Math.min(active.length - 1, Math.floor(active.length * o.percentile))];
+  const body = runChain(mid, [highpass(300, Math.SQRT1_2, sr), lowpass(4000, Math.SQRT1_2, sr)]);
+  const bodyDet = rmsDb(body, o.bodyRmsMs, sr);
+  const ra = coeff(o.attackMs, sr);
+  const rr = coeff(o.releaseMs, sr);
+  const slope = 1 - 1 / o.ratio;
+  const gr = new Float32Array(n);
+  let g = 0;
+  for (let i = 0; i < n; i++) {
+    const over = Math.min(det[i] - threshold, det[i] - bodyDet[i] - o.overBodyDb);
+    const target = over > 0 ? Math.min(o.maxDb, over * slope) : 0;
+    g = target > g ? ra * g + (1 - ra) * target : rr * g + (1 - rr) * target;
+    gr[i] = g;
+  }
+  const la = Math.round((o.lookaheadMs / 1000) * sr);
+  const [l, r] = channels;
+  let max = 0;
+  let working = 0;
+  for (let i = 0; i < n; i++) {
+    const d = gr[Math.min(n - 1, i + la)];
+    const m = mid[i] + (10 ** (-d / 20) - 1) * bp[i];
+    l[i] = m + side[i];
+    r[i] = m - side[i];
+    if (d > 0.25) working++;
+    if (d > max) max = d;
+  }
+  return {
+    maxDb: Math.round(max * 100) / 100,
+    activePct: Math.round((1000 * working) / n) / 10,
+    thresholdDb: Math.round(threshold * 10) / 10,
+  };
 }
 
 /**
@@ -522,6 +590,7 @@ export function applyWarmFinish(channels: Float32Array[], sr: number, options: W
     gainDb: 0,
     tone: { bodyDb: 0, wordsDb: 0, thumpDb: 0, hatsDb: 0 },
     edge: { maxDb: 0, activePct: 0 },
+    ess: { maxDb: 0, activePct: 0, thresholdDb: 0 },
     glue: { thresholdDb: 0, avgGrDb: 0, maxGrDb: 0 },
     clipOffDb: 0,
     passes: 0,
@@ -553,6 +622,7 @@ export function applyWarmFinish(channels: Float32Array[], sr: number, options: W
   if (tone.thumpDb !== 0) centreChain.push(peaking(W.thump.hz, W.thump.q, tone.thumpDb, sr));
   applyToCentre(channels, centreChain);
   report.edge = easeEdge(channels, sr, W.edge);
+  report.ess = tameEss(channels, sr, W.ess);
 
   // 3. Glue.
   report.glue = glue(channels, sr, W.glue);
