@@ -13,9 +13,13 @@ test('settings uses one surface and keeps its navigation', async ({ page }, test
   await expect(close.locator('svg')).toHaveCSS('width', '16px');
   const studio = settings.getByRole('complementary', { name: 'Your studio' });
   await expect(studio.getByRole('button', { name: 'Processing history' })).toHaveCSS('font-size', '13px');
-  await expect.poll(() => studio.evaluate(group => [...group.querySelectorAll('button')].every(button =>
-    button.offsetHeight >= 44 && button.offsetWidth < group.clientWidth
-  ))).toBe(true);
+  await expect.poll(() => studio.evaluate(group => {
+    const rows = [...group.querySelectorAll('button')].map(button => button.getBoundingClientRect());
+    return rows.length >= 5 && rows.every((row, i) =>
+      row.height >= 44 && Math.abs(row.width - group.clientWidth) <= 1 &&
+      (i === 0 || row.top >= rows[i - 1].bottom)
+    );
+  })).toBe(true);
   if (process.env.SETTINGS_SCREENSHOT_PATH && testInfo.project.name === 'iPhone 13') {
     await settings.screenshot({ path: process.env.SETTINGS_SCREENSHOT_PATH, animations: 'disabled' });
   }
