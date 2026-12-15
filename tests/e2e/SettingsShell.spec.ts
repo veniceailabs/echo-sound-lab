@@ -13,7 +13,7 @@ test('settings uses one surface and keeps its navigation', async ({ page }, test
   await expect(close.locator('svg')).toHaveCSS('width', '16px');
   const studio = settings.getByRole('complementary', { name: 'Your studio' });
   await expect(studio.getByRole('button', { name: 'Processing history' })).toHaveCSS('font-size', '13px');
-  await expect(studio.getByRole('button', { name: 'Processing history' })).toHaveCSS('background-color', 'rgb(37, 53, 68)');
+  await expect(studio.getByRole('button', { name: 'Processing history' })).toHaveCSS('background-color', 'rgba(27, 39, 51, 0.72)');
   await expect.poll(() => studio.evaluate(group => {
     const rows = [...group.querySelectorAll('button')].map(button => button.getBoundingClientRect());
     return rows.length >= 5 && rows.every((row, i) =>
