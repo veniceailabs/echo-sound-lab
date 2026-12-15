@@ -11,8 +11,8 @@
 .esl-pack-share-settings-list{display:grid;align-content:start;min-width:0}
 .esl-pack-share-settings-actions{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;min-width:0;padding-block:10px}
 .esl-pack-share-settings-actions h2{margin-bottom:4px}
-.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary{min-height:44px;max-width:100%;padding:5px 10px;border-radius:7px;font-size:13px;line-height:1.25}
-.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary:hover:not(:disabled){background:#243446}
+.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary{min-height:44px;max-width:100%;padding:5px 10px;border-radius:7px;background:#253544;font-size:13px;line-height:1.25}
+.esl-pack-share-root .esl-pack-share-settings-actions button.esl-pack-secondary:hover:not(:disabled){background:#2e4253}
 .esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:transparent}
 .esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close svg{width:16px;height:16px}
 .esl-pack-share-root .esl-pack-share-dialog:has(.esl-pack-share-settings-title) .esl-pack-share-close:focus-visible{outline-offset:-7px}
