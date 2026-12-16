@@ -840,6 +840,35 @@ export const applyAdaptiveTone = (
 };
 
 /**
+ * Add "air": new harmonics made from the 3 to 8 kHz band, kept above 7 kHz. Only the harmonics are added, never a
+ * filtered copy of the signal itself. The old version added a high-passed copy of the band back at up to 2.8x, which
+ * is a phase-shifted copy of the signal: it cancelled around 5.5 to 7 kHz (a hole up to 17 dB deep, right where
+ * the "s" and "t" of the words live) and piled up to 15 dB around 10 kHz. A full-wave rectifier makes even
+ * harmonics (6 to 16 kHz from a 3 to 8 kHz band) that share no phase with the original, so nothing cancels.
+ * `amount` is the same 0 to 0.35 step the closed loop passes: the air is added at that share of the band's level.
+ */
+export const addHarmonicAir = (data: Float32Array, sr: number, amount: number): void => {
+  if (amount <= 0 || data.length === 0) return;
+  let band = runBiquad(biquadHighpass(3000, 0.7071, sr), data);
+  band = runBiquad(biquadLowpass(8000, 0.7071, sr), band);
+  let bandSum = 0;
+  for (let i = 0; i < band.length; i++) bandSum += band[i] * band[i];
+  const bandRms = Math.sqrt(bandSum / band.length);
+  if (!(bandRms > 1e-9)) return;
+  for (let i = 0; i < band.length; i++) band[i] = Math.abs(band[i]);
+  let air = runBiquad(biquadHighpass(7000, 0.7071, sr), band);
+  air = runBiquad(biquadHighpass(7000, 0.7071, sr), air);
+  // Keep the air under ~14 kHz: a rectifier's harmonics run all the way up, and above that they only add hiss.
+  air = runBiquad(biquadLowpass(Math.min(14000, sr * 0.45), 0.7071, sr), air);
+  let airSum = 0;
+  for (let i = 0; i < air.length; i++) airSum += air[i] * air[i];
+  const airRms = Math.sqrt(airSum / air.length);
+  if (!(airRms > 1e-12)) return;
+  const g = (amount * 2 * bandRms) / airRms;
+  for (let i = 0; i < data.length; i++) data[i] += air[i] * g;
+};
+
+/**
  * Closed-loop tone match (port of mix/lib/tone.js matchTone). Measure, correct with capped EQ, add harmonic "air"
  * when the stems do not contain the top end the reference has, re-measure; up to `passes` times.
  */
@@ -882,16 +911,7 @@ export const matchToneClosedLoop = (
       if (eqHigh + dHigh <= maxEqDb) { filters.push(biquadHighShelf(5000, dHigh, sr)); eqHigh += dHigh; }
       const mixAmt = Math.min(0.35, eHigh * 0.05);
       if (excite + mixAmt <= maxExciteMix) {
-        for (const data of channels) {
-          let band = runBiquad(biquadHighpass(3000, 0.7071, sr), data);
-          band = runBiquad(biquadLowpass(8000, 0.7071, sr), band);
-          const drive = 4;
-          for (let i = 0; i < band.length; i++) band[i] = Math.tanh(band[i] * drive) / drive;
-          let air = runBiquad(biquadHighpass(7000, 0.7071, sr), band);
-          air = runBiquad(biquadHighpass(7000, 0.7071, sr), air);
-          const g = mixAmt * 8;
-          for (let i = 0; i < data.length; i++) data[i] += air[i] * g;
-        }
+        for (const data of channels) addHarmonicAir(data, sr, mixAmt);
         excite += mixAmt;
         excited = true;
       }
