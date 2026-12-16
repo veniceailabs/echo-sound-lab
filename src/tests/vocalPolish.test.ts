@@ -129,7 +129,7 @@ describe('vocal polish', () => {
     expect(p.dull).toBeGreaterThan(p.speech);
     expect(p.speech).toBeGreaterThanOrEqual(p.bright);
     expect(p.bright).toBe(0);
-    expect(p.dull).toBeLessThanOrEqual(3);
+    expect(p.dull).toBeLessThanOrEqual(4);
   });
 });
 

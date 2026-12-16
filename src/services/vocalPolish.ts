@@ -61,9 +61,16 @@ const SPACE_WET_DB: Record<VocalSpace, { verb: number; delay: number; decay: num
   lush: { verb: -12, delay: -18, decay: 0.86 },
 };
 
-/** Where the clarity and air moves aim (dB, band against band; see steps 4 and 6). Engineering judgement. */
-const PRESENCE_AIM_DB = -4;
-const AIR_AIM_DB = -10;
+/**
+ * Where the clarity and air moves aim (dB, band against band; see steps 4 and 6). Engineering judgement, set against a
+ * finished modern rap and R&B lead: DRA's own Sunshine vocal chain lifted his words' band about 4 dB over the voice's
+ * middle and the 10 kHz air about 9 dB against the words. The first aims (-4 and -10) left his raw takes untouched,
+ * so the app's mix came out dull and set back next to his. Bright voices still get little or nothing.
+ */
+const PRESENCE_AIM_DB = 0;
+const PRESENCE_MAX_DB = 4;
+const AIR_AIM_DB = -4;
+const AIR_MAX_DB = 6;
 
 // ── helpers ──
 
@@ -315,13 +322,13 @@ export function polishVocal(input: Float32Array[], sr: number, options: VocalPol
   const gr2 = compress(x, sr, { thresholdDb: mid - 3, ratio: 2.5, attackMs: 15, releaseMs: 180, kneeDb: 8, activeDb });
 
   // 4. clarity: the words' band (2.5 to 4 kHz) against the voice's middle (1 to 1.6 kHz). Natural speech sits about
-  // 6 dB lower there (long-term average speech spectrum, Byrne et al. 1994); a finished vocal a little higher,
-  // so the aim is -4 dB, reached halfway, at most +3. A natural voice gets about +1 dB, a dull one more, a bright none.
+  // 6 dB lower there (long-term average speech spectrum, Byrne et al. 1994); a finished modern vocal sits level with it,
+  // so the aim is 0 dB (see PRESENCE_AIM_DB), reached halfway, at most +4. A dull voice gets the most, a bright one none.
   const toneAt = (tone: number[], hz: number) => tone[THIRD_OCTAVE_HZ.indexOf(hz as (typeof THIRD_OCTAVE_HZ)[number])];
   const tone2 = thirdOctaveTone([x, x], sr);
   const words = (t: number[]) => (toneAt(t, 2500) + toneAt(t, 3150) + toneAt(t, 4000)) / 3;
   const presence = words(tone2) - (toneAt(tone2, 1000) + toneAt(tone2, 1250) + toneAt(tone2, 1600)) / 3;
-  const presenceDb = Math.max(0, Math.min(3, (PRESENCE_AIM_DB - presence) * 0.5));
+  const presenceDb = Math.max(0, Math.min(PRESENCE_MAX_DB, (PRESENCE_AIM_DB - presence) * 0.5));
   if (presenceDb > 0.2) runBiquad(x, peaking(3200, 0.9, presenceDb, sr), x);
 
   // 5. de-ess: the band above 5 kHz comes down while it sticks out more than usual from the voice
@@ -333,17 +340,20 @@ export function polishVocal(input: Float32Array[], sr: number, options: VocalPol
   const usual = diffs.length ? percentile(diffs, 0.5) : 0;
   const esses = new CutEvents(2, Math.round(0.015 * sr));
   for (let i = 0; i < n; i++) {
-    const over = hiEnv[i] - bodyEnv2[i] - (usual + 6);
-    const cut = over > 0 ? Math.min(8, over * 0.75) : 0;
+    // Only the S's that stick out well past the voice's usual brightness, and gently: cutting every "s" by 7 or 8 dB
+    // took the edge off the words along with the hiss (his raw takes lost 5 dB at 6.3 kHz). The master's S softener
+    // still catches the harsh ones.
+    const over = hiEnv[i] - bodyEnv2[i] - (usual + 7);
+    const cut = over > 0 ? Math.min(6, over * 0.6) : 0;
     esses.push(i, cut);
     x[i] = sib.low[i] + sib.high[i] * gainOf(-cut);
   }
 
   // 6. air, measured once the "s" sounds are down so they do not count as air: the 10 to 12.5 kHz bands against
-  // the words' band, aimed at -10 dB, reached halfway, at most +3
+  // the words' band, aimed at -4 dB (see AIR_AIM_DB), reached a little past halfway, at most +6
   const tone3 = thirdOctaveTone([x, x], sr);
   const airNow = (toneAt(tone3, 10000) + toneAt(tone3, 12500)) / 2 - words(tone3);
-  const airDb = Math.max(0, Math.min(3, (AIR_AIM_DB - airNow) * 0.5));
+  const airDb = Math.max(0, Math.min(AIR_MAX_DB, (AIR_AIM_DB - airNow) * 0.6));
   if (airDb > 0.2) runBiquad(x, highShelf(10000, airDb, sr, 0.7), x);
 
   // back to the take's own loudness: the balance stage decides where the voice sits
